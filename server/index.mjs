@@ -1,3 +1,5 @@
+import {createTickets} from './winter/tickets.mjs';
+import {createCommerce} from './winter/commerce.mjs';
 import {createWeatherContent} from './weather-content.mjs';
 import {createSouvenirAssets} from './souvenir-assets.mjs';
 import {createResidentTitles} from './resident-titles.mjs';
@@ -262,6 +264,8 @@ const requireCommissions=()=>{if(!commissions)throw error(404,'长期委托尚�
 const accountRecovery=createAccountRecovery(db,auditAdmin,tx);
 const messageBoard=createMessageBoard(db,auditAdmin,tx);
 const maintenance=createMaintenance(db,operations,auditAdmin,tx);
+const winterTickets=process.env.ENABLE_WINTER_COMMERCE==='1'?createTickets({db,now}):null;
+const winterCommerce=process.env.ENABLE_WINTER_COMMERCE==='1'?createCommerce({db,tx,now,verify:id=>membership.requireVerified(id),balanceTenths:id=>coinTenths(balance(id)),debit:(id,tenths,reason)=>earn(id,-tenths/10,reason),audit:auditAdmin,assetExists:url=>existsSync(resolve(ASSET_DIR,'souvenirs',url.split('/').pop()))}):null;
 function adminAudit(){return db.prepare('SELECT id,action,details,created_at FROM admin_audit ORDER BY id DESC LIMIT 100').all().map(row=>({...row,details:JSON.parse(row.details)}))}
 function codeStats(){return db.prepare('SELECT task_id,COUNT(*) total,SUM(CASE WHEN redeemed_by IS NULL THEN 1 ELSE 0 END) unused,SUM(CASE WHEN redeemed_by IS NOT NULL THEN 1 ELSE 0 END) redeemed FROM codes GROUP BY task_id ORDER BY task_id').all()}
 function userDetail(id){if(!/^BZI-[A-Za-z0-9_-]{8,100}$/.test(id))throw error(400,'参与者编号无效');const user=db.prepare('SELECT id,nickname,created_at FROM users WHERE id=?').get(id);if(!user)throw error(404,'岛民不存在');return {user,ledger:db.prepare('SELECT amount,reason,created_at FROM ledger WHERE user_id=? ORDER BY id DESC LIMIT 200').all(id).map(row=>({...row,amount:coinTenths(row.amount)/10})),tasks:db.prepare('SELECT task_id,redeemed_at FROM tasks WHERE user_id=? ORDER BY redeemed_at DESC').all(id),checkins:db.prepare('SELECT day FROM checkins WHERE user_id=? ORDER BY day DESC LIMIT 90').all(id),draws:db.prepare('SELECT card_id,rarity,created_at FROM draws WHERE user_id=? ORDER BY id DESC LIMIT 100').all(id)}}
@@ -363,6 +367,27 @@ if(ext==='.mp4'){
 res.writeHead(200,headers);return res.end(body);
 }
 if(req.method==='GET'&&/^\/assets\/(characters|cards|decor|oc)\/[a-zA-Z0-9_-]+\.webp$/.test(path)){const name=path.slice('/assets/'.length);try{assetPath(name)}catch{throw error(404,'素材不存在')}const uploaded=assetPath(name);const file=existsSync(uploaded)?uploaded:resolve(fileURLToPath(new URL('..',import.meta.url)),'.'+path);if(!existsSync(file)&&PLANNED_SIXTY_CARDS.some(c=>c.id+'.webp'===name.slice('cards/'.length))){const id=name.slice('cards/'.length,-5);const card=getCards().find(c=>c.id===id);const shades={UR:['#d9a94c','#fff2bc'],SSR:['#c28d4b','#fff3d4'],SR:['#9072ba','#f2e9ff'],R:['#699fc5','#ecf8ff'],N:['#76a698','#edf9f3']};const [stroke,pale]=shades[card.rarity]||shades.N;const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="840" viewBox="0 0 600 840"><defs><linearGradient id="sea" x2="0" y2="1"><stop stop-color="${pale}"/><stop offset="1" stop-color="#e0f0fa"/></linearGradient></defs><rect width="600" height="840" rx="30" fill="url(#sea)"/><rect x="22" y="22" width="556" height="796" rx="24" fill="none" stroke="${stroke}" stroke-width="9"/><circle cx="300" cy="325" r="120" fill="none" stroke="${stroke}" stroke-opacity=".38" stroke-width="6"/><path d="M220 330 Q300 245 380 330 Q300 420 220 330 M130 540 Q220 500 300 540 T470 540" fill="none" stroke="${stroke}" stroke-width="7" stroke-linecap="round"/><text x="300" y="135" font-size="40" fill="#476a80" text-anchor="middle">BUZHI ISLAND</text><text x="300" y="670" font-size="58" font-weight="bold" fill="#31536b" text-anchor="middle">${id}</text><text x="300" y="732" font-size="32" fill="#476a80" text-anchor="middle">${card.rarity} · PLACEHOLDER</text></svg>`;res.writeHead(200,{'content-type':'image/svg+xml; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(svg)}if(!existsSync(file))throw error(404,'素材尚未上传');const body=readFileSync(file);res.writeHead(200,{'content-type':'image/webp','cache-control':'no-store, max-age=0','x-content-type-options':'nosniff'});return res.end(body)}if(req.method==='GET'&&path.startsWith('/admin/')&&ADMIN_SCRIPTS.has(path.slice(7))){const body=readFileSync(new URL('../admin/'+path.slice(7),import.meta.url),'utf8');res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(body)}if(req.method==='GET'&&path.startsWith('/assets/topic-versions/')){if(!topicAssets)throw error(404,'未启用');const f=topicAssets.file(path.slice('/assets/topic-versions/'.length));res.writeHead(200,{'content-type':f.type,'cache-control':'public, max-age=31536000, immutable','x-content-type-options':'nosniff'});return res.end(f.body)}if(req.method==='GET'&&path.startsWith('/assets/souvenirs/')){const body=souvenirAssets.file(path.slice('/assets/souvenirs/'.length));res.writeHead(200,{'content-type':'image/webp','cache-control':'public, max-age=31536000, immutable','x-content-type-options':'nosniff'});return res.end(body)}if(serveAdminV2(req,res,path))return;if((path==='/admin'||(path.startsWith('/admin/')&&ADMIN_PAGES.has(path.slice(7))))&&req.method==='GET'){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(ADMIN_HTML)}if((path==='/'||path==='/index.html')&&req.method==='GET'){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});return res.end(SITE_HTML)}if(path==='/health'&&req.method==='GET')return send(res,200,{ok:true});if(!path.startsWith('/api/'))throw error(404,'未找到');if(path.startsWith('/api/admin/'))admin(req);if(req.method==='POST'&&!String(req.headers['content-type']||'').startsWith('application/json'))throw error(415,'请使用 JSON');const b=req.method==='POST'?await readBody(req,(path==='/api/admin/weather/draft'||path==='/api/admin/souvenir-assets/save'||path==='/api/admin/assets/upload'||path==='/api/admin/topic-assets/draft')?5600000:path==='/api/resident/work'?24000:8192):{};let data;
+if(path==='/api/admin/winter/status'&&req.method==='GET')return send(res,200,{enabled:!!winterCommerce});
+if(path.startsWith('/api/winter/')||path.startsWith('/api/admin/winter/')){
+ if(!winterCommerce)throw error(404,'冬日商店模块尚未开放');
+ if(req.method==='POST'&&(!b||typeof b!=='object'||Array.isArray(b)))throw error(400,'请提交有效对象');
+ const get=req.method==='GET',post=req.method==='POST';
+ if(path==='/api/admin/winter/catalog'&&get)data=winterCommerce.adminList();
+ else if(path==='/api/admin/winter/products/draft'&&post)data=winterCommerce.saveProduct(b);
+ else if(path==='/api/admin/winter/products/publish'&&post)data=winterCommerce.publishProduct(b);
+ else if(path==='/api/admin/winter/offers/draft'&&post)data=winterCommerce.saveOffer(b);
+ else if(path==='/api/admin/winter/offers/publish'&&post)data=winterCommerce.publishOffer(b);
+ else if(path==='/api/winter/catalog'&&get)data={items:winterCommerce.catalog()};
+ else if(path==='/api/winter/shop/offers'&&get)data={items:winterCommerce.offers(),serverTime:now(),timezone:'Asia/Shanghai'};
+ else if(path==='/api/winter/shop/quote'&&post)data=winterCommerce.quote(auth(req),b);
+ else if(path==='/api/winter/shop/buy'&&post)data=winterCommerce.buy(auth(req),b);
+ else if(path==='/api/winter/inventory'&&get){const userId=auth(req);membership.requireVerified(userId);data={items:winterCommerce.inventory(userId)}}
+ else if(path==='/api/winter/tickets'&&get){const userId=auth(req);membership.requireVerified(userId);data={balance:winterTickets.balance(userId)}}
+ else if(path==='/api/winter/orders'&&get){const userId=auth(req);membership.requireVerified(userId);data={items:winterCommerce.orders(userId)}}
+ else throw error(404,'冬日接口不存在');
+ return send(res,200,data);
+}
+
 if(path==='/api/register'&&req.method==='POST')data=register(b);
 else if(path==='/api/login'&&req.method==='POST')data=login(b);
 else if(path==='/api/recovery/request'&&req.method==='POST')data=accountRecovery.request(b,req.socket.remoteAddress);
