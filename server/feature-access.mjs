@@ -38,7 +38,7 @@ export function createFeatureAccess(
       timezone: "Asia/Shanghai",
     };
   }
-  function save(payload) {
+  function save(payload, guard = () => {}) {
     if (
       !payload ||
       typeof payload !== "object" ||
@@ -62,6 +62,7 @@ export function createFeatureAccess(
       throw error(400, e.message);
     }
     return tx(() => {
+      guard();
       db.prepare(
         "INSERT INTO feature_access(feature,enabled,starts_at,ends_at,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(feature) DO UPDATE SET enabled=excluded.enabled,starts_at=excluded.starts_at,ends_at=excluded.ends_at,updated_at=excluded.updated_at",
       ).run(
@@ -82,7 +83,7 @@ export function createFeatureAccess(
   function requireActive(feature) {
     const value = read(feature);
     if (value.phase === "active") return;
-    const name = {pool:"卡池抽卡",office:"岛民事务所金币任务",fusion:"融卡池"}[feature];
+    const name = {pool:"卡池抽卡",office:"岛民事务所金币任务",fusion:"羽翼融卡工坊"}[feature];
     const status = {
       paused: "已暂停",
       upcoming: "尚未开放",
