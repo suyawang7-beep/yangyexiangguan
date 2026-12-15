@@ -337,6 +337,13 @@ if(req.method==='GET'&&path==='/membership-client.js'){const body=readFileSync(n
 const pageNames=new Set(['resident.html','index.html','passport.html','verify.html','office.html','checkin.html','draw.html','fusion.html','collection.html','mailbox.html','guide.html','islanders.html']);
 const previewRoot=fileURLToPath(new URL('../ui-preview/',import.meta.url)).replace(/[\\/]$/,'');
 const suffix=path==='/'?'index.html':path.startsWith('/ui-preview/')?path.slice('/ui-preview/'.length):path.slice(1);
+if((req.method==='GET'||req.method==='HEAD')&&['/studio','/studio/','/studio/index.html'].includes(path)){
+ if(maintenanceState().enabled){res.writeHead(503,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','retry-after':'300'});return res.end(req.method==='HEAD'?undefined:maintenanceHtml(maintenanceState().message))}
+ if(path==='/studio'){res.writeHead(302,{location:'/studio/'});return res.end()}
+ const body=readFileSync(resolve(previewRoot,'studio/index.html'));
+ res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});
+ return res.end(req.method==='HEAD'?undefined:body)
+}
 if(req.method==='GET'&&(path==='/weather'||path==='/weather/')){if(path==='/weather'){res.writeHead(302,{location:'/weather/'});return res.end()}res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});return res.end(readFileSync(resolve(previewRoot,'weather/index.html')))}
 if(req.method==='GET'&&/^\/weather\/(?:weather\.js|weather\.css|collectible-material\.css|launch-finish\.css|sky-birds\.css|layout-finish\.css|assets\/cloud-observatory\.webp)$/.test(path)){const file=resolve(previewRoot,'.'+path);res.writeHead(200,{'content-type':path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'image/webp','cache-control':'public,max-age=120','x-content-type-options':'nosniff'});return res.end(readFileSync(file))}
 if(req.method==='GET'&&path.startsWith('/assets/weather-scenes/')){const body=weatherContent.file(path.split('/').pop());res.writeHead(200,{'content-type':'image/webp','cache-control':'public,max-age=31536000,immutable','x-content-type-options':'nosniff'});return res.end(body)}

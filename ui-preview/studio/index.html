@@ -1,0 +1,257 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>不吱岛 · 周边创作工坊</title>
+<style>
+#who{font-size:14px;overflow-wrap:anywhere}#island a{font-size:14px;color:#4156b1}
+*{box-sizing:border-box}body{margin:0;background:#f9fbff;color:#253654;font:16px/1.55 "PingFang SC","Microsoft YaHei",sans-serif;--blue:#4156b1;--line:#dfe5f2}header,.row,nav,footer{display:flex;gap:8px;align-items:center}header{background:white;padding:15px 2%;border-bottom:1px solid var(--line);flex-wrap:wrap}b{font-size:19px;letter-spacing:1px}small,#status{font-size:13px;color:#657896}header span{margin-right:auto}button,input{font:inherit;color:inherit;max-width:100%}button{cursor:pointer;background:white;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600}button:hover,.on{border-color:#5166c0;background:#eef1ff;color:#364bb2}button:disabled{opacity:.4;cursor:default}.main{background:var(--blue);color:white;border-color:transparent}.main:hover{background:#304592;color:white}main{display:grid;grid-template-columns:258px 1fr 282px;min-height:calc(100dvh - 73px)}aside{background:white;padding:10px 18px 22px;min-width:0}h3{font-size:15px;margin:17px 0 10px}hr{border:0;border-top:1px solid var(--line);margin:20px 0}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.grid button{padding:8px 2px}.grid svg{display:block;margin:0 auto 4px}.row>*{flex:1}.row{margin:8px 0}.symbols{grid-template-columns:repeat(3,1fr)}section{min-width:0;background:radial-gradient(#cdd8ed 1px,transparent 1.3px) 0 0/18px 18px,#edf2fb;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:20px 12px}nav,footer{flex-wrap:wrap;justify-content:center}#stage{width:100%;text-align:center;touch-action:none;user-select:none}#stage svg{height:64vh;width:100%;vertical-align:middle;filter:drop-shadow(0 12px 14px #263e692a)}[data-i]{cursor:grab}#stage.preview [data-i]{cursor:default}input[type=text]{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px}input[type=range]{min-width:0;width:100%;accent-color:var(--blue)}input[type=color]{max-width:44px;border:0;background:none;height:36px}label{font-size:14px;display:block;margin:10px 0}#layers{max-height:210px;overflow:auto}#layers button{display:block;text-align:left;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}.swatches{display:flex;gap:8px}.swatches button{height:30px;width:30px;border-radius:50%;box-shadow:inset 0 0 0 3px white}.swatches .on{outline:2px solid var(--blue)}.badge{font:bold 11px monospace;letter-spacing:2px;color:#566da6}#note{padding:7px 13px;background:#ffffffdd;border-radius:20px;font-size:14px;text-align:center}#mark{width:44px;height:44px}dialog{border:none;max-width:min(94%,450px);border-radius:18px;padding:24px;color:inherit}dialog::backdrop{background:#15294970}dialog button{margin:5px}#props .row button{padding:7px 4px}#status{max-width:180px}#tip{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#253654;color:white;padding:10px 20px;border-radius:24px;z-index:9}#tip:empty{display:none}
+@media(max-width:980px){main{grid-template-columns:210px 1fr 222px}aside{padding:8px 10px}header{gap:5px}button{padding:8px}#status{display:none}}
+@media(max-width:760px){main{display:flex;flex-direction:column}section{order:-1;position:sticky;top:0;z-index:3;padding:6px;gap:3px}#stage svg{height:30dvh}header{padding:8px}header span{width:calc(100% - 60px)}aside{padding:0 16px 12px}#note{font-size:12px;padding:3px 10px}nav button,footer button{padding:5px 9px}h3{margin:10px 0 6px}.grid{grid-template-columns:repeat(4,1fr)}.symbols{grid-template-columns:repeat(6,1fr)}hr{margin:12px 0}#right{order:0}#left{order:1}}
+</style>
+<header><div id="mark"></div><span><b>不吱岛 · 周边创作工坊</b><div class="badge">BUZHI ISLAND GOODS STUDIO</div></span><small id="status">本机草稿</small><button id="undo">撤销</button><button id="redo">重做</button><button id="project">作品</button><button id="exportBtn" class="main">导出成品</button></header>
+<main><aside id="left"><h3>周边款式</h3><div class="grid" id="products"></div>
+<div id="island" hidden><a href="/islanders.html">返回岛民画廊</a><div id="who"></div><div class="row"><button onclick="gallery()" class="main">从岛民形象库添加</button></div></div><h3>添加岛民</h3><div class="row" id="characters"></div><div class="row"><button onclick="by('upload').click()">＋ 上传立绘 / 头像</button></div><small>同时选两张图可自动合影。PNG、JPG、WebP 仅存本机。</small>
+<h3>合影排版</h3><div class="grid" id="poses" style="grid-template-columns:repeat(2,1fr)"></div><small>使用图层中最上方两位可见角色。围巾款适合两张透明大头图。</small>
+<hr><div class="row"><button onclick="add('text','我的不吱岛')">＋ 文字</button><button onclick="add('star','星星')">＋ 星星</button></div><div class="grid symbols" id="stickers"></div></aside>
+<section><nav id="views"></nav><div id="stage"></div><footer><div id="note"></div><button onclick="by('upload').click()">添加图片</button><button onclick="add('text','一起上岛')">加字</button></footer></section>
+<aside id="right"><h3>画布底色</h3><div class="swatches" id="colors"></div><div class="row"><input type="color" id="background" aria-label="自定底色"><button id="pattern">格纹</button><button id="transparent">透明</button></div><hr>
+<div id="props"></div><hr><h3>图层 · 上方优先显示</h3><div id="layers"></div><small>点选图层后拖动排版。锁定后可从列表解锁。</small></aside></main>
+<input hidden multiple type="file" id="upload" accept="image/png,image/jpeg,image/webp"><input hidden type="file" id="load" accept=".json"><dialog id="box"></dialog><div id="tip" role="status"></div>
+<script>
+'use strict';
+  function assetMark(type, color, flat) {
+    var thick = 5, thin = 2.5, cap = ' stroke-linecap="round" stroke-linejoin="round"';
+    if (type === 'lighthouse') {
+      var s = '<path d="M37 86 L44 34 H56 L63 86 Z" fill="' + color + '" fill-opacity="0.9"/>';
+      s += '<rect x="41" y="24" width="18" height="9" rx="2" fill="' + color + '"/>';
+      s += '<path d="M36 24 L43 12 H57 L64 24 Z" fill="' + color + '"/>';
+      s += '<path d="M34 24 h32" stroke="' + color + '" stroke-width="2.4"' + cap + '/>';
+      s += '<rect x="47" y="14" width="6" height="6" fill="#F2C14E" stroke="' + color + '" stroke-width="1.2"/>';
+      s += '<path d="M40 52 h20 M38 68 h24" stroke="#FFFDF8" stroke-width="4" opacity="0.85"/>';
+      s += '<path d="M28 86 q11 -7 22 0 t22 0" fill="none" stroke="' + color + '" stroke-width="' + thick + '"' + cap + '/>';
+      if (!flat) {
+        s += '<path d="M47 14 L28 8 M53 14 L72 8" stroke="#F2C14E" stroke-width="' + thin + '"' + cap + '/>';
+        s += '<path d="M47 18 L34 13.5 M53 18 L66 13.5" stroke="#F2C14E" stroke-width="1.6" opacity="0.75"' + cap + '/>';
+        s += '<path d="M44 78 h12" stroke="' + color + '" stroke-width="' + thin + '"/>';
+      }
+      return s;
+    }
+    if (type === 'bird') {
+      var b = '<path d="M12 58 Q32 30 50 52 Q68 30 88 58" fill="none" stroke="' + color + '" stroke-width="' + thick + '"' + cap + '/>';
+      b += '<path d="M44 53 q6 -4 12 0" fill="none" stroke="' + color + '" stroke-width="' + thin + '"' + cap + '/>';
+      if (!flat) {
+        b += '<path d="M16 58 q-8 -3 -10 -10 q7 2 10 6 M84 58 q8 -3 10 -10 q-7 2 -10 6" fill="' + color + '" stroke="' + color + '" stroke-width="1.2"' + cap + '/>';
+        b += '<path d="M50 52 q0 8 0 12" stroke="' + color + '" stroke-width="1.8"' + cap + '/>';
+      }
+      return b;
+    }
+    if (type === 'shell') {
+      var sh = '<path d="M50 84 L28 46 A24 24 0 0 1 72 46 Z" fill="' + color + '" fill-opacity="0.9"/>';
+      sh += '<path d="M50 80 L36 44 M50 80 L44 38 M50 80 L50 36 M50 80 L56 38 M50 80 L64 44" stroke="#FFFDF8" stroke-width="' + (flat ? 3 : 2) + '" opacity="0.85"' + cap + '/>';
+      sh += '<circle cx="50" cy="79" r="3.2" fill="#FFFDF8" opacity="0.9"/>';
+      if (!flat) sh += '<path d="M32 48 Q50 62 68 48" fill="none" stroke="' + color + '" stroke-width="' + thin + '" opacity="0.8"' + cap + '/>';
+      return sh;
+    }
+    if (type === 'snow') {
+      var sn = '';
+      for (var i = 0; i < 6; i++) {
+        var a = i * Math.PI / 3;
+        var x2 = 50 + Math.cos(a) * 34, y2 = 50 + Math.sin(a) * 34;
+        sn += '<line x1="50" y1="50" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + color + '" stroke-width="' + thick + '"' + cap + '/>';
+        if (!flat) {
+          var bx = 50 + Math.cos(a) * 22, by = 50 + Math.sin(a) * 22;
+          var pa = a + Math.PI / 3, pb = a - Math.PI / 3;
+          sn += '<line x1="' + bx.toFixed(1) + '" y1="' + by.toFixed(1) + '" x2="' + (bx + Math.cos(pa) * 8).toFixed(1) + '" y2="' + (by + Math.sin(pa) * 8).toFixed(1) + '" stroke="' + color + '" stroke-width="' + thin + '"' + cap + '/>';
+          sn += '<line x1="' + bx.toFixed(1) + '" y1="' + by.toFixed(1) + '" x2="' + (bx + Math.cos(pb) * 8).toFixed(1) + '" y2="' + (by + Math.sin(pb) * 8).toFixed(1) + '" stroke="' + color + '" stroke-width="' + thin + '"' + cap + '/>';
+        }
+      }
+      return sn;
+    }
+    if (type === 'cloud') {
+      var cl = '<path d="M18 66 q-10 -20 10 -23 q2 -19 22 -15 q11 -17 28 -4 q19 -3 19 19 q13 7 2 23 Z" fill="' + (flat ? color : '#EAF6FB') + '"';
+      if (!flat) cl += ' stroke="#7FB9DC" stroke-width="4"' + cap;
+      cl += '/>';
+      return cl;
+    }
+    if (type === 'stamp') {
+      return '<rect x="14" y="22" width="72" height="58" rx="4" fill="none" stroke="' + color + '" stroke-width="' + thick + '" stroke-dasharray="5 4"/>' +
+        '<path d="M50 36 l4 8 9 1 -7 6 2 9 -8 -4 -8 4 2 -9 -7 -6 9 -1 Z" fill="' + color + '"/>';
+    }
+    if (type === 'tape') {
+      return '<rect x="8" y="38" width="84" height="24" rx="2" fill="' + color + '" fill-opacity="0.6"/>' +
+        '<path d="M14 44 h72 M14 56 h72" stroke="#FFFDF8" stroke-width="2" opacity="0.45"' + cap + '/>';
+    }
+    if (type === 'logo') {
+      return '<circle cx="50" cy="50" r="40" fill="none" stroke="' + color + '" stroke-width="' + thick + '"/>' +
+        '<path d="M20 60 Q50 48 80 60 L80 72 Q50 80 20 72 Z" fill="' + color + '"/>' +
+        '<path d="M32 56 Q46 30 60 56 Z" fill="' + color + '"/>';
+    }
+    // 四芒星：Q 曲线模板
+    return '<path d="M50 10 Q56 42 90 50 Q56 58 50 90 Q44 58 10 50 Q44 42 50 10 Z" fill="' + color + '"/>';
+  }
+
+const by=id=>document.getElementById(id),esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const names=['圆形徽章','透明扇','收藏小卡','拍立得','心形徽章'],dims=[[58,58],[170,235],[55,85],[54,86],[60,56]],palette=['#a9dae5','#c1c7ed','#f7ccd9','#ffdeac','#b8e4d0','#ffffff'];
+const shape=['<circle r="300"/>','<path d="M-42 262A300 300 0 1 1 42 262Q18 265 19 310L27 478Q0 512 -27 478L-19 310Q-18 275 -42 276Z" transform="translate(0 -79)"/>','<rect x="-300" y="-464" width="600" height="928" rx="30"/>','<rect x="-300" y="-478" width="600" height="956" rx="9"/>','<path d="M0 280C-90 208 -300 67 -300 -100C-300 -283 -106 -352 0 -192C106 -352 300 -283 300 -100C300 67 90 208 0 280Z"/>'];
+function head(c){
+let hair=c?'#faf9ff':'#68779e',shadow=c?'#d7dfef':'#49587e';
+return `<g transform="scale(.97)" stroke="#374462" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">
+<path fill="${shadow}" d="M-40 5Q-45 -41 0 -40Q45 -41 41 5Q40 24 48 28Q40 35 30 30L33 37H-34L-31 30Q-42 35 -48 28Q-40 26 -40 5"/>
+<path fill="${c?'#f3e3fb':'#b6f3ed'}" d="M-29 46Q-26 24 0 25Q26 24 29 46L17 50H-17Z"/>
+<rect x="-29" y="29" width="58" height="12" rx="6" fill="#fffdf6"/>
+<path fill="#ffefe4" d="M-36 0Q-42 35 0 35Q42 35 36 0L20 -23H-20Z"/>
+<path fill="${hair}" d="M-35 23Q-49 6 -40 -18Q-33 -40 -5 -41Q-8 -51 -20 -48Q-9 -56 1 -42Q34 -44 41 -18Q49 6 35 23L33 6Q19 4 12 -13L15 3Q0 2 -5 -14L-7 3L-12 0L-19 -11Q-20 2 -31 5Z"/>
+${c?'<path fill="#e2e1ee" d="M-6 -19Q-5 -39 0 -41Q5 -39 6 -19Q0 -15 -6 -19Z"/><path d="M-4 -27L4 -29M-3 -34L3 -35"/>':'<path fill="#a7eadc" d="M-21 -32Q-26 -11 -14 2L-8 5Q-18 -9 -12 -35"/><path stroke="white" stroke-width="2.2" d="M24 -17l9 8m0 -8l-9 8"/>'}
+<path d="M-33 -16l4 -5m2 4l2 -3M14 -29l4 2" stroke="white" opacity=".8" stroke-width="2.6"/>
+${[-1,1].map(d=>`<g transform="scale(${d} 1)"><ellipse cx="24" cy="20" rx="6" ry="3" fill="#ffa6ad" stroke="none"/><ellipse cx="15" cy="12" rx="4.7" ry="7" fill="${c?'#3767b8':'#7db0d7'}"/><path d="M10 8Q13 3 22 6" fill="none" stroke-width="2"/><circle cx="14" cy="10" r="1.8" fill="white" stroke="none"/><path d="M13 16h3" stroke="${c?'#a4ddff':'#ffd6e8'}"/></g>`).join('')}
+<path d="M-4 20Q0 25 4 20" fill="none"/></g>`}
+const mini=art=>`<svg viewBox="-56 -56 112 112" width="49" height="49">${art}</svg>`;
+function layer(k,n,x=0,y=0,w=145,a=0){return {k,n,x,y,w,a,alpha:1,color:'#364676',hide:false,lock:false,flip:false}}
+function initial(){return {p:0,bg:palette[0],grid:true,clear:false,ls:[layer('a','吱吱',-109,0,280,-10),layer('b','菜菜',109,0,280,10),layer('text','冬 日 来 信',0,188,270),layer('text','BUZHI  ISLAND',0,-185,265),layer('snow','雪花',-187,-166,67),layer('star','星星',182,-136,61),layer('bird','肥啾',0,105,95)]}}
+let doc=initial(),sel=-1,mode=0,stack=[],next=[],db,timer;
+const current=()=>doc.ls[sel],role=l=>['a','b','pic'].includes(l.k);
+function toast(msg){by('tip').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>by('tip').textContent='',2800)}
+function art(l){
+if(l.k==='scarf')return '<g stroke="#4a4563" stroke-width="1.2" fill="#ce5365"><path d="M21 2l3 20 6 -2 5 1 -4 -20Z"/><rect x="-47" y="-9" width="94" height="16" rx="8"/><path d="M-40 -6v10m3 -11v12m18 -12v12m3 -12v12M3 -7v12m3 -12v12m18 -12v12m3 -12v12m9 -11v10M25 15l7 -1" fill="none" stroke="#ffe3ce" stroke-width="1.7"/></g>';
+if(l.k==='love')return '<g stroke="#474b68" stroke-width="2.1"><path fill="#ff8499" d="M0 26Q-42 -1 -20 -18Q-10 -25 0 -13Q12 -25 20 -18Q42 -1 0 26Z"/>'+[1,-1].map(d=>'<g transform="scale('+d+' 1)"><path fill="#fef9eb" d="M35 22Q2 21 8 5Q9 1 17 2Q13 -9 24 -6L41 11Z"/><rect x="32" y="-15" width="10" height="22" rx="2" fill="#99b5e7" transform="rotate(38)"/></g>').join('')+'</g>';
+if(l.k==='pic')return `<image x="-50" y="${-l.r*50}" width="100" height="${l.r*100}" href="${l.src}"/>`;
+if(l.k==='a'||l.k==='b')return head(l.k==='b');
+if(l.k==='text')return `<text y="0" text-anchor="middle" dominant-baseline="central" font-family="Microsoft YaHei, sans-serif" font-size="${Math.min(34,98/Array.from(l.n).reduce((a,c)=>a+(c.charCodeAt(0)>255?1:.61),0))}" font-weight="bold" stroke="#fff" stroke-width="1.6" paint-order="stroke" fill="${l.color}">${esc(l.n)}</text>`;
+return '<g transform="translate(-50 -50)">'+assetMark(l.k,l.color,false)+'</g>'}
+function draw(raw=false){
+let p=doc.p,h=[600,830,928,956,560][p],pad=raw?0:28;
+let layers=doc.ls.map((l,i)=>{
+if(p===4) l={...l,w:l.k==='text'?l.w*.64:l.w*.87,y:l.y*.78,x:l.x*.86};
+return l.hide?'':`<g data-i="${i}" transform="translate(${l.x} ${l.y}) rotate(${l.a}) scale(${l.w/100})" opacity="${l.alpha}"><g transform="scale(${l.flip?-1:1} 1)">${art(l)}</g>${!raw&&!mode&&i===sel?`<rect x="-51" y="${-(l.r||1)*51}" width="102" height="${(l.r||1)*102}" fill="#5166c009" stroke="#4252b7" vector-effect="non-scaling-stroke" stroke-dasharray="5 3"/>`:''}</g>`}).join('');
+return `<svg xmlns="http://www.w3.org/2000/svg" width="${600+pad*2}" height="${h+pad*2}" viewBox="${-300-pad} ${-h/2-pad} ${600+pad*2} ${h+pad*2}"><defs><clipPath id="die">${shape[p]}</clipPath><pattern id="grid" width="43" height="43" patternUnits="userSpaceOnUse"><path d="M0 0V43M0 0H43" stroke="white" opacity=".36" stroke-width="16"/></pattern><linearGradient id="shine" x2=".9" y2=".6"><stop stop-color="white" stop-opacity=".6"/><stop offset=".35" stop-color="#b8faff" stop-opacity=".08"/><stop offset=".55" stop-color="#ffc3fe" stop-opacity=".37"/><stop offset=".73" stop-color="#ffffbb" stop-opacity=".1"/><stop offset="1" stop-color="#9caffe" stop-opacity=".45"/></linearGradient></defs>
+<g clip-path="url(#die)">${doc.clear?'':`<g fill="${doc.bg}">${shape[p]}</g>${doc.grid?`<g fill="url(#grid)">${shape[p]}</g>`:''}`}
+${p===3?'<rect x="-300" y="-478" width="600" height="956" fill="none" stroke="white" stroke-width="64"/><rect x="-300" y="300" width="600" height="178" fill="white"/>':''}
+${layers}
+${!raw&&mode===2?`<g fill="url(#shine)" stroke="white" stroke-width="10">${shape[p]}</g>`:''}</g>
+${raw?'':`<g fill="none" stroke="${doc.clear?'#859abc':'white'}" stroke-width="3" pointer-events="none">${shape[p]}</g>`}</svg>`}
+function paint(){by('stage').innerHTML=draw();by('stage').className=mode?'preview':''}
+function snapshot(){return {...doc,ls:doc.ls.map(l=>({...l}))}}
+function before(){stack.push(snapshot());if(stack.length>35)stack.shift();next=[]}
+function save(){if(!db){by('status').textContent='请手动下载工程';return}let tx=db.transaction('draft','readwrite');tx.objectStore('draft').put(doc,'latest');tx.oncomplete=()=>by('status').textContent='已保存到本机';tx.onabort=()=>toast('本机保存失败，请下载工程')}
+function change(fn){before();fn();mode=0;render();save()}
+function add(k,n,more={}){change(()=>{doc.ls.push({...layer(k,n,0,0,role({k})?260:k==='text'?300:110),...more});sel=doc.ls.length-1})}
+function move(d){let i=sel+d;if(doc.ls[i])change(()=>{let l=doc.ls.splice(sel,1)[0];doc.ls.splice(i,0,l);sel=i})}
+function pose(j){
+let [u,v]=doc.ls.filter(l=>role(l)&&!l.hide).slice(-2);if(!v||u.lock||v.lock)return toast('需要两位未锁定的角色');
+change(()=>{if(j===3){for(let key of ['x','y','a','w']) [u[key],v[key]]=[v[key],u[key]]}else{
+doc.ls=doc.ls.filter(l=>!['scarf','love'].includes(l.k)||l.lock);
+let paired=j>=4;if(paired){doc.ls.push(layer(j===4?'scarf':'love',j===4?'双人围巾':'捧心手套',0,(doc.p===1?-80:0)+104,j===4?398:248));j=0}
+let [x,y,z,r,w]=[[109,0,0,-10,280],[132,0,0,0,245],[70,-86,84,-14,245]][j];
+[u,v].forEach((l,i)=>Object.assign(l,{x:i?x:-x,y:(i?z:y)-(paired?26:0)-(doc.p===1?80:0),a:i?-r:r,w:(paired?247:w)/Math.max(1,l.r||1),hide:false}))}sel=-1})}
+function choose(p){if(p!==doc.p)change(()=>{let off=(doc.p===1?80:0)-(p===1?80:0);for(let l of doc.ls)l.y+=off;doc.p=p;doc.clear=p===1;sel=-1})}
+function btn(txt,act,on=false){return `<button class="${on?'on':''}" onclick="${act}">${txt}</button>`}
+function historyStep(a,b){if(a.length){b.push(snapshot());doc=a.pop();sel=-1;mode=0;render();save()}}
+by('undo').onclick=()=>historyStep(stack,next);by('redo').onclick=()=>historyStep(next,stack);
+
+const mark=k=>mini('<g transform="translate(-50 -50)">'+assetMark(k,'#526cba',false)+'</g>');
+by('mark').innerHTML=mark('bird');
+by('characters').innerHTML=['吱吱','菜菜'].map((n,i)=>btn(mini(head(i))+'<br>'+n,`add('${i?'b':'a'}','${n}')`)).join('');
+by('poses').innerHTML=['脸贴脸','并排','错位探头','交换位置','共围一条围巾','一起捧心'].map((n,i)=>btn(n,'pose('+i+')')).join('');
+by('stickers').innerHTML=['bird','shell','snow','cloud','lighthouse','tape'].map((k,i)=>btn(mark(k),`add('${k}','${['肥啾','贝壳','雪花','云朵','灯塔','胶带'][i]}')`)).join('');
+function edit(key,value){change(()=>current()[key]=value)}
+function pick(i){sel=i;mode=0;render()}
+function render(){
+paint();by('undo').disabled=!stack.length;by('redo').disabled=!next.length;
+by('views').innerHTML=['编辑','看成品','镭射预览'].map((n,i)=>btn(n,`mode=${i};render()`,mode===i)).join('');
+by('products').innerHTML=names.map((n,i)=>btn(mini(`<g transform="scale(.105)" fill="${palette[i]}" stroke="#4c638b" stroke-width="18">${shape[i]}</g>`)+n,`choose(${i})`,doc.p===i)).join('');
+by('note').textContent=names[doc.p]+'  ·  '+dims[doc.p].join(' × ')+' mm  ·  '+(mode?'预览不含印刷刀模':'选中后拖动');
+by('colors').innerHTML=palette.map((c,i)=>`<button aria-label="底色 ${i+1}" style="background:${c}" class="${!doc.clear&&doc.bg===c?'on':''}" onclick="bg('${c}')"></button>`).join('');
+by('background').value=doc.bg;by('transparent').className=doc.clear?'on':'';by('pattern').className=doc.grid&&!doc.clear?'on':'';
+by('layers').innerHTML=doc.ls.map((l,i)=>btn((l.hide?'隐藏 · ':'')+(l.lock?'锁定 · ':'')+esc(l.n||'文字'),`pick(${i})`,i===sel)).reverse().join('');
+let l=current();
+by('props').innerHTML=!l?'<h3>自由搭配</h3><small>点选人物或文字即可调整。想用自己的形象？上传后选中图片，点击「替换图片」可保留位置。</small>':`<h3>图层设置</h3><div class="row">${btn(l.lock?'解锁':'锁定',"edit('lock',!current().lock)") }${btn(l.hide?'显示':'隐藏',"edit('hide',!current().hide)")}</div>`;
+if(!l||l.lock)return;
+by('props').innerHTML+=(l.k==='text'?`<input aria-label="编辑文字" type="text" id="word" maxlength="80" value="${esc(l.n)}">`:'')+
+(['love','scarf'].includes(l.k)?'':role(l)?btn('替换图片',"by('replace').click()"):'<label>图案颜色 <input data-key="color" type="color" value="'+l.color+'"></label>')+
+[['w','宽度',8,1300],['a','角度',-180,180],['alpha','不透明度',0,1]].map(([k,n,min,max])=>`<label>${n} <output>${l[k]}</output><input data-key="${k}" type="range" min="${min}" max="${max}" step="${k==='alpha'?.01:1}" value="${l[k]}"></label>`).join('')+
+`<div class="row">${btn('上移','move(1)')}${btn('下移','move(-1)')}${btn('镜像',"edit('flip',!current().flip)")}</div><div class="row">${btn('居中','centerIt()')}${btn('复制','copyIt()')}${btn('删除','removeIt()')}</div>`;
+by('props').querySelectorAll('input').forEach(el=>{
+let started=false;el.oninput=()=>{if(!started){before();started=true}let k=el.dataset.key||'n';l[k]=el.type==='range'?+el.value:el.value;if(el.type==='range')el.previousElementSibling.value=l[k];mode=0;paint();save();by('undo').disabled=false;by('redo').disabled=true};el.onchange=()=>{started=false;if(el.type==='text'){by('layers').children[doc.ls.length-1-sel].textContent=l.n||'文字'}else render()}})
+}
+function centerIt(){change(()=>Object.assign(current(),{x:0,y:doc.p===1?-80:0}))}
+function removeIt(){change(()=>{doc.ls.splice(sel,1);sel=-1})}
+function copyIt(){change(()=>{let l=current();sel=doc.ls.push({...l,x:l.x+20,y:l.y+20})-1})}
+function bg(c){change(()=>{doc.bg=c;doc.clear=false})}
+by('background').onchange=e=>bg(e.target.value);
+by('pattern').onclick=()=>change(()=>{doc.grid=doc.clear||!doc.grid;doc.clear=false});
+by('transparent').onclick=()=>change(()=>doc.clear=!doc.clear);
+let drag,stage=by('stage');
+stage.onpointerdown=e=>{
+if(mode)return;
+let g=e.target.closest('[data-i]');if(!g){pick(-1);return}
+sel=+g.dataset.i;let l=current();if(l.lock){render();return}
+let m=stage.firstChild.getScreenCTM().inverse();drag={m,id:e.pointerId,x:e.clientX,y:e.clientY,u:l.x,v:l.y,l};stage.setPointerCapture(e.pointerId);render()};
+stage.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;let d=drag;if(!d.changed&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<3)return;if(!d.changed){before();d.changed=true}d.l.x=Math.round(d.u+(e.clientX-d.x)*d.m.a/(doc.p===4?.86:1));d.l.y=Math.round(d.v+(e.clientY-d.y)*d.m.d/(doc.p===4?.78:1));paint()};
+stage.onpointerup=stage.onpointercancel=()=>{if(drag?.changed){save();render()}drag=null};
+function filedata(f){return new Promise((yes,no)=>{let rd=new FileReader;rd.onload=()=>yes(rd.result);rd.onerror=no;rd.readAsDataURL(f)})}
+async function upload(e,replace){
+let target=current(),first=doc.ls.length;for(let f of e.target.files){try{
+if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>16e6)throw Error();
+let src=await filedata(f),im=new Image;im.src=src;await im.decode();let r=im.naturalHeight/im.naturalWidth,n=f.name.slice(0,80);
+if(replace&&doc.ls.includes(target))change(()=>Object.assign(target,{k:'pic',n,src,r}));
+else {if(first===7&&doc.ls.length===7&&doc.ls[0].k==='a'&&doc.ls[1].k==='b'&&e.target.files.length===2){change(()=>{doc.ls[0].hide=doc.ls[1].hide=true;sel=-1})}add('pic',n,{src,r,w:Math.round(305/Math.max(1,r))})}
+}catch{toast('请使用 16 MB 以内的 PNG、JPG 或 WebP')}}if(!replace&&e.target.files.length===2&&doc.ls.filter(role).length>=2)pose(0);e.target.value=''}
+by('upload').onchange=e=>upload(e,false);
+function download(blob,name){let a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+function output(type){let svg=draw(true);if(type==='svg')return download(new Blob([svg],{type:'image/svg+xml'}),names[doc.p]+'.svg');
+let im=new Image(),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})),p=doc.p;
+im.onload=()=>{URL.revokeObjectURL(url);let c=document.createElement('canvas');[c.width,c.height]=dims[p].map(x=>Math.round(x*600/25.4));let ctx=c.getContext('2d');ctx.drawImage(im,0,0,c.width,c.height);c.toBlob(blob=>blob?download(blob,names[p]+'.png'):toast('请改用 SVG 导出'))};
+im.onerror=()=>toast('图片渲染失败，请改用 SVG');im.src=url}
+function dialog(title,h,buttons){by('box').innerHTML='<h3>'+title+'</h3><p>'+h+'</p>'+buttons.map(([n,a])=>btn(n,"by('box').close();"+a)).join('')+btn('关闭',"by('box').close()");by('box').showModal()}
+by('exportBtn').onclick=()=>dialog('导出 · '+names[doc.p],'导出平面设计图，保留透明区域。镭射仅供预览。实际印制请另套厂商刀模和出血。PNG 像素为 '+dims[doc.p].map(x=>Math.round(x*600/25.4)).join(' × ')+'。',[['高清 PNG',"output('png')"],['矢量 SVG',"output('svg')"]]);
+by('project').onclick=()=>dialog('我的作品','自动保存最近一份本机草稿。下载工程可保留原图和图层，方便换设备继续编辑。',[['下载工程',"backup()"],['打开工程',"by('load').click()"],['空白画布','blank()'],['恢复示例','resetDemo()']]);
+function backup(){download(new Blob([JSON.stringify(doc)],{type:'application/json'}),'不吱岛周边-'+Date.now()+'.json')}
+function blank(){change(()=>{doc.ls=[];sel=-1})}function resetDemo(){change(()=>{doc=initial();sel=-1})}
+function validate(d){
+const color=c=>typeof c==='string'&&/^#[\da-f]{6}$/i.test(c);
+if(!Number.isInteger(d.p)||!names[d.p]||!color(d.bg)||!Array.isArray(d.ls)||d.ls.length>500)throw Error();
+for(let l of d.ls){
+if(!['love','scarf','pic','text','a','b','bird','snow','star','lighthouse','cloud','shell','tape'].includes(l.k)||!color(l.color)||typeof l.n!=='string'||l.n.length>100||![l.x,l.y,l.w,l.a,l.alpha,l.r??1].every(Number.isFinite))throw Error();
+if(l.k==='pic'&&(!Number.isFinite(l.r)||typeof l.src!=='string'||!/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(l.src)))throw Error()
+}return d}
+by('load').onchange=async e=>{try{let d=validate(JSON.parse(await e.target.files[0].text()));change(()=>{doc=d;sel=-1})}catch{toast('请选择工坊导出的周边工程 JSON')}e.target.value=''};
+render();
+const sameIsland=location.pathname.startsWith('/studio/')&&['https://buzhi.click','https://www.buzhi.click','http://127.0.0.1:'+location.port,'http://localhost:'+location.port].includes(location.origin);
+async function island(path,headers={}){
+ const r=await fetch(path,{mode:'same-origin',redirect:'error',cache:'no-store',headers,signal:AbortSignal.timeout(9000)});
+ if(!r.ok)throw Error(String(r.status));
+ return r
+}
+async function gallery(){
+ dialog('岛民形象库','正在读取画廊…',[]);
+ try{
+ const list=await (await island('/api/oc')).json();
+ const approved=list.filter(item=>!item.hidden&&/^\/assets\/(characters|oc)\/[a-zA-Z0-9_-]+\.webp$/.test(item.image)&&typeof item.name==='string');
+ const panel=by('box');panel.querySelector('p').textContent=approved.length?'请选择本人或已获得创作许可的形象。公开展览不等于允许他人制作周边。':'当前没有可用形象，可上传自己的图片。';
+ const container=document.createElement('div');container.className='grid';container.style.cssText='max-height:50vh;overflow:auto;grid-template-columns:1fr 1fr';
+ panel.append(container);
+ for(let oc of approved){
+ const b=document.createElement('button'),image=new Image();image.loading='lazy';image.src=oc.image;image.style.cssText='width:100%;height:108px;object-fit:contain';image.alt='';b.append(image,oc.name);container.append(b);
+ b.onclick=()=>{panel.close();dialog('加入合影','我确认拥有「'+esc(oc.name)+'」的使用许可。图片会保存在本机草稿与导出的工程文件中。',[]);let confirm=document.createElement('button');confirm.className='main';confirm.textContent='确认添加';panel.prepend(confirm);confirm.onclick=async()=>{
+ panel.close();try{let f=await (await island(oc.image)).blob();if(!['image/webp','image/png','image/jpeg'].includes(f.type)||f.size>16e6)throw Error();
+ let src=await filedata(f),test=new Image();test.src=src;await test.decode();let r=test.naturalHeight/test.naturalWidth;
+ if(doc.ls.length===7&&doc.ls[0].k==='a'&&doc.ls[1].k==='b')change(()=>{doc.ls[0].hide=doc.ls[1].hide=true;sel=-1});
+ add('pic',oc.name.slice(0,80),{src,r,w:Math.round(290/Math.max(1,r))});if(doc.ls.filter(l=>role(l)&&!l.hide).length===2)pose(0)
+ }catch{toast('无法读取这张立绘，请换一张或上传图片')}}}
+ }
+ }catch{by('box').querySelector('p').textContent='画廊暂不可用，可先上传图片。'}
+}
+async function openDraft(){
+let bucket='buzhi.studio.goods.v1';
+if(sameIsland){
+by('island').hidden=false;
+try{
+const token=sessionStorage.getItem('buzhi-online-token');
+if(token){
+const me=await (await island('/api/me',{Authorization:'Bearer '+token})).json();
+if(typeof me.id!=='string'||!me.id)throw Error();
+bucket+='.'+me.id;by('who').textContent=me.nickname+' · 本机草稿';
+}else by('who').textContent='访客 · 请从已登录的岛民画廊进入';
+}catch{by('who').textContent='未能确认身份，暂用访客草稿'}
+}
+try{let req=indexedDB.open(bucket,1);req.onupgradeneeded=()=>req.result.createObjectStore('draft');req.onsuccess=()=>{db=req.result;let r=db.transaction('draft').objectStore('draft').get('latest');r.onsuccess=()=>{if(stack.length){save();return}if(r.result&&!stack.length){doc=validate(r.result);render();by('status').textContent='已恢复本机草稿'}}};req.onerror=()=>by('status').textContent='请手动下载工程'}catch{by('status').textContent='请手动下载工程'}
+}
+openDraft().catch(()=>toast('请选择下载工程保存作品'));
+</script><input type="file" id="replace" accept="image/png,image/jpeg,image/webp" hidden onchange="upload(event,true)"></html>
