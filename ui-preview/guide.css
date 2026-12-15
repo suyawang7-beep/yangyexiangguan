@@ -1,0 +1,69 @@
+/* archipelago1: full approved art; narrow screens pan only the map. */
+body[data-page="guide"] .world>.container{width:min(1440px,calc(100% - 48px))}
+body[data-page="guide"] .world main{min-height:0}
+.guide-explorer{position:relative;isolation:isolate;margin:12px 0 24px}
+.guide-map-heading{position:relative;display:flex;justify-content:space-between;align-items:center;gap:18px;padding:14px 4px 20px}
+.guide-map-heading .room-label{font-size:10px;letter-spacing:2px;color:#547586}
+body[data-page="guide"] .world .guide-map-heading h1{font:400 32px/1.4 'Buzhi Hand',var(--display);letter-spacing:2px;color:#315d73;margin:6px 0}
+.guide-map-heading p{font-size:12px;line-height:1.7;color:#4e7181;margin:0}
+.guide-map-heading .heading-stickers{right:150px;opacity:.7}
+.guide-map-heading .island-sticker:first-child{width:42px;height:42px;right:0;top:10px}
+.guide-map-heading .island-sticker:nth-child(2){display:none}
+.map-overview{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;padding:10px 16px;border:1px solid #fff;border-radius:26px;background:#f4fbff80;color:#315d73;font-size:12px}
+.map-overview .icon{width:16px;height:16px}
+.map-overview[aria-pressed="true"]{background:#285c73;color:#fff}
+body[data-page="guide"] .world .voyage-map{position:relative;width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:auto;overflow:auto;border:1px solid #ffffffd9;border-radius:26px;background:#6baebc;box-shadow:0 14px 40px #426d8a26;overscroll-behavior-x:contain;scrollbar-color:#6d9aab #d9edf3;scrollbar-width:thin}
+.guide-map-stage{position:relative;width:100%;min-width:1000px;aspect-ratio:1584/993;overflow:hidden;isolation:isolate}
+body[data-page="guide"] .world .guide-map-art{display:block;width:100%;height:100%;background:none;border-radius:0}
+.map-pins{position:absolute;inset:0;pointer-events:none;visibility:hidden}
+[data-guide-ready="true"] .map-pins{visibility:visible}
+.island-map-pin{position:absolute;display:flex;align-items:center;justify-content:center;gap:5px;min-width:68px;min-height:44px;padding:7px 10px;transform:translate(-50%,-50%);pointer-events:auto;border:1px solid #fff;border-radius:6px 14px 6px 14px;background:#f6fbf5ed;color:#2d5363;box-shadow:0 4px 12px #234a6040;font-size:12px;white-space:nowrap;transition:background .2s,box-shadow .2s}
+.island-map-pin:after{display:none}
+.island-map-pin .icon{width:13px;height:13px}
+.island-map-pin:hover{background:#fff}
+.island-map-pin[aria-pressed="true"]{background:#285c69;color:#fff;box-shadow:0 0 0 4px #ffffff70,0 6px 18px #294f6b40}
+.guide-map-toolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:14px 0}
+.guide-map-hint{font-size:11px;color:#426879;margin:0}
+body[data-page="guide"] .world .voyage-buttons{position:static;display:flex;gap:10px;margin:0}
+body[data-page="guide"] .world .voyage-buttons .btn{min-height:44px;padding:10px 18px;font-size:12px;border-radius:24px}
+body[data-page="guide"] .world .guide-info{position:relative;inset:auto;width:100%;padding:22px 26px;border-radius:18px 26px 18px 26px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 30px}
+.guide-info-meta{display:flex;gap:12px;align-items:center;color:#507789;font-size:11px;letter-spacing:1px;grid-column:1}
+#voyage-count{font:12px Georgia,serif;border-right:1px solid #aac5cf;padding-right:12px}
+.guide-info h2{font:400 26px/1.5 'Buzhi Hand',var(--display);margin:9px 0;color:#315d73;grid-column:1}
+.guide-info>p{font-size:12px;line-height:1.9;margin:0;color:#416878;max-width:800px;grid-column:1}
+.guide-destination{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:44px;font-size:12px;color:#2e6279;grid-column:2;grid-row:1/4;align-self:center}
+.guide-destination .icon{width:16px;height:16px}
+.guide-water-motion,.guide-cloud-motion,.guide-landmarks{pointer-events:none}
+.guide-water-motion{fill:none;stroke:#e3ffff;stroke-width:2;stroke-linecap:round;stroke-dasharray:10 18 3 17}
+.guide-cloud-motion{fill:#fff;stroke:none}
+.guide-landmarks{opacity:1}
+.guide-landmarks line{stroke:#426775;stroke-width:1.5;stroke-dasharray:3 4;vector-effect:non-scaling-stroke;opacity:.8}
+.guide-landmarks circle{fill:#f9ffff;stroke:#426775;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.guide-landmarks line[data-active="true"]{stroke:#244e61;stroke-width:2;stroke-dasharray:none;opacity:1}
+.guide-landmarks circle[data-active="true"]{fill:#c7eff6;stroke:#244e61;stroke-width:3}
+body[data-page="guide"] .world .scene-decor{height:74px;margin:10px auto 20px;max-width:600px}
+body[data-page="guide"] .world .scene-decor .island-sticker{width:55px;height:55px}
+@media(max-width:620px){
+  body[data-page="guide"] .world>.container{width:calc(100% - 24px)}
+  .guide-map-heading{gap:10px;padding:10px 2px 16px}.guide-map-heading .room-label{font-size:9px;letter-spacing:1px}
+  body[data-page="guide"] .world .guide-map-heading h1{font-size:24px;letter-spacing:1px}
+  .guide-map-heading p{font-size:10px;max-width:220px}.guide-map-heading .heading-stickers{right:110px}
+  .guide-map-heading .island-sticker:first-child{width:28px;height:28px;top:0}
+  .map-overview{font-size:10px;padding:9px 11px;gap:5px}
+  body[data-page="guide"] .world .voyage-map{border-radius:18px}
+  .guide-map-toolbar{flex-wrap:wrap;gap:10px}.guide-map-hint{width:100%;text-align:center;font-size:10px}
+  body[data-page="guide"] .world .voyage-buttons{width:100%}.voyage-buttons .btn{flex:1}
+  body[data-page="guide"] .world .guide-info{display:block;padding:20px}
+  .guide-info h2{font-size:25px}.guide-destination{margin-top:12px;border-top:1px solid #a6c4d36b;padding-top:8px}
+}
+
+/* Resident-story islands are separate from the legacy celebration map artwork. */
+.resident-islands-guide{margin:20px 0;padding:24px;border:1px solid #ffffffc9;border-radius:25px;background:#e7f7ff9c;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.resident-guide-intro h2{font-size:clamp(20px,3vw,29px);margin:8px 0;color:#315d73}
+.resident-guide-intro p{font-size:13px;line-height:1.8;color:#567a90;max-width:800px}
+.resident-guide-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-top:18px}
+.resident-guide-island{text-decoration:none;display:flex;flex-direction:column;gap:9px;align-items:flex-start;min-height:190px;padding:19px 15px;border:1px solid #fff;border-radius:18px;background:linear-gradient(145deg,#ffffffd6,#d5edfaad);box-shadow:0 8px 20px #649fbc19;color:#315d73;transition:transform .2s,box-shadow .2s}
+.resident-guide-island:hover,.resident-guide-island:focus-visible{transform:translateY(-4px);box-shadow:0 12px 23px #649fbc33}
+.resident-island-mark{font-size:30px;line-height:1.4}.resident-guide-island strong{font-size:17px}.resident-guide-island small{font-size:12px;color:#628399;line-height:1.6;flex:1}.resident-guide-island>span:last-child{font-size:12px;color:#427fa5}
+@media(max-width:800px){.resident-guide-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.resident-islands-guide{padding:15px}.resident-guide-grid{gap:9px}.resident-guide-island{padding:14px 11px;min-height:178px}}
