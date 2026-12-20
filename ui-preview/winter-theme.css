@@ -1,0 +1,33 @@
+html.winter-on,html.winter-on body,html.winter-on .world{
+ --ink:#111d38;--muted:#405475;--accent:#344e80;--ocean:#afc9e8;--ice:#e7f3ff;--iris:#c8b9e7;--pearl:#f2dce9;--blue:#344e80;
+ --glass-fill:linear-gradient(125deg,#ffffffbd,#afc9e863 42%,#c8b9e75e 72%,#f2dce972);
+ --glass-line:#ffffffcf;--island-glass:var(--glass-fill);--surface:#f8f5eeba;
+ background:linear-gradient(144deg,#afc9e8,#e0eafa 42%,#e5dff6 76%,#f2dce9)!important;color:#111d38
+}
+html.winter-on .world :is(.site-header,.glass,.mobile-nav,.destination,.wallet,.passport-link,.motion-toggle),html.winter-on body>header,html.winter-on body>main>aside,html.winter-on dialog{
+ background:linear-gradient(125deg,#ffffffdc,#dceaf9c9 42%,#e6dff7cf 72%,#f8f5eece)!important;color:#111d38!important;
+ border-color:#ffffffd1!important;box-shadow:inset 0 1px white,0 8px 32px #111d3812;backdrop-filter:blur(16px)
+}
+html.winter-on .world :is(.btn.primary,.primary.btn),html.winter-on button.main{background:#263e69!important;color:#f8f5ee!important}
+html.winter-on .island-scene{filter:hue-rotate(25deg) saturate(.77)}
+html.winter-on :is(.exhibit-sparkle,.scene-light){color:#fff9;fill:#ffffff42;text-shadow:none}
+html.winter-on #winter-entry{position:fixed;z-index:90;right:18px;bottom:calc(94px + env(safe-area-inset-bottom));border-radius:40px;border:1px solid #fffd;padding:11px 18px;background:linear-gradient(118deg,#111d38,#465987);box-shadow:0 8px 20px #111d382b;color:#f8f5ee;font-size:16px}
+html.winter-on #winter-panel{width:min(440px,94vw);max-height:88dvh;overflow:auto;box-sizing:border-box;padding:22px;border-radius:28px;border:1px solid white;font:16px/1.55 'Buzhi Rounded','Microsoft YaHei',sans-serif}
+#winter-panel::backdrop{background:#111d3870}
+#winter-panel h2{margin:0;font-size:24px;color:#111d38}
+#winter-panel p{margin:8px 0;font-size:15px;line-height:1.55;color:#344b6c}
+#winter-panel .w-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#winter-panel textarea{box-sizing:border-box;padding:12px;width:100%;border:1px solid #afc9e8;border-radius:14px;resize:vertical;color:#111d38;background:#ffffffad;font:inherit}
+#winter-panel button{border:0;border-radius:16px;color:white;background:#314b7b;font:inherit;padding:9px 14px;min-height:44px;cursor:pointer}
+#winter-panel [disabled]{opacity:.54}
+#winter-panel .w-art{background:linear-gradient(160deg,#111d38,#5874a1 70%,#c8b9e7);margin:12px 0;border-radius:20px;overflow:hidden;text-align:center}
+#winter-panel .w-art svg{display:block;width:100%;height:168px}
+#winter-panel #w-out{color:#4d366b;min-height:24px}
+#winter-panel #w-list{max-height:110px;overflow:auto}
+#winter-panel #w-list p{padding:8px 12px;background:#fff8;border-radius:14px;overflow-wrap:anywhere}
+#winter-crystals{pointer-events:none;position:fixed;inset:0;overflow:hidden;z-index:70}
+#winter-crystals i{position:absolute;width:var(--s);height:var(--s);background:linear-gradient(125deg,#afc9e84d,#ffffffec,#c8b9e74a);clip-path:polygon(50% 0,60% 39%,100% 50%,60% 61%,50% 100%,40% 61%,0 50%,40% 39%);animation:w-crystal 6s ease-in-out infinite alternate}
+@keyframes w-crystal{from{opacity:.08;transform:translateY(8px) scale(.55)}to{opacity:.89;transform:translateY(-9px)}}
+body:has(.world[data-motion="off"]) #winter-crystals{display:none}
+@media(prefers-reduced-motion:reduce){#winter-crystals{display:none}}
+@media(max-width:650px){html.winter-on #winter-entry{font-size:14px;right:10px;padding:10px 12px;bottom:calc(88px + env(safe-area-inset-bottom))}}

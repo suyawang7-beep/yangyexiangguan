@@ -162,6 +162,9 @@
       ctx.beginPath(); ctx.moveTo(0, -size); ctx.quadraticCurveTo(size * .22, -size * .22, size, 0);
       ctx.quadraticCurveTo(size * .22, size * .22, 0, size); ctx.quadraticCurveTo(-size * .22, size * .22, -size, 0);
       ctx.quadraticCurveTo(-size * .22, -size * .22, 0, -size);
+      if(document.documentElement.classList.contains('winter-on')){
+        ctx.fillStyle='rgba(255,255,255,.24)';ctx.strokeStyle='rgba(245,252,255,.92)';ctx.lineWidth=.85;ctx.fill();ctx.stroke();ctx.restore();return
+      }
       ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = size * 1.4; ctx.fill(); ctx.restore();
     }
     function emit(x, y, count = 2, spread = 1) {
