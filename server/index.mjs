@@ -270,7 +270,9 @@ const winterTickets=process.env.ENABLE_WINTER_COMMERCE==='1'?createTickets({db,n
 const winterCommerce=process.env.ENABLE_WINTER_COMMERCE==='1'?createCommerce({db,tx,now,verify:id=>membership.requireVerified(id),balanceTenths:id=>coinTenths(balance(id)),debit:(id,tenths,reason)=>earn(id,-tenths/10,reason),audit:auditAdmin,assetExists:url=>existsSync(resolve(ASSET_DIR,'souvenirs',url.split('/').pop()))}):null;
 const winterFestival=winterCommerce?createFestival({db,tx,now,verify:id=>membership.requireVerified(id),tickets:winterTickets,commerce:winterCommerce,earn,audit:auditAdmin}):null;
 function withWinter(html){
- return winterFestival?html.replace('</head>','<link rel="stylesheet" href="/winter-theme.css"><script defer src="/winter-theme.js"></script></head>'):html
+ if(!winterFestival)return html;
+ const files='<link rel="stylesheet" href="/winter-theme.css?v=pearl1"><script defer src="/winter-theme.js?v=pearl1"></script>';
+ return html.includes('</head>')?html.replace('</head>',files+'</head>'):html.replace('</title>','</title>'+files)
 }
 function adminAudit(){return db.prepare('SELECT id,action,details,created_at FROM admin_audit ORDER BY id DESC LIMIT 100').all().map(row=>({...row,details:JSON.parse(row.details)}))}
 function codeStats(){return db.prepare('SELECT task_id,COUNT(*) total,SUM(CASE WHEN redeemed_by IS NULL THEN 1 ELSE 0 END) unused,SUM(CASE WHEN redeemed_by IS NOT NULL THEN 1 ELSE 0 END) redeemed FROM codes GROUP BY task_id ORDER BY task_id').all()}
@@ -391,6 +393,7 @@ if(path.startsWith('/api/winter/')||path.startsWith('/api/admin/winter/')){
  else if(get&&['/api/admin/winter/wishes','/api/admin/winter/records'].includes(path))data=winterFestival.page(path.split('/').pop(),Number(url.searchParams.get('offset')));
  else if(path==='/api/winter/festival'&&get)data=winterFestival.view();
  else if(path==='/api/winter/wish'&&post)data=winterFestival.submit(auth(req),b);
+ else if(path==='/api/winter/passport'&&get)data=winterFestival.passport(auth(req));
  else if(path==='/api/winter/stamp'&&post)data=winterFestival.stamp(auth(req));
  else if(path==='/api/winter/roll'&&post)data=winterFestival.roll(auth(req),b);
  else if(path==='/api/admin/winter/catalog'&&get)data=winterCommerce.adminList();

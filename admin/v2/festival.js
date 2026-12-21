@@ -28,10 +28,14 @@ export async function mountFestival(ctx){
  <div>${s.active?'活动进行中':c.enabled?'未在开放期':'活动关闭'}　·　已挂愿 ${s.count}　·　${stages[s.stage-1]}　·　版本 ${c.revision}</div></div>
  <nav></nav><p role="status"></p>
  <form id="festival-form">
- <div data-pane="0"><h3>活动时间 · 北京时间</h3><label><input name="enabled" type="checkbox" ${c.enabled?'checked':''}> 开放冬日庆典，期间自动换色</label>
+ <div data-pane="0"><h3>网站主题管理</h3>
+ <label>前台外观 <select name="theme">
+ ${[['auto','跟随庆典时间'],['pearl','冬日贝母 · 常开'],['daily','日常青绿 · 常开']].map(([k,v])=>`<option value="${k}" ${k===(c.theme||'auto')?'selected':''}>${v}</option>`).join('')}
+ </select></label><p>当前显示 · ${s.pearl?'冬日贝母':'日常青绿'}。跟随庆典时，活动结束自动恢复青绿。常开仅切换外观，不影响领奖或商品上架。</p>
+ <h3>活动时间 · 北京时间</h3><label><input name="enabled" type="checkbox" ${c.enabled?'checked':''}> 开放冬日庆典（许愿、签到和扭蛋）</label>
  <div class="line">${['start','end'].map((k,i)=>`<label>${i?'结束（不含）':'开始'} <input required type="datetime-local" name="${k}" value="${cn(c[k]).replace(' ','T')}"></label>`).join('')}</div>
  <p>时间控制许愿、签到、扭蛋和主题。常驻商店独立按商品上架时间运行。</p>
- <label><input name="fx" type="checkbox" ${c.fx?'checked':''}> 跨年特效 · 透明冰晶星光</label><p>只在活动开放时显示。关闭后保留冬季配色。</p></div>
+ <label><input name="fx" type="checkbox" ${c.fx?'checked':''}> 跨年特效 · 透明冰晶星光</label><p>只在活动开放时显示。与主题设置独立。</p></div>
  <div data-pane="1"><h3>树木成长阶段</h3><label>生长方式 <select name="manual">${['按通过审核的愿望数自动生长',...stages].map((n,i)=>`<option value="${i}" ${i===c.manual?'selected':''}>${n}</option>`).join('')}</select></label><p>每个阶段所需的累计愿望数</p>
  ${stages.map((n,i)=>`<label>${n}　<input type="number" min="0" max="10000000" value="${c.thresholds[i]}" data-step required ${i?'':'readonly'}> 份</label>`).join('')}</div>
  <div data-pane="2"><h3>每日签到奖励</h3><p>与日常签到共用每日记录，已发奖励不追溯。延长日期后请填写新增日的奖励。</p><div id="rewards"></div></div>
@@ -66,8 +70,8 @@ export async function mountFestival(ctx){
  form.noValidate=true;form.onsubmit=async e=>{
  e.preventDefault();try{
  if(!form.checkValidity())throw Error('请检查日期、成长、签到与奖品字段是否有效');
- collect();const body={revision:c.revision,enabled:f.enabled.checked,fx:f.fx.checked,start:iso(f.start.value),end:iso(f.end.value),manual:+f.manual.value,thresholds:all('[data-step]').map(x=>x.valueAsNumber),rewards:all('[data-day]').map(x=>map.get(x.dataset.day)),pool:pool(),confirmed:true};
- if(!await confirmAction('保存活动时间、特效、成长、签到与扭蛋设置？开放期内立即生效。'))return;
+ collect();const body={theme:f.theme.value,revision:c.revision,enabled:f.enabled.checked,fx:f.fx.checked,start:iso(f.start.value),end:iso(f.end.value),manual:+f.manual.value,thresholds:all('[data-step]').map(x=>x.valueAsNumber),rewards:all('[data-day]').map(x=>map.get(x.dataset.day)),pool:pool(),confirmed:true};
+ if(!await confirmAction('保存网站主题、活动时间、特效、成长、签到与扭蛋设置？开放期内立即生效。'))return;
  await api('festival',body);if(isCurrent()){await mountFestival(ctx);$('[role=status]').textContent='已保存，岛民端将在一分钟内同步。'}
  }catch(e){feedback(e)}};
  let generation=0;

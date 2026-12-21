@@ -2,16 +2,18 @@ import {randomInt} from 'node:crypto';
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
 const integer=(v,max=100000)=>Number.isSafeInteger(v)&&v>=0&&v<=max;
 const local=iso=>new Date(Date.parse(iso)+28800000).toISOString().slice(0,10);
-const defaults={revision:0,enabled:false,fx:false,start:'2026-12-24T16:00:00.000Z',end:'2026-12-31T16:00:00.000Z',
+const defaults={theme:"auto",revision:0,enabled:false,fx:false,start:'2026-12-24T16:00:00.000Z',end:'2026-12-31T16:00:00.000Z',
  thresholds:[0,10,30,60],manual:0,rewards:[100,50,50,50,50,50,150].map((coins,i)=>({coins,tickets:i%2})),pool:[]};
 function normalize(body,catalog){
+ const theme=body.theme===undefined?"auto":body.theme;
+ if(!["auto","daily","pearl"].includes(theme))fail(400,"请选择有效的网站主题");
  const {enabled,fx,start,end,thresholds,manual,rewards,pool}=body;
  if(typeof enabled!=='boolean'||typeof fx!=='boolean'||![start,end].every(d=>typeof d==='string'&&Number.isFinite(Date.parse(d)))||Date.parse(start)>=Date.parse(end))fail(400,'请检查开放时间与开关');
  const days=1+(Date.parse(local(new Date(Date.parse(end)-1).toISOString()))-Date.parse(local(start)))/86400000;
  if(!Array.isArray(thresholds)||thresholds.length!==4||thresholds[0]!==0||thresholds.some((v,i)=>!integer(v,10000000)||(i&&v<=thresholds[i-1]))||!integer(manual,4))fail(400,'成长门槛须从 0 开始依次递增');
  if(days>31||!Array.isArray(rewards)||rewards.length!==days||rewards.some(r=>!integer(r?.coins)||!integer(r?.tickets,100)))fail(400,'请为每个活动日配置整数奖励，最多 31 天');
  if(!Array.isArray(pool)||pool.length>50||pool.some(p=>!integer(p?.weight,10000)||!p.weight||!catalog.some(c=>c.id===p.id&&c.channels.includes('gacha')))||new Set(pool.map(p=>p.id)).size!==pool.length||pool.length&&pool.reduce((v,p)=>v+p.weight,0)!==10000)fail(400,'奖品须已发布、可扭蛋且不重复，概率总和必须为 100%');
- return {enabled,fx,start:new Date(start).toISOString(),end:new Date(end).toISOString(),thresholds,manual,rewards:rewards.map(({coins,tickets})=>({coins,tickets})),pool:pool.map(({id,weight})=>({id,weight}))};
+ return {theme,enabled,fx,start:new Date(start).toISOString(),end:new Date(end).toISOString(),thresholds,manual,rewards:rewards.map(({coins,tickets})=>({coins,tickets})),pool:pool.map(({id,weight})=>({id,weight}))};
 }
 export function createFestival({db,now,tx,audit,verify,tickets,commerce,earn}){
  db.exec(`CREATE TABLE IF NOT EXISTS winter_settings(id INTEGER PRIMARY KEY,config TEXT NOT NULL);
@@ -23,12 +25,13 @@ export function createFestival({db,now,tx,audit,verify,tickets,commerce,earn}){
   const c=config(),time=now(),active=c.enabled&&time>=c.start&&time<c.end;
   const count=db.prepare("SELECT COUNT(*) n FROM winter_wishes WHERE state='approved'").get().n;
   const stage=c.manual||c.thresholds.filter(t=>count>=t).length;
-  return {active,stage,count,fx:active&&c.fx,start:c.start,end:c.end,serverTime:time,revision:c.revision};
+  const theme=c.theme||"auto";
+  return {theme,pearl:theme==="pearl"||(theme==="auto"&&active),active,stage,count,fx:active&&c.fx,start:c.start,end:c.end,serverTime:time,revision:c.revision};
  }
  function check(){if(!status().active)fail(409,'冬日庆典尚未开放或已结束')}
  function save(b){return tx(()=>{
   if(b.confirmed!==true||b.revision!==config().revision)fail(409,'设置已更新，请刷新再操作');
-  const c={...normalize(b,commerce.catalog()),revision:b.revision+1};
+  const c={...normalize({theme:config().theme,...b},commerce.catalog()),revision:b.revision+1};
   db.prepare('INSERT OR REPLACE INTO winter_settings VALUES(1,?)').run(JSON.stringify(c));
   audit('winter.settings',c);return c
  })}
@@ -43,7 +46,7 @@ export function createFestival({db,now,tx,audit,verify,tickets,commerce,earn}){
   if(!r.changes)fail(409,'愿望已变更，请刷新');audit('winter.review',{id:b.id,state:b.state});return status()
  })}
  function view(){
-  const s=status();if(!s.active)return {active:false,serverTime:s.serverTime,start:s.start,end:s.end,fx:false};
+  const s=status();if(!s.active)return {theme:s.theme,pearl:s.pearl,active:false,serverTime:s.serverTime,start:s.start,end:s.end,fx:false};
   const c=config(),products=commerce.catalog();
   return {...s,wishes:db.prepare("SELECT message FROM winter_wishes WHERE state='approved' ORDER BY id DESC LIMIT 30").all(),
     rewards:c.rewards,pool:c.pool.map(p=>({...p,name:products.find(x=>x.id===p.id)?.name||p.id}))}
@@ -84,5 +87,11 @@ export function createFestival({db,now,tx,audit,verify,tickets,commerce,earn}){
    UNION ALL SELECT user_id,day,1,coins||' 金币 / '||tickets||' 券',created_at,'签到',0 FROM winter_stamps ORDER BY created_at DESC,user_id,request_id`;
   const rows=db.prepare(sql+' LIMIT 51 OFFSET ?').all(offset);return {rows:rows.slice(0,50),more:rows.length>50};
  }
- return {config,status,view,save,submit,review,page,stamp,roll}
+ function passport(uid){
+  verify(uid);
+  const {start,end}=config();
+  const days=db.prepare("SELECT day FROM winter_stamps WHERE user_id=? AND day BETWEEN ? AND ? ORDER BY day").all(uid,local(start),local(new Date(Date.parse(end)-1).toISOString())).map(r=>r.day);
+  return {days,tickets:tickets.balance(uid)}
+ }
+ return {passport,config,status,view,save,submit,review,page,stamp,roll}
 }

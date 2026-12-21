@@ -186,7 +186,7 @@
         p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 12 * dt;
         star(p.x, p.y, p.size * (1 - p.age / p.life), p.angle + p.age, p.color, (1 - p.age / p.life) * .8);
       }
-      if (cursor && finePointer.matches) {
+      if (cursor && finePointer.matches && !document.documentElement.classList.contains('winter-on')) {
         star(cursor.x, cursor.y, hover ? 10 : 7, Math.PI / 12, '#4385b0', 1);
         star(cursor.x - 1, cursor.y - 1, hover ? 7 : 4.5, Math.PI / 12, '#effaff', 1);
         if (hover) { ctx.beginPath(); ctx.arc(cursor.x, cursor.y, 16, 0, Math.PI * 2); ctx.strokeStyle = '#8b9dccaa'; ctx.lineWidth = 1; ctx.stroke(); }
@@ -199,6 +199,7 @@
       cancelAnimationFrame(frame); frame = 0; particles.length = 0; cursor = null; lastMove = null;
       ctx.clearRect(0, 0, innerWidth, innerHeight); world.classList.remove('star-cursor-on');
     }
+    document.addEventListener('buzhi:theme',clear);
     addEventListener('resize', resize);
     document.addEventListener('pointermove', (event) => {
       if (!enabled() || event.pointerType !== 'mouse' || !finePointer.matches) return;

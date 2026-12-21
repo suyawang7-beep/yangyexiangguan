@@ -1,42 +1,141 @@
 (()=>{
  const el=id=>document.getElementById(id);
  let live,busy=false,tick,deadline;
- async function call(path,body){
- const headers={};if(body){const t=sessionStorage.getItem('buzhi-online-token');if(!t)throw Error('请先登录岛民账号');headers.Authorization='Bearer '+t;headers['Content-Type']='application/json'}
- const r=await fetch('/api/winter/'+path,{method:body?'POST':'GET',headers,cache:'no-store',redirect:'error',...(body?{body:JSON.stringify(body)}:{})});
+ async function call(path,body,personal=false,account=false){
+ const headers={};if(body||personal){const t=sessionStorage.getItem('buzhi-online-token');if(!t)throw Error('请先登录岛民账号');headers.Authorization='Bearer '+t;headers['Content-Type']='application/json'}
+ const r=await fetch((account?'/api/':'/api/winter/')+path,{method:body?'POST':'GET',headers,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000),...(body?{body:JSON.stringify(body)}:{})});
  const data=await r.json();if(!r.ok)throw Error(data.error||'操作未完成');return data
  }
+ const dateAt=(iso,i=0)=>new Date(Date.parse(iso)+28800000+i*86400000).toISOString().slice(0,10);
+ const root=document.documentElement;
+ const home=document.body.dataset.page==='home';
+ const signin=document.body.dataset.page==='checkin';
+ const token=()=>sessionStorage.getItem('buzhi-online-token');
+ function make(tag,label){const n=document.createElement(tag);n.textContent=label;return n}
+ function skin(on){
+  if(root.classList.toggle('winter-on',on)!==!!el('pearl-snow')){
+   document.dispatchEvent(new Event('buzhi:theme'));
+   if(!on){el('pearl-snow')?.remove();return}
+   const layer=make('div','');layer.id='pearl-snow';layer.setAttribute('aria-hidden','true');
+   for(let i=0;i<35;i++){
+    const flake=make('i',i%8?'•':'✧');
+    flake.style.cssText='left:'+i*67%100+'%;font-size:'+(i%8?7+i%7:20)+'px;animation-duration:'+(16+i%7)+'s;animation-delay:-'+(i*3.275%19)+'s';
+    layer.append(flake)
+   }
+   document.body.append(layer)
+  }
+ }
  function tree(stage){
- const crystals=Array.from({length:stage*3},(_,i)=>{const x=32+(i*97)%300,y=12+i*33%90;
- return `<path d="M${x} ${y}l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#fff7" stroke="#fffe" stroke-width=".7"/>`}).join('');
- const branches=Array.from({length:stage+1},(_,i)=>[-1,1].map(d=>`<g transform="translate(180 ${138-i*22}) scale(${d*(1-.12*i)} 1)"><path d="M0 0Q47 -9 75 -42M36 -13Q55 -16 83 -15M50 -23L55 -42" stroke="#d8ebff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M68 -34v12" stroke="white"/><path d="M68 -23l5 7-5 7-5-7Z" fill="#f2dce98a" stroke="white"/></g>`).join('')).join('');
- return `<svg viewBox="0 0 360 168" role="img" aria-label="冬日许愿树"><path d="M0 154Q60 132 160 150T360 150V170H0" fill="#f8f5ee"/><path d="M180 154V${110-stage*22}" stroke="#f8f5ee" stroke-width="6" stroke-linecap="round"/>${branches}${crystals}<path d="M50 41a16 16 0 1 0 22 18Q49 64 50 41" fill="#f8f5ee"/></svg>`
+  const snow=['#b0c7e1','#d6e6ff','#f8f5ff','#ffffff'];
+  let art='<svg viewBox="0 0 400 205" role="img" aria-label="许愿树"><circle cx="60" cy="43" r="16" fill="#fff7f1"/><circle cx="67" cy="37" r="15" fill="#465e92"/><path fill="#c0d9f7" d="M0 158Q60 133 115 158T240 156T400 153V205H0Z"/><path fill="#f7faff" d="M0 179Q200 148 400 174V205H0Z"/>';
+  for(let i=0;i<30;i++)art+='<circle cx="'+(i*69%399)+'" cy="'+(i*41%150)+'" r="'+(i%3*.45+.5)+'" fill="#fff9"/>';
+  art+='<g transform="translate(200 172) scale('+(0.48+stage*.125)+')"><path fill="#6574a0" d="M-25 2Q-3 -5 -6 -67L-52 -100L-8 -78L1 -138L7 -75L67 -104L9 -61Q2 -4 26 2Z"/>';
+  for(let i=0;i<stage*3+3;i++){
+   const a=i*2.4,x=Math.round(Math.sin(a)*Math.sqrt(i)*24),y=Math.round(-106+Math.cos(a)*Math.sqrt(i)*10);
+   art+='<ellipse cx="'+x+'" cy="'+y+'" rx="35" ry="23" fill="#9fb8e2"/><ellipse cx="'+x+'" cy="'+(y-6)+'" rx="35" ry="21" fill="'+snow[(i+stage)%3+1]+'"/>'
+  }
+  for(let i=1;i<=stage*2;i++){
+   const x=(i%2?1:-1)*(12+i*11),y=-70+i*13%36;
+   art+='<path d="M'+x+' -94V'+y+'" stroke="white"/><path transform="translate('+x+' '+y+')" d="M0 -11L3 -3L9 0L3 3L0 11L-3 3L-9 0L-3 -3Z" fill="#f2dce9c9" stroke="white"/>'
+  }
+  return art+'</g></svg>'
+ }
+ let page=0,seq=0;
+ function stamps(days=[]){
+  const first=dateAt(live.start);
+  el('w-days').replaceChildren(...live.rewards.map((r,i)=>{
+   const d=dateAt(first+'T00:00:00+08:00',i),done=days.includes(d);
+   const n=make('span',d.slice(5).replace('-','.')+' '+(done?'✓':''));
+   n.classList.toggle('stamped',done);n.append(make('small',r.coins+' 金币 · '+r.tickets+' 券'));return n
+  }));
+  const today=days.includes(dateAt(live.serverTime));
+  el('w-sign').disabled=today;el('w-sign').textContent=today?'今天已盖章':'今日盖章'
+ }
+ async function loadPage(i){
+  page=i;const v=++seq,box=el('winter-panel'),current=()=>v===seq&&box.isConnected;
+  box.querySelectorAll('[data-wpage]').forEach((b,k)=>b.hidden=i!==k);
+  box.querySelectorAll('nav button').forEach((b,k)=>b.setAttribute('aria-pressed',i===k));
+  const info=el('w-info');info.textContent='';
+  try{
+   if(i===3){await shop(current);return}
+   if(!i)return;
+   if(i===1)stamps();
+   if(!token()){info.textContent='请先在个人中心登录。';return}
+   const r=await call('passport',null,true);if(!current())return;
+   if(i===1)stamps(r.days);
+   info.textContent='已盖章 '+r.days.length+' / '+live.rewards.length+'　·　扭蛋券 '+r.tickets+' 张'
+  }catch(e){if(current())info.textContent=e.message}
+ }
+ async function shop(current){
+  const shelf=el('w-shop');shelf.textContent='正在整理货架…';
+  const [goods,sale]=await Promise.all([call('catalog'),call('shop/offers')]);
+  if(!current())return;
+  shelf.replaceChildren();
+  for(const o of sale.items){
+   const p=goods.items.find(x=>x.id===o.productId&&x.channels.includes('shop'));
+   if(!p||!o.enabled||o.startsAt&&sale.serverTime<o.startsAt||o.endsAt&&sale.serverTime>=o.endsAt)continue;
+   const row=make('article',''),btn=make('button',o.remaining?'兑换 1 件':'售罄');
+   if(p.assets.thumb||p.assets.front){const img=new Image();img.alt='';img.src=p.assets.thumb||p.assets.front;row.append(img)}
+   row.append(make('strong',p.name),make('p',p.description),make('p',o.priceTenths/10+' 金币 · 剩 '+o.remaining+' 件 · 每人限 '+o.perUserLimit+' 件'),btn);
+   btn.disabled=!o.remaining;
+   btn.onclick=()=>act(async()=>{
+    const q=await call('shop/quote',{offerId:o.id,quantity:1});
+    if(!current()||!el('winter-panel').open||!confirm('确认用 '+q.totalTenths/10+' 金币兑换「'+p.name+'」× 1？'))return '已取消';
+    const r=await call('shop/buy',{...q,requestId:crypto.randomUUID()});
+    wallet(r.coins);return '已兑换 '+p.name+'，余额 '+r.coins+' 金币。'
+   });shelf.append(row)
+  }
+  if(!shelf.children.length)shelf.textContent='货架正在补货，请稍后再来。';
+  if(token()){
+   const r=await call('inventory',null,true);if(!current())return;
+   shelf.append(make('h3','我的周边'),make('p',r.items.map(x=>(goods.items.find(g=>g.id===x.productId)?.name||x.productId)+' × '+x.quantity).join('、')||'还没有收藏'))
+  }
+ }
+ function wallet(coins){document.querySelectorAll('[data-balance]').forEach(n=>n.textContent=coins)}
+ async function act(work){
+  if(busy)return;busy=true;const out=el('w-out');out.textContent='正在提交…';
+  try{out.textContent=await work()}catch(e){out.textContent=e.name==='TimeoutError'||e.name==='TypeError'?'结果待确认，请先核对库存与余额，勿重复提交。':e.message}
+  finally{busy=false;if(out.isConnected)loadPage(page)}
+ }
+ function mount(){
+  const open=make('button',signin?'❄ 冬日护照':'✧ 冬日星愿');open.id='winter-entry';
+  const box=make('dialog','');box.id='winter-panel';box.setAttribute('aria-label','冬日庆典');
+  box.innerHTML=`<div class="w-row"><h2>冬日星愿</h2><button id="w-close">关闭</button></div>
+  <nav><button>许愿树</button><button>签到护照</button><button>扭蛋机</button><button>周边店</button></nav>
+  <p id="w-info"></p><p role="status" id="w-out"></p>
+  <div data-wpage><div class="w-art"></div><p id="w-growth"></p>
+  <textarea maxlength="100" placeholder="写一份愿望，审核通过后匿名挂上树" aria-label="新年愿望"></textarea>
+  <button id="w-send">挂上愿望</button><h3>岛民的心愿</h3><div id="w-list"></div></div>
+  <div data-wpage hidden><h3>冬日登岛护照</h3><div id="w-days"></div><button id="w-sign">今日盖章</button></div>
+  <div data-wpage hidden><div id="w-orb" aria-hidden="true">✧</div><p id="w-prizes"></p><button id="w-roll">使用 1 张扭蛋券</button></div>
+  <div data-wpage hidden id="w-shop"></div>`;
+  document.body.append(open,box);
+  open.onclick=()=>{box.showModal();loadPage(signin?1:0)};
+  box.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{el('w-out').textContent='';loadPage(i)});
+  el('w-close').onclick=()=>box.close();
+  el('w-send').onclick=()=>act(async()=>{
+   const field=box.querySelector('textarea');await call('wish',{message:field.value});field.value='';return '愿望已提交，等待审核。'
+  });
+  el('w-sign').onclick=()=>act(async()=>{
+   const r=await call('stamp',{});
+   if(!r.already)call('me',null,true,true).then(p=>wallet(p.coins)).catch(()=>{});
+   return r.already?'今天已经盖过章啦。':'签到成功，获得 '+r.coins+' 金币和 '+r.tickets+' 张扭蛋券。'
+  });
+  el('w-roll').onclick=()=>act(async()=>{
+   const {pool,revision}=live;
+   const r=await call('roll',{requestId:crypto.randomUUID(),revision});
+   return '获得了 '+(pool.find(p=>p.id===r.id)?.name||r.id)
+  })
  }
  function update(s){
- live=s;document.documentElement.classList.toggle('winter-on',!!s.active);
+ live=s;skin(s.pearl??s.active);
  if(!s.fx)el('winter-crystals')?.remove();
- if(!s.active){el('winter-entry')?.remove();el('winter-panel')?.remove();return}
+ if(!s.active){seq++;el('winter-entry')?.remove();el('winter-panel')?.remove();return}
  if(s.fx&&!el('winter-crystals')){
  const sky=document.createElement('div');sky.id='winter-crystals';sky.setAttribute('aria-hidden','true');
  for(let i=0;i<27;i++){const star=document.createElement('i');star.style.cssText=`left:${(i*53+3)%99}%;top:${(i*31+6)%98}%;--s:${8+i%5*4}px;animation-delay:-${i%9}s`;sky.append(star)}
  document.body.append(sky)}
- if(document.body.dataset.page!=='home')return;
- if(!el('winter-entry')){
- const open=document.createElement('button');open.id='winter-entry';open.textContent='✧ 冬日星愿';
- const box=document.createElement('dialog');box.id='winter-panel';box.setAttribute('aria-label','冬日星愿');
- box.innerHTML=`<div class="w-row"><h2>冬日星愿</h2><button id="w-close">关闭</button></div><div class="w-art"></div><p id="w-growth"></p>
- <textarea maxlength="100" placeholder="写一份愿望，审核通过后匿名挂上树" aria-label="新年愿望"></textarea>
- <div class="w-row"><button id="w-send">挂上愿望</button><button id="w-sign">今日签到</button></div>
- <p role="status" id="w-out"></p><p id="w-prizes"></p><button id="w-roll">使用 1 张扭蛋券</button><h3>岛民的心愿</h3><div id="w-list"></div>`;
- document.body.append(open,box);open.onclick=()=>box.showModal();el('w-close').onclick=()=>box.close();
- async function act(path,body,format){
- if(busy)return;busy=true;const out=el('w-out');out.textContent='正在提交…';
- try{const r=await call(path,body);out.textContent=format(r)}catch(e){out.textContent=e.message}finally{busy=false}
- }
- el('w-send').onclick=()=>act('wish',{message:box.querySelector('textarea').value},()=>{box.querySelector('textarea').value='';return '愿望已提交，等待审核。'});
- el('w-sign').onclick=()=>act('stamp',{},r=>r.already?'今天已经盖过章啦。':`签到成功，获得 ${r.coins} 金币和 ${r.tickets} 张扭蛋券。`);
- el('w-roll').onclick=()=>{const pool=live.pool;act('roll',{requestId:crypto.randomUUID(),revision:live.revision},r=>'获得了 '+(pool.find(p=>p.id===r.id)?.name||r.id))};
- }
+ if(!home&&!signin)return; if(!el("winter-entry"))mount();else if(el("winter-panel").open)loadPage(page);
  el('winter-panel').querySelector('.w-art').innerHTML=tree(s.stage);
  el('w-growth').textContent=`${['幼苗','展枝','挂愿','繁星'][s.stage-1]} · 已挂上 ${s.count} 份愿望`;
  el('w-roll').disabled=!s.pool.length;
@@ -48,7 +147,7 @@
  try{const s=await call('festival');update(s);clearTimeout(deadline);
  const remain=Date.parse(s.active?s.end:s.start)-Date.parse(s.serverTime);
  if(remain>0)delay=Math.min(delay,remain+50);
- if(s.active)deadline=setTimeout(()=>update({active:false}),Math.max(0,Math.min(remain,125000)))
+ if(s.active)deadline=setTimeout(()=>update({active:false,pearl:s.theme==='pearl'}),Math.max(0,Math.min(remain,125000)))
  }catch{}finally{tick=setTimeout(sync,delay)}
  }
  sync();
