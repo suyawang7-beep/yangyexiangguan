@@ -18,13 +18,14 @@
 
 > 另注：**运营正式商品与扭蛋奖品图**（1200×1200 透明 WebP `front`/`back`、480×480 `thumb`）需在 `/admin/v2/` →「纪念品素材」上传后绑定到商品与扭蛋奖池。
 
-## 2. 已接入并验证通过的 24 项后台受管素材槽位（`server/winter/assets.mjs`）
+## 2. 已接入并验证通过的 32 项后台受管素材槽位（`server/winter/assets.mjs`）
 
 - **星愿之树（5 项，等待美术上传）**：`decor/winter-tree-{day,night,mobile-day,mobile-night,tag}.webp`
 - **七日签到（6 项，3 项默认 WebP 已落盘）**：`decor/winter-checkin-{scene,zhizhi,caicai,window,photo,prompt}.webp`
 - **冬日扭蛋屋（10 项，默认 PNG 已落盘）**：`decor/winter-gacha-scene.webp` + `decor/winter-gacha-toy-{bird,cat,lighthouse,tree,house,star,zhizhi,caicai,prince}.webp`
 - **周边商店（1 项，默认海岸图已落盘）**：`decor/winter-pool-coast.webp`
 - **岛民事务所 & 个人中心（2 项，默认冬日 WebP 已落盘）**：`decor/winter-office-sea.webp`（261 KB）、`decor/winter-space-desk.webp`（171 KB）
+- **岛民工坊自由编辑器（8 项，可独立热替换）**：`decor/studio-char-duo.webp`、`decor/studio-bg-{pearl,snow}.webp`、`decor/studio-frame-{pearl,polaroid}.webp`、`decor/studio-sticker-{ribbon,sparkle,badge}.webp`（未上传时自动使用内置高清透明图/矢量框或隐藏待补槽位）
 
 ## 3. 已接入的静态美术与自托管字体
 

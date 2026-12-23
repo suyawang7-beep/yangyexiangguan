@@ -1,5 +1,21 @@
 # HANDOFF.md — 跨代理开发交接记录
 
+## 2026-12-23（第七批）· 岛民工坊（`/studio/`）自由创作升级、8 分类真实素材库与双端实测验收
+
+### 1. 本批核心交付（分支 `antigravity/winter-sprint-20261223`）
+1. **冬日贝母双端布局（不干扰作品本身配色）**：
+   - `ui-preview/studio/{index.html,studio.css}`：桌面端三栏（左侧 8 分类素材库、中间大画布、右侧属性/图层/画布，顶栏撤销/重做/作品/导出）；手机端画布优先，底部 5 项工具栏切换 `素材 / 图层 / 文字 / 属性 / 画布` 抽屉，展开时画布自动留空居中不遮挡。
+2. **8 大分类真实素材库与后台可替换槽位**：
+   - `ui-preview/studio/catalog.js`：接入 `岛民OC`（保留 `/api/oc` 创作授权确认并过滤未上传头像）、`吱菜角色`、`肥啾与岛屿`、`装饰贴纸`、`边框`、`背景`、`文字`（含站酷快乐体/霞鹜文楷/霞鹜漫黑等自托管字体）、`个人上传`（仅存本机 IndexedDB `buzhi.studio.uploads.v1`）。
+   - `server/winter/assets.mjs` 新增 8 项工坊专属后台可替换槽位（`decor/studio-*.webp`）；`server/index.mjs` 新增 `/studio/{studio.css,studio.js,catalog.js}` 静态路由并隔离全局雪花叠层。
+3. **自由画布、直接控制柄与兼容导出**：
+   - `ui-preview/studio/studio.js`：默认空白画布，保留 `p: 0..4` 刀模预设并新增 `p: 5` 自定义像素尺寸/横竖切换/透明背景；选中对象后直接在画布拖拽位移、拉四角缩放、拖顶部旋转；完整保留原 IndexedDB 草稿桶 `buzhi.studio.goods.v1[.userId]` 与旧工程 JSON 兼容；模板与合影排版改为可选弹窗，不限制人物数量与组合。
+4. **测试与双端验收**：
+   - 新增 `tests/studio-freeform.mjs`（2/2 PASS），全量 `node --test tests/*.mjs` **20/20 PASS**、`python3 tests/backup-restore.py` PASS。
+   - 桌面（1440×900）与手机（390×844）完成多 OC、实景背景、贴纸/边框/标题、直接控制柄、图层排序/锁定/撤销、1600×900 & 1200×1200 RGBA PNG/SVG 导出实测，0 控制台报错、0 破图。
+
+---
+
 ## 2026-12-23（第六批）· 3D 主岛登岛导览接入、/guide3d/ 独立托管、加载与降级优化、双端实测与全量回归
 
 ### 1. 本批核心交付（分支 `antigravity/winter-sprint-20261223`）

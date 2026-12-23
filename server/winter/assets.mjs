@@ -166,5 +166,61 @@ export const WINTER_ASSET_HELP = {
     region: '个人中心冬日全屏背景（1672×941）',
     recommendation: '1672×941 WebP',
     description: '冬日主题下个人中心背景图，未上传时使用随包默认图。'
+  },
+  'decor/studio-char-duo.webp': {
+    label: '岛民工坊 · 吱菜双人透明立绘',
+    pages: ['周边创作工坊'],
+    region: '素材库 · 吱菜角色',
+    recommendation: '1200×1200 透明底 WebP（≤ 4 MB）',
+    description: '可选独立替换工坊双人透明立绘；未上传时自动使用内置 winter-duo.png。'
+  },
+  'decor/studio-bg-pearl.webp': {
+    label: '岛民工坊 · 冬日贝母定制背景',
+    pages: ['周边创作工坊'],
+    region: '素材库 · 背景',
+    recommendation: '1600×1600 干净无字 WebP（≤ 4 MB）',
+    description: '独立替换工坊贝母氛围背景，上传后自动出现在工坊「背景」素材库。'
+  },
+  'decor/studio-bg-snow.webp': {
+    label: '岛民工坊 · 初雪海岛背景',
+    pages: ['周边创作工坊'],
+    region: '素材库 · 背景',
+    recommendation: '1600×1600 干净无字 WebP（≤ 4 MB）',
+    description: '独立替换工坊初雪海岛背景，上传后自动出现在工坊「背景」素材库。'
+  },
+  'decor/studio-frame-pearl.webp': {
+    label: '岛民工坊 · 冬日贝母透明边框',
+    pages: ['周边创作工坊'],
+    region: '素材库 · 边框',
+    recommendation: '1200×1200 中心镂空透明底 WebP',
+    description: '独立替换工坊贝母装饰相框，未上传时使用内置贝母矢量边框。'
+  },
+  'decor/studio-frame-polaroid.webp': {
+    label: '岛民工坊 · 定制拍立得透明框',
+    pages: ['周边创作工坊'],
+    region: '素材库 · 边框',
+    recommendation: '900×1200 中心镂空透明底 WebP',
+    description: '独立替换工坊拍立得装饰框，未上传时使用内置拍立得矢量框。'
+  },
+  'decor/studio-sticker-ribbon.webp': {
+    label: '岛民工坊 · 丝带蝴蝶结贴纸',
+    pages: ['周边创作工坊'],
+    region: '素材库 · 装饰贴纸',
+    recommendation: '600×600 透明底 WebP',
+    description: '工坊专属丝带贴纸槽位，美术补充上传后即自动上架。'
+  },
+  'decor/studio-sticker-sparkle.webp': {
+    label: '岛民工坊 · 贝母星光贴纸',
+    pages: ['周边创作工坊'],
+    region: '素材库 · 装饰贴纸',
+    recommendation: '600×600 透明底 WebP',
+    description: '工坊专属星光贴纸槽位，美术补充上传后即自动上架。'
+  },
+  'decor/studio-sticker-badge.webp': {
+    label: '岛民工坊 · 冬日邮戳贴纸',
+    pages: ['周边创作工坊'],
+    region: '素材库 · 装饰贴纸',
+    recommendation: '600×600 透明底 WebP',
+    description: '工坊专属冬日邮戳贴纸槽位，美术补充上传后即自动上架。'
   }
 };

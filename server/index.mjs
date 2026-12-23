@@ -354,8 +354,16 @@ const suffix=path==='/'?'index.html':path.startsWith('/ui-preview/')?path.slice(
 if((req.method==='GET'||req.method==='HEAD')&&['/studio','/studio/','/studio/index.html'].includes(path)){
  if(maintenanceState().enabled){res.writeHead(503,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','retry-after':'300'});return res.end(req.method==='HEAD'?undefined:maintenanceHtml(maintenanceState().message))}
  if(path==='/studio'){res.writeHead(302,{location:'/studio/'});return res.end()}
- const body=withWinter(readFileSync(resolve(previewRoot,'studio/index.html'),'utf8'));
+ const body=readFileSync(resolve(previewRoot,'studio/index.html'),'utf8');
  res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});
+ return res.end(req.method==='HEAD'?undefined:body)
+}
+if((req.method==='GET'||req.method==='HEAD')&&/^\/studio\/(?:studio\.css|studio\.js|catalog\.js)$/.test(path)){
+ const file=resolve(previewRoot,'.'+path);
+ if(!existsSync(file))throw error(404,'工坊静态资源不存在');
+ const body=readFileSync(file);
+ const ct=path.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8';
+ res.writeHead(200,{'content-type':ct,'content-length':body.length,'cache-control':'public, max-age=120','x-content-type-options':'nosniff'});
  return res.end(req.method==='HEAD'?undefined:body)
 }
 if(req.method==='GET'&&(path==='/weather'||path==='/weather/')){if(path==='/weather'){res.writeHead(302,{location:'/weather/'});return res.end()}res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});return res.end(withWinter(readFileSync(resolve(previewRoot,'weather/index.html'),'utf8')))}

@@ -1,284 +1,103 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>不吱岛 · 周边创作工坊</title>
-<style>
-@font-face{font-family:'Buzhi Rounded';src:url('/assets/fonts/buzhi-rounded.woff2') format('woff2');font-display:swap;font-weight:400}
-:root{--blue:#286c99;--line:#b6d5e2;--ink:#285777;--muted:#506f86;--glass:#f5fbffd9}
-*{box-sizing:border-box}body{margin:0;color:var(--ink);font:15px/1.6 'Buzhi Rounded','PingFang SC','Microsoft YaHei',sans-serif;background:radial-gradient(ellipse at 90% 5%,#dce4f68c,transparent 48%),radial-gradient(ellipse at 0 85%,#c9f4ff99,transparent 60%),linear-gradient(150deg,#eaf7fc,#d9edf7 56%,#e4f3f6);min-height:100dvh}
-button,input,select{font:inherit;color:inherit;max-width:100%}button,a{-webkit-tap-highlight-color:transparent}button{cursor:pointer;touch-action:manipulation;background:#f5fbffb8;border:1px solid #b6d5e2;border-radius:12px;padding:8px 12px;font-size:14px;min-height:40px;transition:background .15s}button:hover,.on{background:#d2edf4;border-color:#83b9d0;color:#205a7b}button:disabled{opacity:.45;cursor:default}.main{background:#286c99;color:white;border-color:#286c99}.main:hover{background:#205a7b;color:white}
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #5693b8;outline-offset:3px}header,.row,nav,footer{display:flex;gap:8px;align-items:center}header{padding:14px 24px;border-bottom:1px solid white;background:#f5fbffb8;backdrop-filter:blur(18px);flex-wrap:wrap;gap:10px}.studio-brand{display:flex;align-items:center;gap:12px;margin-right:auto;color:inherit;text-decoration:none}.studio-brand span{display:grid}.studio-brand b{font-size:22px;letter-spacing:3px;font-weight:400}.studio-brand small{font-size:12px;letter-spacing:1px}#mark{width:48px;height:48px;flex:none}small,#status{font-size:12px;color:var(--muted)}#status{margin-right:8px;max-width:150px}#who{font-size:13px;overflow-wrap:anywhere;margin-block:8px}#island a{font-size:13px;color:var(--blue)}
-main{display:grid;grid-template-columns:254px minmax(0,1fr) 294px;gap:16px;padding:20px 24px;height:calc(100dvh - 78px);min-height:620px}aside{background:var(--glass);padding:16px 18px;min-width:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#8ab6ca transparent;border:1px solid white;border-radius:22px;box-shadow:0 10px 30px #517fa514}h3{font-size:15px;font-weight:400;letter-spacing:1px;margin:14px 0 12px}aside>h3:first-child{margin-top:0}hr{border:0;border-top:1px solid #bad7e1a6;margin:22px 0}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.grid button{padding:8px 3px}.grid svg{display:block;margin:0 auto 5px}.row{margin:10px 0}.row>*{flex:1;min-width:0}.symbols{grid-template-columns:repeat(3,minmax(0,1fr))}
-section{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:16px;background:radial-gradient(ellipse at 50% 105%,#aedee980,transparent 55%),linear-gradient(165deg,#f5fbff99,#dbf1f580);border:1px solid #ffffffdc;border-radius:28px;box-shadow:inset 0 1px 0 white,0 10px 32px #517fa510}nav,footer{flex-wrap:wrap;justify-content:center;flex-shrink:0}#stage{width:100%;min-height:0;flex:1;display:grid;place-items:center;text-align:center;touch-action:none;user-select:none}#stage svg{height:min(62dvh,660px);max-height:100%;width:100%;vertical-align:middle;filter:drop-shadow(0 12px 18px #305e7725)}[data-i]{cursor:grab}#stage.preview [data-i]{cursor:default}#note{padding:6px 12px;font-size:12px;text-align:center;color:var(--muted)}
-label{font-size:13px;display:block;margin:12px 0}label output{float:right;color:var(--muted);font-variant-numeric:tabular-nums}input[type=text],select{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#ffffffa8;min-height:42px}input[type=range]{min-width:0;width:100%;accent-color:var(--blue)}input[type=color]{width:42px;max-width:44px;border:0;background:none;height:34px;vertical-align:middle}input[type=checkbox]{accent-color:var(--blue);width:16px;height:16px}.check{display:flex;align-items:center;gap:5px}.swatches{display:flex;gap:8px}.swatches button{height:29px;min-height:29px;width:29px;padding:0;border-radius:50%;box-shadow:inset 0 0 0 3px white}.swatches .on{outline:2px solid var(--blue)}#layers{max-height:240px;overflow:auto}#layers button{display:block;text-align:left;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:5px}#props .row button{padding:7px 4px}dialog{border:1px solid white;background:#f5fbfff5;max-width:min(94%,480px);border-radius:22px;padding:24px;color:inherit;box-shadow:0 24px 70px #28577730}dialog::backdrop{background:#28577755;backdrop-filter:blur(4px)}dialog button{margin:5px}#tip{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);background:#285777;color:white;padding:10px 20px;border-radius:18px;z-index:9}#tip:empty{display:none}
-@media(max-width:1150px){main{grid-template-columns:210px minmax(0,1fr) 250px;padding:16px;gap:12px}aside{padding:14px}header{padding:12px 16px}#status{display:none}}
-@media(max-width:760px){header{padding:10px 12px;gap:7px}.studio-brand{width:100%;margin:0 0 3px}.studio-brand b{font-size:21px}.studio-brand small{font-size:11px}#mark{width:43px;height:43px}header>button{flex:1;font-size:13px;padding:7px}main{display:flex;flex-direction:column;height:auto;min-height:0;padding:12px;gap:12px}section{order:-1;position:sticky;top:0;z-index:3;padding:8px;background:#e5f4f9f5;backdrop-filter:blur(16px);gap:5px;border-radius:20px}#stage{flex:none}#stage svg{height:29dvh;max-height:300px}aside{overflow:visible;padding:16px;border-radius:20px}nav button,footer button{padding:5px 10px;min-height:36px}#note{width:100%;padding:2px;font-size:11px}#right{order:0}#left{order:1}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.symbols{grid-template-columns:repeat(6,minmax(0,1fr))}#layers{max-height:200px}.row{gap:8px}hr{margin:18px 0}}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
-</style>
-<header><a class="studio-brand" href="/" aria-label="不吱岛，返回首页"><img id="mark" src="/assets/island-mark.svg" width="48" height="48" alt=""><span><b>不吱岛</b><small>周边创作工坊</small></span></a><small id="status">本机草稿</small><button id="undo">撤销</button><button id="redo">重做</button><button id="project">作品</button><button id="exportBtn" class="main">导出成品</button></header>
-<main><aside id="left"><h3>周边款式</h3><div class="grid" id="products"></div>
-<div id="island" hidden><a href="/islanders.html">返回岛民画廊</a><div id="who"></div><div class="row"><button onclick="gallery()" class="main">从岛民形象库添加</button></div></div><h3>添加岛民</h3><div class="row" id="characters"></div><div class="row"><button onclick="by('upload').click()">＋ 上传立绘 / 头像</button></div><small>同时选两张图可自动合影。PNG、JPG、WebP 仅存本机。</small>
-<h3>合影排版</h3><div class="grid" id="poses" style="grid-template-columns:repeat(2,1fr)"></div><small>使用图层中最上方两位可见角色。围巾款适合两张透明大头图。</small>
-<hr><div class="row"><button onclick="add('text','我的不吱岛')">＋ 文字</button><button onclick="add('star','星星')">＋ 星星</button></div><div class="grid symbols" id="stickers"></div></aside>
-<section><nav id="views"></nav><div id="stage"></div><footer><div id="note"></div><button onclick="by('upload').click()">添加图片</button><button onclick="add('text','一起上岛')">加字</button></footer></section>
-<aside id="right"><h3>作品底色</h3><div class="swatches" id="colors"></div><div class="row"><input type="color" id="background" aria-label="自定底色"><button id="pattern">格纹</button><button id="transparent">透明</button></div><hr>
-<div id="props"></div><hr><h3>图层 · 上方优先显示</h3><div id="layers"></div><small>点选图层后拖动排版。锁定后可从列表解锁。</small></aside></main>
-<input hidden multiple type="file" id="upload" accept="image/png,image/jpeg,image/webp"><input hidden type="file" id="load" accept=".json"><dialog id="box"></dialog><div id="tip" role="status"></div>
-<script>
-'use strict';
-  function assetMark(type, color, flat) {
-    var thick = 5, thin = 2.5, cap = ' stroke-linecap="round" stroke-linejoin="round"';
-    if (type === 'lighthouse') {
-      var s = '<path d="M37 86 L44 34 H56 L63 86 Z" fill="' + color + '" fill-opacity="0.9"/>';
-      s += '<rect x="41" y="24" width="18" height="9" rx="2" fill="' + color + '"/>';
-      s += '<path d="M36 24 L43 12 H57 L64 24 Z" fill="' + color + '"/>';
-      s += '<path d="M34 24 h32" stroke="' + color + '" stroke-width="2.4"' + cap + '/>';
-      s += '<rect x="47" y="14" width="6" height="6" fill="#F2C14E" stroke="' + color + '" stroke-width="1.2"/>';
-      s += '<path d="M40 52 h20 M38 68 h24" stroke="#FFFDF8" stroke-width="4" opacity="0.85"/>';
-      s += '<path d="M28 86 q11 -7 22 0 t22 0" fill="none" stroke="' + color + '" stroke-width="' + thick + '"' + cap + '/>';
-      if (!flat) {
-        s += '<path d="M47 14 L28 8 M53 14 L72 8" stroke="#F2C14E" stroke-width="' + thin + '"' + cap + '/>';
-        s += '<path d="M47 18 L34 13.5 M53 18 L66 13.5" stroke="#F2C14E" stroke-width="1.6" opacity="0.75"' + cap + '/>';
-        s += '<path d="M44 78 h12" stroke="' + color + '" stroke-width="' + thin + '"/>';
-      }
-      return s;
-    }
-    if (type === 'bird') {
-      var b = '<path d="M12 58 Q32 30 50 52 Q68 30 88 58" fill="none" stroke="' + color + '" stroke-width="' + thick + '"' + cap + '/>';
-      b += '<path d="M44 53 q6 -4 12 0" fill="none" stroke="' + color + '" stroke-width="' + thin + '"' + cap + '/>';
-      if (!flat) {
-        b += '<path d="M16 58 q-8 -3 -10 -10 q7 2 10 6 M84 58 q8 -3 10 -10 q-7 2 -10 6" fill="' + color + '" stroke="' + color + '" stroke-width="1.2"' + cap + '/>';
-        b += '<path d="M50 52 q0 8 0 12" stroke="' + color + '" stroke-width="1.8"' + cap + '/>';
-      }
-      return b;
-    }
-    if (type === 'shell') {
-      var sh = '<path d="M50 84 L28 46 A24 24 0 0 1 72 46 Z" fill="' + color + '" fill-opacity="0.9"/>';
-      sh += '<path d="M50 80 L36 44 M50 80 L44 38 M50 80 L50 36 M50 80 L56 38 M50 80 L64 44" stroke="#FFFDF8" stroke-width="' + (flat ? 3 : 2) + '" opacity="0.85"' + cap + '/>';
-      sh += '<circle cx="50" cy="79" r="3.2" fill="#FFFDF8" opacity="0.9"/>';
-      if (!flat) sh += '<path d="M32 48 Q50 62 68 48" fill="none" stroke="' + color + '" stroke-width="' + thin + '" opacity="0.8"' + cap + '/>';
-      return sh;
-    }
-    if (type === 'snow') {
-      var sn = '';
-      for (var i = 0; i < 6; i++) {
-        var a = i * Math.PI / 3;
-        var x2 = 50 + Math.cos(a) * 34, y2 = 50 + Math.sin(a) * 34;
-        sn += '<line x1="50" y1="50" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + color + '" stroke-width="' + thick + '"' + cap + '/>';
-        if (!flat) {
-          var bx = 50 + Math.cos(a) * 22, by = 50 + Math.sin(a) * 22;
-          var pa = a + Math.PI / 3, pb = a - Math.PI / 3;
-          sn += '<line x1="' + bx.toFixed(1) + '" y1="' + by.toFixed(1) + '" x2="' + (bx + Math.cos(pa) * 8).toFixed(1) + '" y2="' + (by + Math.sin(pa) * 8).toFixed(1) + '" stroke="' + color + '" stroke-width="' + thin + '"' + cap + '/>';
-          sn += '<line x1="' + bx.toFixed(1) + '" y1="' + by.toFixed(1) + '" x2="' + (bx + Math.cos(pb) * 8).toFixed(1) + '" y2="' + (by + Math.sin(pb) * 8).toFixed(1) + '" stroke="' + color + '" stroke-width="' + thin + '"' + cap + '/>';
-        }
-      }
-      return sn;
-    }
-    if (type === 'cloud') {
-      var cl = '<path d="M18 66 q-10 -20 10 -23 q2 -19 22 -15 q11 -17 28 -4 q19 -3 19 19 q13 7 2 23 Z" fill="' + (flat ? color : '#EAF6FB') + '"';
-      if (!flat) cl += ' stroke="#7FB9DC" stroke-width="4"' + cap;
-      cl += '/>';
-      return cl;
-    }
-    if (type === 'stamp') {
-      return '<rect x="14" y="22" width="72" height="58" rx="4" fill="none" stroke="' + color + '" stroke-width="' + thick + '" stroke-dasharray="5 4"/>' +
-        '<path d="M50 36 l4 8 9 1 -7 6 2 9 -8 -4 -8 4 2 -9 -7 -6 9 -1 Z" fill="' + color + '"/>';
-    }
-    if (type === 'tape') {
-      return '<rect x="8" y="38" width="84" height="24" rx="2" fill="' + color + '" fill-opacity="0.6"/>' +
-        '<path d="M14 44 h72 M14 56 h72" stroke="#FFFDF8" stroke-width="2" opacity="0.45"' + cap + '/>';
-    }
-    if (type === 'logo') {
-      return '<circle cx="50" cy="50" r="40" fill="none" stroke="' + color + '" stroke-width="' + thick + '"/>' +
-        '<path d="M20 60 Q50 48 80 60 L80 72 Q50 80 20 72 Z" fill="' + color + '"/>' +
-        '<path d="M32 56 Q46 30 60 56 Z" fill="' + color + '"/>';
-    }
-    // 四芒星：Q 曲线模板
-    return '<path d="M50 10 Q56 42 90 50 Q56 58 50 90 Q44 58 10 50 Q44 42 50 10 Z" fill="' + color + '"/>';
-  }
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#eef5fc">
+  <link rel="icon" href="/assets/island-mark.svg" type="image/svg+xml">
+  <title>不吱岛 · 岛民工坊（自由周边编辑器）</title>
+  <link rel="stylesheet" href="/studio/studio.css?v=20261223-2">
+</head>
+<body data-sheet="none">
+  <header class="topbar" aria-label="工坊顶部工具栏">
+    <a class="brand" href="/" aria-label="不吱岛，返回首页">
+      <img src="/assets/island-mark.svg" width="36" height="36" alt="">
+      <span class="brand-text">
+        <b><span class="brand-prefix">不吱岛 · </span>岛民工坊</b>
+        <small>自由周边设计编辑器</small>
+      </span>
+    </a>
+    <button type="button" id="specPill" class="spec-pill" title="切换刀模或自定义画布尺寸">自由画布 · 1200×1200</button>
+    <div class="spacer"></div>
+    <span id="status" class="status-chip">本机草稿</span>
+    <div class="top-actions">
+      <button type="button" id="undo" title="撤销 (Ctrl+Z)">撤销</button>
+      <button type="button" id="redo" title="重做 (Ctrl+Y)">重做</button>
+      <button type="button" id="project">作品</button>
+      <button type="button" id="exportBtn" class="primary">导出成品</button>
+    </div>
+  </header>
 
-const by=id=>document.getElementById(id),esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const fonts={rounded:{name:'小岛圆体',family:'"Buzhi Rounded", sans-serif'},system:{name:'清晰黑体',family:'"Microsoft YaHei", "PingFang SC", sans-serif'},song:{name:'典雅宋体',family:'"SimSun", "Songti SC", serif'},kai:{name:'手写楷体',family:'"KaiTi", "STKaiti", serif'},mono:{name:'等宽字体',family:'"Consolas", "Microsoft YaHei", monospace'}};
-const textSize=l=>l.fontSize??Math.min(34,98/Math.max(1,Array.from(l.n).reduce((a,c)=>a+(c.charCodeAt(0)>255?1:.61),0)));
-const names=['圆形徽章','透明扇','收藏小卡','拍立得','心形徽章'],dims=[[58,58],[170,235],[55,85],[54,86],[60,56]],palette=['#a9dae5','#c1c7ed','#f7ccd9','#ffdeac','#b8e4d0','#ffffff'];
-const shape=['<circle r="300"/>','<path d="M-42 262A300 300 0 1 1 42 262Q18 265 19 310L27 478Q0 512 -27 478L-19 310Q-18 275 -42 276Z" transform="translate(0 -79)"/>','<rect x="-300" y="-464" width="600" height="928" rx="30"/>','<rect x="-300" y="-478" width="600" height="956" rx="9"/>','<path d="M0 280C-90 208 -300 67 -300 -100C-300 -283 -106 -352 0 -192C106 -352 300 -283 300 -100C300 67 90 208 0 280Z"/>'];
-function head(c){
-let hair=c?'#faf9ff':'#68779e',shadow=c?'#d7dfef':'#49587e';
-return `<g transform="scale(.97)" stroke="#374462" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">
-<path fill="${shadow}" d="M-40 5Q-45 -41 0 -40Q45 -41 41 5Q40 24 48 28Q40 35 30 30L33 37H-34L-31 30Q-42 35 -48 28Q-40 26 -40 5"/>
-<path fill="${c?'#f3e3fb':'#b6f3ed'}" d="M-29 46Q-26 24 0 25Q26 24 29 46L17 50H-17Z"/>
-<rect x="-29" y="29" width="58" height="12" rx="6" fill="#fffdf6"/>
-<path fill="#ffefe4" d="M-36 0Q-42 35 0 35Q42 35 36 0L20 -23H-20Z"/>
-<path fill="${hair}" d="M-35 23Q-49 6 -40 -18Q-33 -40 -5 -41Q-8 -51 -20 -48Q-9 -56 1 -42Q34 -44 41 -18Q49 6 35 23L33 6Q19 4 12 -13L15 3Q0 2 -5 -14L-7 3L-12 0L-19 -11Q-20 2 -31 5Z"/>
-${c?'<path fill="#e2e1ee" d="M-6 -19Q-5 -39 0 -41Q5 -39 6 -19Q0 -15 -6 -19Z"/><path d="M-4 -27L4 -29M-3 -34L3 -35"/>':'<path fill="#a7eadc" d="M-21 -32Q-26 -11 -14 2L-8 5Q-18 -9 -12 -35"/><path stroke="white" stroke-width="2.2" d="M24 -17l9 8m0 -8l-9 8"/>'}
-<path d="M-33 -16l4 -5m2 4l2 -3M14 -29l4 2" stroke="white" opacity=".8" stroke-width="2.6"/>
-${[-1,1].map(d=>`<g transform="scale(${d} 1)"><ellipse cx="24" cy="20" rx="6" ry="3" fill="#ffa6ad" stroke="none"/><ellipse cx="15" cy="12" rx="4.7" ry="7" fill="${c?'#3767b8':'#7db0d7'}"/><path d="M10 8Q13 3 22 6" fill="none" stroke-width="2"/><circle cx="14" cy="10" r="1.8" fill="white" stroke="none"/><path d="M13 16h3" stroke="${c?'#a4ddff':'#ffd6e8'}"/></g>`).join('')}
-<path d="M-4 20Q0 25 4 20" fill="none"/></g>`}
-const mini=art=>`<svg viewBox="-56 -56 112 112" width="49" height="49">${art}</svg>`;
-function layer(k,n,x=0,y=0,w=145,a=0){return {k,n,x,y,w,a,alpha:1,color:'#285777',hide:false,lock:false,flip:false,...(k==='text'?{font:'rounded',fontSize:20,fontWeight:400,italic:false,tracking:0,outline:'#ffffff',outlineWidth:1.6}:{})}}
-function initial(){return {p:0,bg:palette[0],grid:true,clear:false,ls:[layer('a','吱吱',-109,0,280,-10),layer('b','菜菜',109,0,280,10),layer('text','冬 日 来 信',0,188,270),layer('text','BUZHI  ISLAND',0,-185,265),layer('snow','雪花',-187,-166,67),layer('star','星星',182,-136,61),layer('bird','肥啾',0,105,95)]}}
-let doc=initial(),sel=-1,mode=0,stack=[],next=[],db,timer;
-const current=()=>doc.ls[sel],role=l=>['a','b','pic'].includes(l.k);
-function toast(msg){by('tip').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>by('tip').textContent='',2800)}
-function art(l){
-if(l.k==='scarf')return '<g stroke="#4a4563" stroke-width="1.2" fill="#ce5365"><path d="M21 2l3 20 6 -2 5 1 -4 -20Z"/><rect x="-47" y="-9" width="94" height="16" rx="8"/><path d="M-40 -6v10m3 -11v12m18 -12v12m3 -12v12M3 -7v12m3 -12v12m18 -12v12m3 -12v12m9 -11v10M25 15l7 -1" fill="none" stroke="#ffe3ce" stroke-width="1.7"/></g>';
-if(l.k==='love')return '<g stroke="#474b68" stroke-width="2.1"><path fill="#ff8499" d="M0 26Q-42 -1 -20 -18Q-10 -25 0 -13Q12 -25 20 -18Q42 -1 0 26Z"/>'+[1,-1].map(d=>'<g transform="scale('+d+' 1)"><path fill="#fef9eb" d="M35 22Q2 21 8 5Q9 1 17 2Q13 -9 24 -6L41 11Z"/><rect x="32" y="-15" width="10" height="22" rx="2" fill="#99b5e7" transform="rotate(38)"/></g>').join('')+'</g>';
-if(l.k==='pic')return `<image x="-50" y="${-l.r*50}" width="100" height="${l.r*100}" href="${l.src}"/>`;
-if(l.k==='a'||l.k==='b')return head(l.k==='b');
-if(l.k==='text')return `<text y="0" text-anchor="middle" dominant-baseline="central" font-family="${esc(fonts[l.font||'system'].family)}" font-size="${textSize(l)}" font-weight="${l.fontWeight??700}" font-style="${l.italic?'italic':'normal'}" letter-spacing="${l.tracking??0}" stroke="${l.outline||'#ffffff'}" stroke-width="${l.outlineWidth??1.6}" stroke-linejoin="round" paint-order="stroke" fill="${l.color}">${esc(l.n)}</text>`;
-return '<g transform="translate(-50 -50)">'+assetMark(l.k,l.color,false)+'</g>'}
-function draw(raw=false,design=doc){
-let p=design.p,h=[600,830,928,956,560][p],pad=raw?0:28;
-let layers=design.ls.map((l,i)=>{
-if(p===4) l={...l,w:l.k==='text'?l.w*.64:l.w*.87,y:l.y*.78,x:l.x*.86};
-return l.hide?'':`<g data-i="${i}" transform="translate(${l.x} ${l.y}) rotate(${l.a}) scale(${l.w/100})" opacity="${l.alpha}"><g transform="scale(${l.flip?-1:1} 1)">${art(l)}</g>${!raw&&!mode&&i===sel?`<rect x="-51" y="${-(l.r||1)*51}" width="102" height="${(l.r||1)*102}" fill="#5166c009" stroke="#4252b7" vector-effect="non-scaling-stroke" stroke-dasharray="5 3"/>`:''}</g>`}).join('');
-return `<svg xmlns="http://www.w3.org/2000/svg" width="${600+pad*2}" height="${h+pad*2}" viewBox="${-300-pad} ${-h/2-pad} ${600+pad*2} ${h+pad*2}"><defs><clipPath id="die">${shape[p]}</clipPath><pattern id="grid" width="43" height="43" patternUnits="userSpaceOnUse"><path d="M0 0V43M0 0H43" stroke="white" opacity=".36" stroke-width="16"/></pattern><linearGradient id="shine" x2=".9" y2=".6"><stop stop-color="white" stop-opacity=".6"/><stop offset=".35" stop-color="#b8faff" stop-opacity=".08"/><stop offset=".55" stop-color="#ffc3fe" stop-opacity=".37"/><stop offset=".73" stop-color="#ffffbb" stop-opacity=".1"/><stop offset="1" stop-color="#9caffe" stop-opacity=".45"/></linearGradient></defs>
-<g clip-path="url(#die)">${design.clear?'':`<g fill="${design.bg}">${shape[p]}</g>${design.grid?`<g fill="url(#grid)">${shape[p]}</g>`:''}`}
-${p===3?'<rect x="-300" y="-478" width="600" height="956" fill="none" stroke="white" stroke-width="64"/><rect x="-300" y="300" width="600" height="178" fill="white"/>':''}
-${layers}
-${!raw&&mode===2?`<g fill="url(#shine)" stroke="white" stroke-width="10">${shape[p]}</g>`:''}</g>
-${raw?'':`<g fill="none" stroke="${design.clear?'#859abc':'white'}" stroke-width="3" pointer-events="none">${shape[p]}</g>`}</svg>`}
-function paint(){by('stage').innerHTML=draw();by('stage').className=mode?'preview':''}
-function snapshot(){return {...doc,ls:doc.ls.map(l=>({...l}))}}
-function before(){stack.push(snapshot());if(stack.length>35)stack.shift();next=[]}
-function save(){if(!db){by('status').textContent='请手动下载工程';return}let tx=db.transaction('draft','readwrite');tx.objectStore('draft').put(doc,'latest');tx.oncomplete=()=>by('status').textContent='已保存到本机';tx.onabort=()=>toast('本机保存失败，请下载工程')}
-function change(fn){before();fn();mode=0;render();save()}
-function add(k,n,more={}){change(()=>{doc.ls.push({...layer(k,n,0,0,role({k})?260:k==='text'?300:110),...more});sel=doc.ls.length-1})}
-function move(d){let i=sel+d;if(doc.ls[i])change(()=>{let l=doc.ls.splice(sel,1)[0];doc.ls.splice(i,0,l);sel=i})}
-function pose(j){
-let [u,v]=doc.ls.filter(l=>role(l)&&!l.hide).slice(-2);if(!v||u.lock||v.lock)return toast('需要两位未锁定的角色');
-change(()=>{if(j===3){for(let key of ['x','y','a','w']) [u[key],v[key]]=[v[key],u[key]]}else{
-doc.ls=doc.ls.filter(l=>!['scarf','love'].includes(l.k)||l.lock);
-let paired=j>=4;if(paired){doc.ls.push(layer(j===4?'scarf':'love',j===4?'双人围巾':'捧心手套',0,(doc.p===1?-80:0)+104,j===4?398:248));j=0}
-let [x,y,z,r,w]=[[109,0,0,-10,280],[132,0,0,0,245],[70,-86,84,-14,245]][j];
-[u,v].forEach((l,i)=>Object.assign(l,{x:i?x:-x,y:(i?z:y)-(paired?26:0)-(doc.p===1?80:0),a:i?-r:r,w:(paired?247:w)/Math.max(1,l.r||1),hide:false}))}sel=-1})}
-function choose(p){if(p!==doc.p)change(()=>{let off=(doc.p===1?80:0)-(p===1?80:0);for(let l of doc.ls)l.y+=off;doc.p=p;doc.clear=p===1;sel=-1})}
-function btn(txt,act,on=false){return `<button class="${on?'on':''}" onclick="${act}">${txt}</button>`}
-function historyStep(a,b){if(a.length){b.push(snapshot());doc=a.pop();sel=-1;mode=0;render();save()}}
-by('undo').onclick=()=>historyStep(stack,next);by('redo').onclick=()=>historyStep(next,stack);
+  <main class="workspace">
+    <!-- 左侧：真实素材库 -->
+    <aside id="leftPanel" class="panel" aria-label="素材库">
+      <div class="sheet-bar">
+        <strong id="leftSheetTitle">素材库</strong>
+        <button type="button" data-close-sheet>收起画板</button>
+      </div>
+      <div id="catTabs" class="cat-tabs" role="tablist" aria-label="素材分类"></div>
+      <div class="lib-head">
+        <strong id="libTitle">岛民OC</strong>
+        <small id="libHint">点击添加到画布</small>
+      </div>
+      <div id="libBody" class="lib-body"></div>
+    </aside>
 
-const mark=k=>mini('<g transform="translate(-50 -50)">'+assetMark(k,'#286c99',false)+'</g>');
-by('characters').innerHTML=['吱吱','菜菜'].map((n,i)=>btn(mini(head(i))+'<br>'+n,`add('${i?'b':'a'}','${n}')`)).join('');
-by('poses').innerHTML=['脸贴脸','并排','错位探头','交换位置','共围一条围巾','一起捧心'].map((n,i)=>btn(n,'pose('+i+')')).join('');
-by('stickers').innerHTML=['bird','shell','snow','cloud','lighthouse','tape'].map((k,i)=>btn(mark(k),`add('${k}','${['肥啾','贝壳','雪花','云朵','灯塔','胶带'][i]}')`)).join('');
-function edit(key,value){change(()=>current()[key]=value)}
-function pick(i){sel=i;mode=0;render()}
-function render(){
-paint();by('undo').disabled=!stack.length;by('redo').disabled=!next.length;
-by('views').innerHTML=['编辑','看成品','镭射预览'].map((n,i)=>btn(n,`mode=${i};render()`,mode===i)).join('');
-by('products').innerHTML=names.map((n,i)=>btn(mini(`<g transform="scale(.105)" fill="${palette[i]}" stroke="#4c638b" stroke-width="18">${shape[i]}</g>`)+n,`choose(${i})`,doc.p===i)).join('');
-by('note').textContent=names[doc.p]+'  ·  '+dims[doc.p].join(' × ')+' mm  ·  '+(mode?'预览不含印刷刀模':'选中后拖动');
-by('colors').innerHTML=palette.map((c,i)=>`<button aria-label="底色 ${i+1}" style="background:${c}" class="${!doc.clear&&doc.bg===c?'on':''}" onclick="bg('${c}')"></button>`).join('');
-by('background').value=doc.bg;by('transparent').className=doc.clear?'on':'';by('pattern').className=doc.grid&&!doc.clear?'on':'';
-by('layers').innerHTML=doc.ls.map((l,i)=>btn((l.hide?'隐藏 · ':'')+(l.lock?'锁定 · ':'')+esc(l.n||'文字'),`pick(${i})`,i===sel)).reverse().join('');
-let l=current();
-by('props').innerHTML=!l?'<h3>自由搭配</h3><small>选中文字图层可更换字体、字号、字距和描边；选中图片可调整大小或替换。</small>':`<h3>${l.k==='text'?'文字编辑':'图层设置'}</h3><div class="row">${btn(l.lock?'解锁':'锁定',"edit('lock',!current().lock)") }${btn(l.hide?'显示':'隐藏',"edit('hide',!current().hide)")}</div>`;
-if(!l||l.lock)return;
-by('props').innerHTML+=(l.k==='text'?`<label>文字内容<input aria-label="编辑文字" type="text" id="word" maxlength="80" value="${esc(l.n)}"></label><label>字体<select data-key="font" aria-label="字体">${Object.entries(fonts).map(([key,f])=>`<option value="${key}" ${key===(l.font||'system')?'selected':''}>${f.name}</option>`).join('')}</select></label><div class="row"><label>字重<select data-key="fontWeight" data-number aria-label="字重"><option value="400" ${(l.fontWeight??700)===400?'selected':''}>常规</option><option value="700" ${(l.fontWeight??700)===700?'selected':''}>加粗</option></select></label><label class="check"><input type="checkbox" data-key="italic" ${l.italic?'checked':''}> 斜体</label></div>${[['fontSize','字号',4,96,1,textSize(l)],['tracking','字距',-2,12,.1,l.tracking??0],['outlineWidth','描边粗细',0,6,.1,l.outlineWidth??1.6]].map(([k,n,min,max,step,v])=>`<label>${n} <output>${Number(v.toFixed(1))}</output><input aria-label="${n}" data-key="${k}" type="range" min="${min}" max="${max}" step="${step}" value="${v}"></label>`).join('')}<label>描边颜色 <input aria-label="描边颜色" data-key="outline" type="color" value="${l.outline||'#ffffff'}"></label>`:'')+
-(['love','scarf'].includes(l.k)?'':role(l)?btn('替换图片',"by('replace').click()"):'<label>'+ (l.k==='text'?'文字颜色':'图案颜色') +' <input data-key="color" type="color" value="'+l.color+'"></label>')+
-[['w','宽度',8,1300],['a','角度',-180,180],['alpha','不透明度',0,1]].map(([k,n,min,max])=>`<label>${n} <output>${l[k]}</output><input data-key="${k}" type="range" min="${min}" max="${max}" step="${k==='alpha'?.01:1}" value="${l[k]}"></label>`).join('')+
-`<div class="row">${btn('上移','move(1)')}${btn('下移','move(-1)')}${btn('镜像',"edit('flip',!current().flip)")}</div><div class="row">${btn('居中','centerIt()')}${btn('复制','copyIt()')}${btn('删除','removeIt()')}</div>`;
-by('props').querySelectorAll('input,select').forEach(el=>{
-let started=false;el.oninput=()=>{if(!started){before();started=true}let k=el.dataset.key||'n';l[k]=el.type==='checkbox'?el.checked:el.type==='range'||el.hasAttribute('data-number')?+el.value:el.value;if(el.type==='range')el.previousElementSibling.value=l[k];mode=0;paint();save();by('undo').disabled=false;by('redo').disabled=true};el.onchange=()=>{started=false;if(el.type==='text'){by('layers').children[doc.ls.length-1-sel].textContent=l.n||'文字'}else render()}})
-}
-function centerIt(){change(()=>Object.assign(current(),{x:0,y:doc.p===1?-80:0}))}
-function removeIt(){change(()=>{doc.ls.splice(sel,1);sel=-1})}
-function copyIt(){change(()=>{let l=current();sel=doc.ls.push({...l,x:l.x+20,y:l.y+20})-1})}
-function bg(c){change(()=>{doc.bg=c;doc.clear=false})}
-by('background').onchange=e=>bg(e.target.value);
-by('pattern').onclick=()=>change(()=>{doc.grid=doc.clear||!doc.grid;doc.clear=false});
-by('transparent').onclick=()=>change(()=>doc.clear=!doc.clear);
-let drag,stage=by('stage');
-stage.onpointerdown=e=>{
-if(mode)return;
-let g=e.target.closest('[data-i]');if(!g){pick(-1);return}
-sel=+g.dataset.i;let l=current();if(l.lock){render();return}
-let m=stage.firstChild.getScreenCTM().inverse();drag={m,id:e.pointerId,x:e.clientX,y:e.clientY,u:l.x,v:l.y,l};stage.setPointerCapture(e.pointerId);render()};
-stage.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;let d=drag;if(!d.changed&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<3)return;if(!d.changed){before();d.changed=true}d.l.x=Math.round(d.u+(e.clientX-d.x)*d.m.a/(doc.p===4?.86:1));d.l.y=Math.round(d.v+(e.clientY-d.y)*d.m.d/(doc.p===4?.78:1));paint()};
-stage.onpointerup=stage.onpointercancel=()=>{if(drag?.changed){save();render()}drag=null};
-function filedata(f){return new Promise((yes,no)=>{let rd=new FileReader;rd.onload=()=>yes(rd.result);rd.onerror=no;rd.readAsDataURL(f)})}
-async function upload(e,replace){
-let target=current(),first=doc.ls.length;for(let f of e.target.files){try{
-if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>16e6)throw Error();
-let src=await filedata(f),im=new Image;im.src=src;await im.decode();let r=im.naturalHeight/im.naturalWidth,n=f.name.slice(0,80);
-if(replace&&doc.ls.includes(target))change(()=>Object.assign(target,{k:'pic',n,src,r}));
-else {if(first===7&&doc.ls.length===7&&doc.ls[0].k==='a'&&doc.ls[1].k==='b'&&e.target.files.length===2){change(()=>{doc.ls[0].hide=doc.ls[1].hide=true;sel=-1})}add('pic',n,{src,r,w:Math.round(305/Math.max(1,r))})}
-}catch{toast('请使用 16 MB 以内的 PNG、JPG 或 WebP')}}if(!replace&&e.target.files.length===2&&doc.ls.filter(role).length>=2)pose(0);e.target.value=''}
-by('upload').onchange=e=>upload(e,false);
-function download(blob,name){let a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
-const fontLicense="© 2023 ChillType, with Reserved Font Name 'ChillRoundF' 'ChillRoundM'.\r\n\r\nThis Font Software is licensed under the SIL Open Font License, Version 1.1.\r\n\r\nThis license is copied below, and is also available with a FAQ at:\r\nhttp://scripts.sil.org/OFL\r\n\r\n-----------------------------------------------------------\r\nSIL OPEN FONT LICENSE Version 1.1 - 26 February 2007\r\n-----------------------------------------------------------\r\n\r\nPREAMBLE\r\nThe goals of the Open Font License (OFL) are to stimulate worldwide\r\ndevelopment of collaborative font projects, to support the font creation\r\nefforts of academic and linguistic communities, and to provide a free and\r\nopen framework in which fonts may be shared and improved in partnership\r\nwith others.\r\n\r\nThe OFL allows the licensed fonts to be used, studied, modified and\r\nredistributed freely as long as they are not sold by themselves. The\r\nfonts, including any derivative works, can be bundled, embedded,\r\nredistributed and/or sold with any software provided that any reserved\r\nnames are not used by derivative works. The fonts and derivatives,\r\nhowever, cannot be released under any other type of license. The\r\nrequirement for fonts to remain under this license does not apply\r\nto any document created using the fonts or their derivatives.\r\n\r\nDEFINITIONS\r\n\"Font Software\" refers to the set of files released by the Copyright\r\nHolder(s) under this license and clearly marked as such. This may\r\ninclude source files, build scripts and documentation.\r\n\r\n\"Reserved Font Name\" refers to any names specified as such after the\r\ncopyright statement(s).\r\n\r\n\"Original Version\" refers to the collection of Font Software components as\r\ndistributed by the Copyright Holder(s).\r\n\r\n\"Modified Version\" refers to any derivative made by adding to, deleting,\r\nor substituting -- in part or in whole -- any of the components of the\r\nOriginal Version, by changing formats or by porting the Font Software to a\r\nnew environment.\r\n\r\n\"Author\" refers to any designer, engineer, programmer, technical\r\nwriter or other person who contributed to the Font Software.\r\n\r\nPERMISSION & CONDITIONS\r\nPermission is hereby granted, free of charge, to any person obtaining\r\na copy of the Font Software, to use, study, copy, merge, embed, modify,\r\nredistribute, and sell modified and unmodified copies of the Font\r\nSoftware, subject to the following conditions:\r\n\r\n1) Neither the Font Software nor any of its individual components,\r\nin Original or Modified Versions, may be sold by itself.\r\n\r\n2) Original or Modified Versions of the Font Software may be bundled,\r\nredistributed and/or sold with any software, provided that each copy\r\ncontains the above copyright notice and this license. These can be\r\nincluded either as stand-alone text files, human-readable headers or\r\nin the appropriate machine-readable metadata fields within text or\r\nbinary files as long as those fields can be easily viewed by the user.\r\n\r\n3) No Modified Version of the Font Software may use the Reserved Font\r\nName(s) unless explicit written permission is granted by the corresponding\r\nCopyright Holder. This restriction only applies to the primary font name as\r\npresented to the users.\r\n\r\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font\r\nSoftware shall not be used to promote, endorse or advertise any\r\nModified Version, except to acknowledge the contribution(s) of the\r\nCopyright Holder(s) and the Author(s) or with their explicit written\r\npermission.\r\n\r\n5) The Font Software, modified or unmodified, in part or in whole,\r\nmust be distributed entirely under this license, and must not be\r\ndistributed under any other license. The requirement for fonts to\r\nremain under this license does not apply to any document created\r\nusing the Font Software.\r\n\r\nTERMINATION\r\nThis license becomes null and void if any of the above conditions are\r\nnot met.\r\n\r\nDISCLAIMER\r\nTHE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND,\r\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF\r\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT\r\nOF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE\r\nCOPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\r\nINCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\r\nDAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\r\nFROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM\r\nOTHER DEALINGS IN THE FONT SOFTWARE.\r\n";
-let embeddedFont;
-async function fontDefinition(design){
- if(!design.ls.some(l=>!l.hide&&l.k==='text'&&l.font==='rounded'))return '';
- if(!embeddedFont)embeddedFont=fetch('/assets/fonts/buzhi-rounded.woff2',{cache:'force-cache'}).then(async r=>{if(!r.ok)throw Error('字体加载失败，请稍后重试');return filedata(new Blob([await r.arrayBuffer()],{type:'font/woff2'}))}).catch(e=>{embeddedFont=null;throw e});
- const data=await embeddedFont;
- return '<style>@font-face{font-family:"Buzhi Rounded";src:url("'+data+'") format("woff2");font-weight:400}</style>';
-}
-async function output(type){
- const button=by('exportBtn'),design=snapshot();button.disabled=true;
- try{
- await document.fonts.ready;const definition=await fontDefinition(design);let svg=draw(true,design).replace('<defs>','<defs>'+definition);
- if(definition)svg=svg.replace('<defs>','<metadata>'+esc(fontLicense)+'</metadata><defs>');
- if(type==='svg'){download(new Blob([svg],{type:'image/svg+xml'}),names[design.p]+'.svg');return}
- const im=new Image(),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})),p=design.p;
- try{im.src=url;await im.decode();const c=document.createElement('canvas');[c.width,c.height]=dims[p].map(x=>Math.round(x*600/25.4));c.getContext('2d').drawImage(im,0,0,c.width,c.height);const blob=await new Promise(resolve=>c.toBlob(resolve));if(!blob)throw Error('图片渲染失败，请改用 SVG 导出');download(blob,names[p]+'.png')}finally{URL.revokeObjectURL(url)}
- }catch(e){toast(e.message||'导出失败，请重试')}finally{button.disabled=false}
-}
-function dialog(title,h,buttons){by('box').innerHTML='<h3>'+title+'</h3><p>'+h+'</p>'+buttons.map(([n,a])=>btn(n,"by('box').close();"+a)).join('')+btn('关闭',"by('box').close()");by('box').showModal()}
-by('exportBtn').onclick=()=>dialog('导出 · '+names[doc.p],'PNG 会保留当前字体与透明区域；SVG 内嵌小岛圆体，其他系统字体跨设备可能变化。实际印制请另套厂商刀模和出血。PNG 像素为 '+dims[doc.p].map(x=>Math.round(x*600/25.4)).join(' × ')+'。',[['高清 PNG',"output('png')"],['矢量 SVG',"output('svg')"]]);
-by('project').onclick=()=>dialog('我的作品','自动保存最近一份本机草稿。下载工程可保留原图和图层，方便换设备继续编辑。',[['下载工程',"backup()"],['打开工程',"by('load').click()"],['空白画布','blank()'],['恢复示例','resetDemo()']]);
-function backup(){download(new Blob([JSON.stringify(doc)],{type:'application/json'}),'不吱岛周边-'+Date.now()+'.json')}
-function blank(){change(()=>{doc.ls=[];sel=-1})}function resetDemo(){change(()=>{doc=initial();sel=-1})}
-function validate(d){
-const color=c=>typeof c==='string'&&/^#[\da-f]{6}$/i.test(c);
-if(!Number.isInteger(d.p)||!names[d.p]||!color(d.bg)||!Array.isArray(d.ls)||d.ls.length>500)throw Error();
-for(let l of d.ls){
-if(!['love','scarf','pic','text','a','b','bird','snow','star','lighthouse','cloud','shell','tape'].includes(l.k)||!color(l.color)||typeof l.n!=='string'||l.n.length>100||![l.x,l.y,l.w,l.a,l.alpha,l.r??1].every(Number.isFinite))throw Error();
-if(l.k==='pic'&&(!Number.isFinite(l.r)||typeof l.src!=='string'||!/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(l.src)))throw Error()
-if(l.k==='text'){
- if(l.font!==undefined&&!Object.hasOwn(fonts,l.font)||l.fontWeight!==undefined&&![400,700].includes(l.fontWeight)||l.italic!==undefined&&typeof l.italic!=='boolean'||l.outline!==undefined&&!color(l.outline))throw Error();
- for(const [key,min,max] of [['fontSize',4,96],['tracking',-2,12],['outlineWidth',0,6]])if(l[key]!==undefined&&(!Number.isFinite(l[key])||l[key]<min||l[key]>max))throw Error();
-}
-}return d}
-by('load').onchange=async e=>{try{let d=validate(JSON.parse(await e.target.files[0].text()));change(()=>{doc=d;sel=-1})}catch{toast('请选择工坊导出的周边工程 JSON')}e.target.value=''};
-render();
-const sameIsland=location.pathname.startsWith('/studio/')&&['https://buzhi.click','https://www.buzhi.click','http://127.0.0.1:'+location.port,'http://localhost:'+location.port].includes(location.origin);
-async function island(path,headers={}){
- const r=await fetch(path,{mode:'same-origin',redirect:'error',cache:'no-store',headers,signal:AbortSignal.timeout(9000)});
- if(!r.ok)throw Error(String(r.status));
- return r
-}
-async function gallery(){
- dialog('岛民形象库','正在读取画廊…',[]);
- try{
- const list=await (await island('/api/oc')).json();
- const approved=list.filter(item=>!item.hidden&&/^\/assets\/(characters|oc)\/[a-zA-Z0-9_-]+\.webp$/.test(item.image)&&typeof item.name==='string');
- const panel=by('box');panel.querySelector('p').textContent=approved.length?'请选择本人或已获得创作许可的形象。公开展览不等于允许他人制作周边。':'当前没有可用形象，可上传自己的图片。';
- const container=document.createElement('div');container.className='grid';container.style.cssText='max-height:50vh;overflow:auto;grid-template-columns:1fr 1fr';
- panel.append(container);
- for(let oc of approved){
- const b=document.createElement('button'),image=new Image();image.loading='lazy';image.src=oc.image;image.style.cssText='width:100%;height:108px;object-fit:contain';image.alt='';b.append(image,oc.name);container.append(b);
- b.onclick=()=>{panel.close();dialog('加入合影','我确认拥有「'+esc(oc.name)+'」的使用许可。图片会保存在本机草稿与导出的工程文件中。',[]);let confirm=document.createElement('button');confirm.className='main';confirm.textContent='确认添加';panel.prepend(confirm);confirm.onclick=async()=>{
- panel.close();try{let f=await (await island(oc.image)).blob();if(!['image/webp','image/png','image/jpeg'].includes(f.type)||f.size>16e6)throw Error();
- let src=await filedata(f),test=new Image();test.src=src;await test.decode();let r=test.naturalHeight/test.naturalWidth;
- if(doc.ls.length===7&&doc.ls[0].k==='a'&&doc.ls[1].k==='b')change(()=>{doc.ls[0].hide=doc.ls[1].hide=true;sel=-1});
- add('pic',oc.name.slice(0,80),{src,r,w:Math.round(290/Math.max(1,r))});if(doc.ls.filter(l=>role(l)&&!l.hide).length===2)pose(0)
- }catch{toast('无法读取这张立绘，请换一张或上传图片')}}}
- }
- }catch{by('box').querySelector('p').textContent='画廊暂不可用，可先上传图片。'}
-}
-async function openDraft(){
-let bucket='buzhi.studio.goods.v1';
-if(sameIsland){
-by('island').hidden=false;
-try{
-const token=sessionStorage.getItem('buzhi-online-token');
-if(token){
-const me=await (await island('/api/me',{Authorization:'Bearer '+token})).json();
-if(typeof me.id!=='string'||!me.id)throw Error();
-bucket+='.'+me.id;by('who').textContent=me.nickname+' · 本机草稿';
-}else by('who').textContent='访客 · 请从已登录的岛民画廊进入';
-}catch{by('who').textContent='未能确认身份，暂用访客草稿'}
-}
-try{let req=indexedDB.open(bucket,1);req.onupgradeneeded=()=>req.result.createObjectStore('draft');req.onsuccess=()=>{db=req.result;let r=db.transaction('draft').objectStore('draft').get('latest');r.onsuccess=()=>{if(stack.length){save();return}if(r.result&&!stack.length){doc=validate(r.result);render();by('status').textContent='已恢复本机草稿'}}};req.onerror=()=>by('status').textContent='请手动下载工程'}catch{by('status').textContent='请手动下载工程'}
-}
-openDraft().catch(()=>toast('请选择下载工程保存作品'));
-</script><input type="file" id="replace" accept="image/png,image/jpeg,image/webp" hidden onchange="upload(event,true)"></html>
+    <!-- 中间：大画布工作台 -->
+    <section class="stage-panel" aria-label="自由设计画布">
+      <div class="stage-bar">
+        <div class="bar-group" id="views" role="group" aria-label="视图模式"></div>
+        <div class="bar-group">
+          <button type="button" id="zoomOut" aria-label="缩小画布">－</button>
+          <span id="zoomReadout" class="zoom-readout">100%</span>
+          <button type="button" id="zoomIn" aria-label="放大画布">＋</button>
+          <button type="button" id="zoomFit">适应</button>
+          <button type="button" id="openTemplates">模板 / 合影</button>
+        </div>
+      </div>
+
+      <div id="stage" aria-label="画布编辑区"></div>
+
+      <div class="stage-foot">
+        <div id="note">自由画布 · 选中画布元素可直接拖拽、缩放、旋转</div>
+        <div id="quickOps" class="quick-ops"></div>
+      </div>
+    </section>
+
+    <!-- 右侧：属性 / 画布 / 图层 -->
+    <aside id="rightPanel" class="panel" aria-label="图层与属性">
+      <div class="sheet-bar">
+        <strong id="rightSheetTitle">属性与图层</strong>
+        <button type="button" data-close-sheet>收起画板</button>
+      </div>
+      <div class="inspector-tabs" role="tablist" aria-label="右侧面板切换">
+        <button type="button" id="tabProps" class="on" data-rtab="props">属性</button>
+        <button type="button" id="tabLayers" data-rtab="layers">图层</button>
+        <button type="button" id="tabCanvas" data-rtab="canvas">画布</button>
+      </div>
+      <div id="inspectorBody" class="inspector-body">
+        <div id="paneProps"></div>
+        <div id="paneLayers" hidden></div>
+        <div id="paneCanvas" hidden></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 手机端底部工具栏 -->
+  <nav class="mobile-dock" id="mobileDock" aria-label="手机端工坊工具栏">
+    <button type="button" data-sheet-btn="assets"><span>🎨</span>素材</button>
+    <button type="button" data-sheet-btn="layers"><span>📚</span>图层</button>
+    <button type="button" data-sheet-btn="text"><span>Aa</span>文字</button>
+    <button type="button" data-sheet-btn="props"><span>🎛️</span>属性</button>
+    <button type="button" data-sheet-btn="canvas"><span>📐</span>画布</button>
+  </nav>
+
+  <input hidden multiple type="file" id="upload" accept="image/png,image/jpeg,image/webp">
+  <input hidden type="file" id="replace" accept="image/png,image/jpeg,image/webp">
+  <input hidden type="file" id="load" accept=".json">
+  <dialog id="box"></dialog>
+  <div id="tip" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/studio/studio.js?v=20261223-2"></script>
+</body>
+</html>
