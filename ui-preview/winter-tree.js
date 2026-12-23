@@ -3,6 +3,21 @@
   const $ = id => document.getElementById(id);
   const PREF_KEY = 'buzhi.winter.tree.daynight';
   const ANCHORS = [[26.4,48.7],[32.6,47.7],[37.5,35.4],[40.3,48.8],[41.7,33.1],[45.6,35.5],[54.5,26.4],[55.8,45.6],[61.6,38.2],[66.4,42.1],[72.4,37.6]];
+  const MOBILE_ANCHORS = [[16,24],[28,16],[40,8],[53,13],[66,6],[78,18],[84,30],[69,34],[24,36],[48,26],[59,24]];
+  const DEFAULT_TAG_ARTS = [
+    '/assets/winter-tree/tag-a.png',
+    '/assets/winter-tree/tag-b.png',
+    '/assets/winter-tree/tag-c.png',
+    '/assets/winter-tree/tag-d.png',
+  ];
+  const FEIJIU_FRAMES = [
+    '/assets/winter-tree/feijiu-a.png',
+    '/assets/winter-tree/feijiu-b.png',
+    '/assets/winter-tree/feijiu-c.png',
+    '/assets/winter-tree/feijiu-d.png',
+  ];
+  const FEIJIU_SCRIPT = [[0, 2600], [1, 220], [0, 1750], [2, 950], [0, 2100], [1, 200], [3, 460]];
+  const FEIJIU_GREETINGS = ['啾～冬日庆典快乐！', '愿你的心愿早日挂满星光 ❄', '点击树枝愿签可以偷看岛民心愿啾～'];
   const LIVE_SCHEDULE = {
     '2026-12-25': '冬日庆典开幕',
     '2026-12-26': '盲盒配音回',
@@ -18,6 +33,7 @@
   let festival = null, manifest = { assets: {}, versions: {} };
   let serverClockOffsetMs = 0, lastSyncAt = 0;
   let theme = 'day', motion = !matchMedia('(prefers-reduced-motion: reduce)').matches, raf = 0, accentUntil = 0, dots = [];
+  let feijiuTimer = 0, feijiuStep = 0, feijiuBubbleTimer = 0, feijiuGreetIdx = 0;
 
   function nowServerIso() {
     return new Date(Date.now() + serverClockOffsetMs).toISOString();
@@ -92,31 +108,29 @@
   function renderWishes() {
     const box = $('wt-tags');
     box.replaceChildren();
-    const list = (festival?.wishes || []).slice(0, ANCHORS.length);
+    const anchors = innerWidth < 760 ? MOBILE_ANCHORS : ANCHORS;
+    const list = (festival?.wishes || []).slice(0, anchors.length);
     const tagKey = 'decor/winter-tree-tag.webp';
-    const hasTagArt = Boolean(manifest.assets?.[tagKey]);
-    const tagUrl = hasTagArt ? '/assets/' + tagKey + '?v=' + (manifest.versions?.[tagKey] || 1) : '';
+    const hasCustomTag = Boolean(manifest.assets?.[tagKey]);
+    const customUrl = hasCustomTag ? '/assets/' + tagKey + '?v=' + (manifest.versions?.[tagKey] || 1) : '';
     list.forEach((w, i) => {
-      const [x, y] = ANCHORS[i];
+      const [x, y] = anchors[i];
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = hasTagArt ? 'wish-tag has-art' : 'wish-tag';
+      btn.className = 'wish-tag has-art';
       btn.style.left = x + '%';
       btn.style.top = y + '%';
-      if (hasTagArt) {
-        const img = document.createElement('img');
-        img.src = tagUrl;
-        img.alt = '';
-        img.draggable = false;
-        img.decoding = 'async';
-        img.onerror = () => {
-          btn.className = 'wish-tag';
-          btn.textContent = '✦';
-        };
-        btn.append(img);
-      } else {
+      btn.style.animationDelay = ((i * 0.55) % 4).toFixed(2) + 's';
+      const img = document.createElement('img');
+      img.src = hasCustomTag ? customUrl : DEFAULT_TAG_ARTS[i % DEFAULT_TAG_ARTS.length];
+      img.alt = '';
+      img.draggable = false;
+      img.decoding = 'async';
+      img.onerror = () => {
+        btn.className = 'wish-tag';
         btn.textContent = '✦';
-      }
+      };
+      btn.append(img);
       btn.setAttribute('aria-label', '查看岛民匿名心愿 ' + (i + 1));
       btn.onclick = () => openModal('岛民的冬日心愿', w.message, false);
       box.append(btn);
@@ -188,12 +202,50 @@
     theme = resolveDayNight();
     applyTheme();
   };
+  function setFeijiuFrame(idx) {
+    const img = $('wt-feijiu-img');
+    if (img) img.src = FEIJIU_FRAMES[idx] || FEIJIU_FRAMES[0];
+  }
+  function stopFeijiu() {
+    if (feijiuTimer) { clearTimeout(feijiuTimer); feijiuTimer = 0; }
+    setFeijiuFrame(0);
+  }
+  function stepFeijiu() {
+    if (!motion || document.hidden) { feijiuTimer = 0; setFeijiuFrame(0); return; }
+    const [frameIdx, dur] = FEIJIU_SCRIPT[feijiuStep % FEIJIU_SCRIPT.length];
+    feijiuStep = (feijiuStep + 1) % FEIJIU_SCRIPT.length;
+    setFeijiuFrame(frameIdx);
+    feijiuTimer = setTimeout(stepFeijiu, dur);
+  }
+  function startFeijiu() {
+    if (!motion || document.hidden || feijiuTimer) return;
+    stepFeijiu();
+  }
+  if ($('wt-feijiu')) {
+    FEIJIU_FRAMES.forEach(src => { const pre = new Image(); pre.src = src; });
+    $('wt-feijiu').onclick = () => {
+      if (feijiuTimer) { clearTimeout(feijiuTimer); feijiuTimer = 0; }
+      setFeijiuFrame(3);
+      const bubble = $('wt-feijiu-bubble');
+      if (bubble) {
+        bubble.textContent = FEIJIU_GREETINGS[feijiuGreetIdx % FEIJIU_GREETINGS.length];
+        feijiuGreetIdx++;
+        bubble.hidden = false;
+        clearTimeout(feijiuBubbleTimer);
+        feijiuBubbleTimer = setTimeout(() => { bubble.hidden = true; }, 2600);
+      }
+      if (motion) {
+        feijiuTimer = setTimeout(() => { feijiuTimer = 0; startFeijiu(); }, 650);
+      }
+    };
+  }
+
   $('wt-motion').onclick = () => {
     motion = !motion;
     document.body.dataset.motion = motion ? 'on' : 'off';
     $('wt-motion').setAttribute('aria-pressed', String(motion));
     $('wt-motion').textContent = motion ? '动效 · 开' : '动效 · 关';
-    if (motion) startParticles(); else stopParticles();
+    if (motion) { startParticles(); startFeijiu(); } else { stopParticles(); stopFeijiu(); }
   };
   $('wt-replay').onclick = () => { if (motion) burst(); };
   $('wt-fullscreen').onclick = async () => {
@@ -204,6 +256,7 @@
   };
 
   const canvas = $('tree-particles'), ctx = canvas.getContext('2d');
+  let lastMobileState = innerWidth < 760;
   function resizeCanvas() {
     const d = Math.min(devicePixelRatio || 1, 2);
     canvas.width = Math.round(innerWidth * d);
@@ -212,6 +265,11 @@
     const count = innerWidth < 760 ? 22 : 42;
     dots = Array.from({ length: count }, () => ({ x: Math.random(), y: Math.random(), s: .4 + Math.random() * .8, v: .012 + Math.random() * .022, p: Math.random() * 6.28 }));
     applyTheme();
+    const nowMobile = innerWidth < 760;
+    if (nowMobile !== lastMobileState) {
+      lastMobileState = nowMobile;
+      if (festival) renderWishes();
+    }
   }
   function drawFrame(t) {
     if (!motion || document.hidden) { raf = 0; return; }
@@ -285,8 +343,10 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       stopParticles();
+      stopFeijiu();
     } else {
       startParticles();
+      startFeijiu();
       syncThemeIfChanged();
       if (Date.now() - lastSyncAt > 30000) refreshAll();
     }
@@ -302,6 +362,6 @@
     await loadManifest();
     await Promise.all([loadFestival().catch(() => {}), loadWallet()]);
     resizeCanvas();
-    if (motion) startParticles();
+    if (motion) { startParticles(); startFeijiu(); }
   })();
 })();

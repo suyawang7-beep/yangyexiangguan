@@ -1,5 +1,18 @@
 # HANDOFF.md — 跨代理开发交接记录
 
+## 2026-12-23（第八批）· 星愿之树新美术素材接入（手机日夜无字底图、4 款透明愿签、肥啾待机动画）
+
+### 1. 本批核心交付（分支 `antigravity/winter-sprint-20261223`）
+1. **拉取校验与轻量化压制**（来源 `buzhi-winter-handoff-2026@e9297ad`，10/10 SHA-256 校验通过）：
+   - `assets/decor/winter-tree-mobile-day.webp`（1080×1920，160 KB）与 `winter-tree-mobile-night.webp`（1080×1920，220 KB），已直接绑定为后台可热替换默认图。
+   - `ui-preview/assets/winter-tree/tag-{a,b,c,d}.png`（220×440 RGBA，46–48 KB）与 `feijiu-{a,b,c,d}.png`（360×360 RGBA，64–67 KB）。
+2. **页面升级与实测**（`ui-preview/winter-tree.{html,css,js}`）：
+   - 手机竖屏自动加载高清日/夜无字背景并按花枝锚点挂上 4 款透明摇曳愿签（支持后台 `decor/winter-tree-tag.webp` 覆盖）。
+   - 新增雪地围巾肥啾 4 帧自然节拍待机动画（待机/眨眼/歪头/抖翅）、点击互动气泡，且在动效关闭/后台标签页自动静止节能。
+   - 首页默认仍保持 `homeMode: 'pearl'`（待桌面 16:9 无字日/夜主背景 2 张补齐并通过验收后再切 `tree`）。
+
+---
+
 ## 2026-12-23（第七批）· 岛民工坊（`/studio/`）自由创作升级、8 分类真实素材库与双端实测验收
 
 ### 1. 本批核心交付（分支 `antigravity/winter-sprint-20261223`）

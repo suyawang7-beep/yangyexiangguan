@@ -32,15 +32,26 @@ body[data-theme="night"] .tree-nav{background:rgba(235,244,255,.82)}
 body[data-theme="night"] .celestial-btn{background:radial-gradient(circle at 35% 35%,#ffffff,#d8e6ff);color:#2c4478;box-shadow:0 0 24px #d6e8ff88}
 .tool-btn{width:42px;height:42px;border-radius:50%;border:1px solid #ffffffdf;background:rgba(255,255,255,.78);color:#233a63;font:inherit;font-size:13px;cursor:pointer;display:grid;place-items:center}
 
-.tree-center{position:relative;width:min(960px,100%);min-height:330px;margin:10px auto;display:grid;place-items:center}
+.tree-center{position:relative;width:min(960px,100%);min-height:340px;flex:1;margin:8px auto;display:grid;place-items:center}
 .tree-fallback-art{width:min(560px,92%);opacity:.95}
 .tree-fallback-art svg{display:block;width:100%;height:auto}
 .tree-world.has-clean-bg .tree-fallback-art{display:none}
-.wish-tags{position:absolute;inset:0;pointer-events:none}
-.wish-tag{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);min-width:34px;min-height:46px;padding:4px 6px;border-radius:8px;border:1px solid #ffffffea;background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(244,232,248,.82));color:#314a76;font-size:12px;cursor:pointer;box-shadow:0 6px 16px #233c6a24;transition:transform .2s}
-.wish-tag.has-art{padding:0;min-width:40px;min-height:68px;border:0;background:transparent;box-shadow:none}
-.wish-tag.has-art img{display:block;width:44px;height:auto;max-height:80px;object-fit:contain;filter:drop-shadow(0 6px 12px #192d5540);pointer-events:none}
-.wish-tag:hover{transform:translate(-50%,-54%) scale(1.06)}
+.wish-tags{position:absolute;inset:0;pointer-events:none;z-index:2}
+.wish-tag{position:absolute;pointer-events:auto;transform:translate(-50%,-10%);transform-origin:50% 6%;min-width:34px;min-height:46px;padding:4px 6px;border-radius:8px;border:1px solid #ffffffea;background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(244,232,248,.82));color:#314a76;font-size:12px;cursor:pointer;box-shadow:0 6px 16px #233c6a24;transition:transform .2s}
+.wish-tag.has-art{padding:0;min-width:36px;min-height:70px;border:0;background:transparent;box-shadow:none;animation:wishSway 4.8s ease-in-out infinite}
+.wish-tag.has-art img{display:block;width:38px;height:76px;object-fit:contain;filter:drop-shadow(0 6px 12px #192d5548);pointer-events:none}
+.wish-tag:hover{transform:translate(-50%,-14%) scale(1.1);animation-play-state:paused}
+@keyframes wishSway{0%,100%{transform:translate(-50%,-10%) rotate(-2.2deg)}50%{transform:translate(-50%,-10%) rotate(2.4deg)}}
+
+.tree-feijiu{position:absolute;left:22%;bottom:6%;z-index:3;padding:0;border:0;background:transparent;cursor:pointer;transform:translateX(-50%);transition:transform .2s ease}
+.tree-feijiu img{display:block;width:clamp(74px,10vw,116px);height:auto;filter:drop-shadow(0 8px 14px rgba(24,42,78,.28));pointer-events:none}
+.tree-feijiu:hover{transform:translateX(-50%) translateY(-4px) scale(1.04)}
+.feijiu-bubble{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);white-space:nowrap;padding:6px 12px;border-radius:16px;background:rgba(255,254,251,.94);border:1px solid #fff;color:#243c64;font-size:12.5px;box-shadow:0 8px 20px rgba(28,50,92,.18);pointer-events:none}
+.feijiu-bubble::after{content:'';position:absolute;left:50%;top:100%;transform:translateX(-50%);border:6px solid transparent;border-top-color:rgba(255,254,251,.94)}
+
+body[data-motion="off"] .wish-tag.has-art{animation:none}
+body[data-theme="night"] .tree-title,body[data-theme="night"] .tree-dates,body[data-theme="night"] .tree-eyebrow,body[data-theme="night"] .tree-growth{text-shadow:0 2px 14px rgba(9,20,46,.72)}
+body[data-theme="day"] .tree-world.has-clean-bg .tree-title,body[data-theme="day"] .tree-world.has-clean-bg .tree-dates,body[data-theme="day"] .tree-world.has-clean-bg .tree-growth{text-shadow:0 1px 12px rgba(255,255,255,.85)}
 
 .tree-actions{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:14px 0 18px}
 .cta-primary,.cta-secondary{min-height:48px;padding:11px 28px;border-radius:30px;font:inherit;font-size:17px;font-weight:600;cursor:pointer;border:1.5px solid #ffffffec;box-shadow:0 8px 22px #1c356224}
@@ -60,15 +71,27 @@ body[data-theme="night"] .celestial-btn{background:radial-gradient(circle at 35%
 #wt-wish-input{width:100%;padding:12px;border:1px solid #afc9e8;border-radius:14px;font:inherit;resize:vertical}
 .wt-counter{text-align:right;font-size:13px;color:#546f96;margin:4px 0 12px}
 
-@media(prefers-reduced-motion:reduce){#tree-particles{display:none}}
+@media(prefers-reduced-motion:reduce){#tree-particles{display:none}.wish-tag.has-art{animation:none}}
 @media(max-width:760px){
-  .tree-world{padding:10px 12px 18px}
-  .tree-nav{border-radius:22px;padding:10px 12px}
+  .tree-world{padding:10px 12px max(16px,env(safe-area-inset-bottom))}
+  .tree-backdrop{background-position:center 46%}
+  .tree-nav{border-radius:22px;padding:9px 12px;gap:8px}
   .tree-links{order:3;width:100%;gap:10px;font-size:13px}
-  .tree-stage{padding:14px 4px 6px}
-  .tree-sky-tools{top:10px;right:4px;flex-direction:row}
-  .celestial-btn{width:44px;height:44px;font-size:20px}
-  .tool-btn{width:36px;height:36px;font-size:12px}
-  .tree-center{min-height:240px}
-  .tree-dock a{min-height:70px;font-size:13px;padding:10px 4px}
+  .tree-stage{padding:10px 4px 4px}
+  .tree-info{max-width:230px}
+  .tree-title{font-size:32px}
+  .tree-dates{font-size:16px;margin:4px 0 6px}
+  .tree-live{font-size:12.5px;padding:4px 11px}
+  .tree-growth{font-size:12.5px;margin-top:5px}
+  .tree-sky-tools{top:10px;right:4px;flex-direction:row;gap:6px}
+  .celestial-btn{width:42px;height:42px;font-size:19px}
+  .tool-btn{width:36px;height:36px;font-size:11px;white-space:nowrap}
+  .tree-center{min-height:290px}
+  .wish-tag.has-art{min-width:28px;min-height:56px}
+  .wish-tag.has-art img{width:28px;height:56px}
+  .tree-feijiu{left:56%;bottom:24%}
+  .tree-feijiu img{width:58px}
+  .tree-actions{margin:8px 0 12px;gap:10px}
+  .cta-primary,.cta-secondary{min-height:42px;padding:9px 20px;font-size:15px}
+  .tree-dock a{min-height:68px;font-size:13px;padding:8px 4px}
 }

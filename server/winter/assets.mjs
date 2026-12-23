@@ -17,22 +17,22 @@ export const WINTER_ASSET_HELP = {
     label: '星愿之树 · 手机竖版白天背景',
     pages: ['冬日庆典', '首页星愿之树'],
     region: '手机竖屏（<760px）白天场景',
-    recommendation: '780×1400 竖版无字 WebP（待美术补充）',
-    description: '可选手机专属背景；未上传时自动适配桌面原画。'
+    recommendation: '1080×1920 竖版无字 WebP（已内置随包高清默认图，可独立覆盖）',
+    description: '手机端白天无字主场景；已随包内置正式原画，后台上传可热替换。'
   },
   'decor/winter-tree-mobile-night.webp': {
     label: '星愿之树 · 手机竖版夜晚背景',
     pages: ['冬日庆典', '首页星愿之树'],
     region: '手机竖屏（<760px）夜晚场景',
-    recommendation: '780×1400 竖版无字 WebP（待美术补充）',
-    description: '可选手机专属背景；未上传时自动适配桌面原画。'
+    recommendation: '1080×1920 竖版无字 WebP（已内置随包高清默认图，可独立覆盖）',
+    description: '手机端夜晚无字主场景；与白天像素级对齐，后台上传可热替换。'
   },
   'decor/winter-tree-tag.webp': {
-    label: '星愿之树 · 独立愿签素材',
+    label: '星愿之树 · 独立愿签覆盖图',
     pages: ['冬日庆典', '首页星愿之树'],
     region: '树枝愿签挂点',
-    recommendation: '120×220 透明底 WebP（待美术补充）',
-    description: '可选独立愿签图；未上传时使用轻玻璃愿签样式。'
+    recommendation: '220×440 或 512×1024 透明底 WebP（未上传时自动轮换随包 4 款透明愿签）',
+    description: '可选统一覆盖愿签图；未上传时自动轮换雪花/花朵/弯月/四角星 4 款透明愿签。'
   },
   'decor/winter-checkin-scene.webp': {
     label: '七日签到 · 日历底图',
