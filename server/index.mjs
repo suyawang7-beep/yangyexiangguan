@@ -1,6 +1,7 @@
 import {createFestival} from './winter/festival.mjs';
 import {createTickets} from './winter/tickets.mjs';
 import {createCommerce} from './winter/commerce.mjs';
+import {WINTER_ASSET_HELP} from './winter/assets.mjs';
 import {createWeatherContent} from './weather-content.mjs';
 import {createSouvenirAssets} from './souvenir-assets.mjs';
 import {createResidentTitles} from './resident-titles.mjs';
@@ -320,6 +321,7 @@ function announcements(adminView=false){return db.prepare('SELECT id,title,body,
 function saveAnnouncement(b){const title=String(b.title||'').trim(),body=String(b.body||'').trim(),published=b.published===true?1:0,id=b.id==null?null:Number(b.id);if(!title||title.length>80||!body||body.length>1500)throw error(400,'公告标题须为 1–80 字，正文须为 1–1500 字');if(id!==null&&(!Number.isSafeInteger(id)||id<1))throw error(400,'公告编号无效');return tx(()=>{const t=now();if(id===null)db.prepare('INSERT INTO announcements(title,body,published,created_at,updated_at) VALUES(?,?,?,?,?)').run(title,body,published,t,t);else{const result=db.prepare('UPDATE announcements SET title=?,body=?,published=?,updated_at=? WHERE id=?').run(title,body,published,t,id);if(!result.changes)throw error(404,'公告不存在')}return announcements(true)})}
 function deleteAnnouncement(b){const id=Number(b.id);if(!Number.isSafeInteger(id)||id<1)throw error(400,'公告编号无效');const result=db.prepare('DELETE FROM announcements WHERE id=?').run(id);if(!result.changes)throw error(404,'公告不存在');return {deleted:id}}
 const ASSET_NAMES=new Set(['characters/zhizhi.webp','characters/caicai.webp','decor/home-background.webp','decor/home-poster.webp','decor/island-map.webp','decor/office-background.webp','decor/checkin-background.webp','decor/checkin-memorial.webp','decor/post-office-background.webp','decor/collection-background.webp','decor/mailbox-background.webp',...CARDS.map(card=>'cards/'+card.id+'.webp')]);
+for(const name of Object.keys(WINTER_ASSET_HELP))ASSET_NAMES.add(name);
 function allAssetNames(){return [...ASSET_NAMES,...listOc().map(p=>'oc/'+p.id+'.webp')]}
 function assetPath(name){if(!ASSET_NAMES.has(name)&&!(/^oc\/oc-[A-Za-z0-9_-]{8,30}\.webp$/.test(name)&&db.prepare('SELECT id FROM oc_profiles WHERE id=?').get(name.slice(3,-5))))throw error(400,'素材位置无效');return resolve(ASSET_DIR,name)}
 function assetReadPath(name){const uploaded=assetPath(name);if(existsSync(uploaded))return uploaded;const bundled=resolve(fileURLToPath(new URL('..',import.meta.url)),'assets',name);return existsSync(bundled)?bundled:null}
@@ -328,7 +330,7 @@ function assetVersions(name){assetPath(name);const folder=versionFolder(name);if
 const ASSET_LAYOUT_DEFAULT={scale:100,x:50,y:50,opacity:100,fit:'contain',layer:0};
 function getAssetLayouts(){const out={};for(const row of db.prepare('SELECT name,settings FROM asset_layouts').all()){if(allAssetNames().includes(row.name)){try{out[row.name]=JSON.parse(row.settings)}catch{}}}return out}
 function saveAssetLayout(b){const name=String(b.name||'');assetPath(name);const settings=b.settings;if(!settings||typeof settings!=='object'||Array.isArray(settings)||Object.keys(settings).length!==6)throw error(400,'布局参数不完整');const fields=['scale','x','y','opacity','fit','layer'];if(fields.some(k=>!Object.hasOwn(settings,k)))throw error(400,'布局参数不完整');for(const [k,min,max] of [['scale',30,250],['x',0,100],['y',0,100],['opacity',0,100],['layer',-5,5]])if(typeof settings[k]!=='number'||!Number.isFinite(settings[k])||settings[k]<min||settings[k]>max)throw error(400,'布局数值超出范围');if(!['contain','cover'].includes(settings.fit))throw error(400,'裁切方式不受支持');db.prepare('INSERT INTO asset_layouts(name,settings,updated_at) VALUES(?,?,?) ON CONFLICT(name) DO UPDATE SET settings=excluded.settings,updated_at=excluded.updated_at').run(name,JSON.stringify(settings),now());auditAdmin('asset.layout',{name,settings});return {name,settings}}
-function assetStatus(){return allAssetNames().map(name=>({name,help:assetHelp(name),uploaded:!!assetReadPath(name),url:'/assets/'+name,versions:assetVersions(name).length}))}
+function assetStatus(){return allAssetNames().map(name=>({name,help:WINTER_ASSET_HELP[name]??assetHelp(name),uploaded:!!assetReadPath(name),url:'/assets/'+name,versions:assetVersions(name).length}))}
 function backupAsset(name){const filepath=assetPath(name);if(!existsSync(filepath))return null;const folder=versionFolder(name);mkdirSync(folder,{recursive:true});const version=now().replace(/[:]/g,'-')+'-'+randomBytes(6).toString('hex')+'.webp';copyFileSync(filepath,resolve(folder,version));return version}
 function saveAsset(b){const name=String(b.name||'');const filepath=assetPath(name),raw=String(b.base64||'');if(!/^[A-Za-z0-9+/]+={0,2}$/.test(raw)||raw.length>5600000)throw error(400,'图片内容无效或超过 4 MB');const bytes=Buffer.from(raw,'base64');if(bytes.length<24||bytes.length>4*1024*1024||bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP'||!['VP8 ','VP8L','VP8X'].includes(bytes.toString('ascii',12,16)))throw error(400,'仅允许有效的 WebP 图片（最大 4 MB）');mkdirSync(dirname(filepath),{recursive:true});const temp=filepath+'.'+rand(8)+'.tmp';try{writeFileSync(temp,bytes,{flag:'wx',mode:0o600});const previous=backupAsset(name);renameSync(temp,filepath);auditAdmin('asset.upload',{name,size:bytes.length,previous})}finally{if(existsSync(temp))unlinkSync(temp)}return {name,size:bytes.length,url:'/assets/'+name}}
 function restoreAsset(b){const name=String(b.name||''),version=String(b.version||'');const filepath=assetPath(name);if(!/^[0-9TZ.-]+-[a-f0-9]{12}\.webp$/.test(version))throw error(400,'版本编号无效');const source=resolve(versionFolder(name),version);if(!existsSync(source))throw error(404,'历史版本不存在');mkdirSync(dirname(filepath),{recursive:true});const previous=backupAsset(name);const temp=filepath+'.'+rand(8)+'.tmp';try{copyFileSync(source,temp);renameSync(temp,filepath)}finally{if(existsSync(temp))unlinkSync(temp)}auditAdmin('asset.restore',{name,version,previous});return {name,url:'/assets/'+name,restored:version}}
@@ -346,6 +348,7 @@ if(maintenanceState().enabled&&!path.startsWith('/admin')&&!path.startsWith('/ap
 }
 if(req.method==='GET'&&path==='/membership-client.js'){const body=readFileSync(new URL('../client/membership.js',import.meta.url),'utf8');res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(body)}
 const pageNames=new Set(['resident.html','index.html','passport.html','verify.html','office.html','checkin.html','draw.html','fusion.html','collection.html','mailbox.html','guide.html','islanders.html']);
+const winterPages=new Set(['winter-checkin.html','winter-gacha.html','winter-shop.html']);
 const previewRoot=fileURLToPath(new URL('../ui-preview/',import.meta.url)).replace(/[\\/]$/,'');
 const suffix=path==='/'?'index.html':path.startsWith('/ui-preview/')?path.slice('/ui-preview/'.length):path.slice(1);
 if((req.method==='GET'||req.method==='HEAD')&&['/studio','/studio/','/studio/index.html'].includes(path)){
@@ -358,17 +361,18 @@ if((req.method==='GET'||req.method==='HEAD')&&['/studio','/studio/','/studio/ind
 if(req.method==='GET'&&(path==='/weather'||path==='/weather/')){if(path==='/weather'){res.writeHead(302,{location:'/weather/'});return res.end()}res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});return res.end(withWinter(readFileSync(resolve(previewRoot,'weather/index.html'),'utf8')))}
 if(req.method==='GET'&&/^\/weather\/(?:weather\.js|weather\.css|collectible-material\.css|launch-finish\.css|sky-birds\.css|layout-finish\.css|assets\/cloud-observatory\.webp)$/.test(path)){const file=resolve(previewRoot,'.'+path);res.writeHead(200,{'content-type':path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'image/webp','cache-control':'public,max-age=120','x-content-type-options':'nosniff'});return res.end(readFileSync(file))}
 if(req.method==='GET'&&path.startsWith('/assets/weather-scenes/')){const body=weatherContent.file(path.split('/').pop());res.writeHead(200,{'content-type':'image/webp','cache-control':'public,max-age=31536000,immutable','x-content-type-options':'nosniff'});return res.end(body)}
+if(req.method==='GET'&&!path.startsWith('/api/')&&winterPages.has(suffix)){if(!winterCommerce)throw error(404,'冬日庆典模块尚未开放');const html=readFileSync(resolve(previewRoot,suffix),'utf8');res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(html);}
 if(req.method==='GET'&&!path.startsWith('/api/')&&pageNames.has(suffix)&&path!=='/legacy'){
  const html=readFileSync(resolve(previewRoot,longTermOperations&&suffix==='office.html'?'commissions.html':suffix),'utf8').replace('<head>','<head><script>window.__BUZHI_PRODUCTION__=true</script>').replace('</head>','<script src="/membership-client.js" defer></script></head>');
  res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});
  return res.end(withWinter(html));
 }
 if(req.method==='GET'&&path==='/legacy'){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});return res.end(SITE_HTML)}
-if(req.method==='GET'&&!(path.startsWith('/assets/')&&path.endsWith('.webp'))&&/^(?:\/ui-preview\/)?(?:assets\/[a-zA-Z0-9_/-]+\.(?:svg|webp|png|woff2|css|mp4|txt)|[a-zA-Z0-9-]+\.(?:css|js))$/.test(suffix)){
+if(req.method==='GET'&&!(path.startsWith('/assets/')&&path.endsWith('.webp'))&&/^(?:\/ui-preview\/)?(?:assets\/[a-zA-Z0-9_/-]+\.(?:svg|webp|png|woff2|ttf|json|css|mp4|txt)|[a-zA-Z0-9-]+\.(?:css|js))$/.test(suffix)){
 const file=resolve(previewRoot,suffix);
 if(!file.startsWith(previewRoot+sep)||!existsSync(file))throw error(404,'预览素材不存在');
 const body=readFileSync(file);const ext=extname(file);
-const headers={'content-type':{'.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.mp4':'video/mp4','.txt':'text/plain; charset=utf-8'}[ext]||'application/octet-stream','cache-control':'public,max-age=120','x-content-type-options':'nosniff'};
+const headers={'content-type':{'.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.ttf':'font/ttf','.json':'application/json; charset=utf-8','.mp4':'video/mp4','.txt':'text/plain; charset=utf-8'}[ext]||'application/octet-stream','cache-control':'public,max-age=120','x-content-type-options':'nosniff'};
 if(ext==='.mp4'){
  headers['accept-ranges']='bytes';
  if(req.headers.range){

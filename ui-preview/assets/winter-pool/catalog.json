@@ -1,0 +1,146 @@
+[
+  {
+    "id": "01",
+    "name": "纪念币",
+    "category": "收藏",
+    "icon": "assets/icons/01.png"
+  },
+  {
+    "id": "02",
+    "name": "卡套",
+    "category": "收藏",
+    "icon": "assets/icons/02.png"
+  },
+  {
+    "id": "03",
+    "name": "徽章",
+    "category": "收藏",
+    "icon": "assets/icons/03.png"
+  },
+  {
+    "id": "04",
+    "name": "立牌",
+    "category": "收藏",
+    "icon": "assets/icons/04.png"
+  },
+  {
+    "id": "05",
+    "name": "钥匙扣",
+    "category": "收藏",
+    "icon": "assets/icons/05.png"
+  },
+  {
+    "id": "06",
+    "name": "拍立得",
+    "category": "收藏",
+    "icon": "assets/icons/06.png"
+  },
+  {
+    "id": "07",
+    "name": "色纸",
+    "category": "收藏",
+    "icon": "assets/icons/07.png"
+  },
+  {
+    "id": "08",
+    "name": "流麻",
+    "category": "收藏",
+    "icon": "assets/icons/08.png"
+  },
+  {
+    "id": "09",
+    "name": "帆布袋",
+    "category": "收藏",
+    "icon": "assets/icons/09.png"
+  },
+  {
+    "id": "10",
+    "name": "马克杯",
+    "category": "收藏",
+    "icon": "assets/icons/10.png"
+  },
+  {
+    "id": "11",
+    "name": "抱枕",
+    "category": "收藏",
+    "icon": "assets/icons/11.png"
+  },
+  {
+    "id": "12",
+    "name": "鼠标垫",
+    "category": "收藏",
+    "icon": "assets/icons/12.png"
+  },
+  {
+    "id": "13",
+    "name": "毛绒玩偶",
+    "category": "收藏",
+    "icon": "assets/icons/13.png"
+  },
+  {
+    "id": "14",
+    "name": "T恤",
+    "category": "收藏",
+    "icon": "assets/icons/14.png"
+  },
+  {
+    "id": "15",
+    "name": "对联",
+    "category": "收藏",
+    "icon": "assets/icons/15.png"
+  },
+  {
+    "id": "16",
+    "name": "小夜灯",
+    "category": "收藏",
+    "icon": "assets/icons/16.png"
+  },
+  {
+    "id": "17",
+    "name": "手机壁纸",
+    "category": "数字",
+    "icon": "assets/icons/17.png"
+  },
+  {
+    "id": "18",
+    "name": "电脑壁纸",
+    "category": "数字",
+    "icon": "assets/icons/18.png"
+  },
+  {
+    "id": "19",
+    "name": "鼠标指针",
+    "category": "数字",
+    "icon": "assets/icons/19.png"
+  },
+  {
+    "id": "20",
+    "name": "输入法",
+    "category": "数字",
+    "icon": "assets/icons/20.png"
+  },
+  {
+    "id": "21",
+    "name": "表情包",
+    "category": "数字",
+    "icon": "assets/icons/21.png"
+  },
+  {
+    "id": "22",
+    "name": "窗花",
+    "category": "收藏",
+    "icon": "assets/icons/22.png"
+  },
+  {
+    "id": "23",
+    "name": "语音包",
+    "category": "数字",
+    "icon": "assets/icons/23.png"
+  },
+  {
+    "id": "24",
+    "name": "定制头像",
+    "category": "定制",
+    "icon": "assets/icons/24.png"
+  }
+]

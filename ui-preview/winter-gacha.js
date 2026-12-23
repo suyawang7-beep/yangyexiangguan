@@ -1,0 +1,380 @@
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const TOY_KEYS = ['bird', 'cat', 'lighthouse', 'tree', 'house', 'star', 'zhizhi', 'caicai', 'prince'];
+  const TOY_LABELS = ['围巾肥啾', '毛帽屁宝', '初雪灯塔', '圣诞许愿树', '岛主小屋', '暖冬星星', '雪日吱吱', '雪日菜菜', '雪啾小王子'];
+  const toyUrls = TOY_KEYS.map(k => '/assets/winter-gacha/toys/' + k + '.png');
+
+  const token = () => sessionStorage.getItem('buzhi-online-token') || '';
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  function reqId() {
+    if (globalThis.crypto?.randomUUID) return crypto.randomUUID();
+    if (globalThis.crypto?.getRandomValues) {
+      const b = new Uint8Array(16);
+      crypto.getRandomValues(b);
+      return 'wg-' + [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+    }
+    return 'wg-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+  }
+
+  let festival = null, catalog = [], inventory = [], tickets = 0, loggedIn = false;
+  let pendingReveal = null, busy = false, ac, soundOn = true;
+
+  function tone(f, d = .12) {
+    if (!soundOn) return;
+    try {
+      ac ??= new AudioContext();
+      ac.resume();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = f;
+      o.connect(g);
+      g.connect(ac.destination);
+      g.gain.value = .09;
+      g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d);
+      o.start();
+      o.stop(ac.currentTime + d);
+    } catch {}
+  }
+
+  $('sound').onclick = () => {
+    soundOn = !soundOn;
+    $('waves').setAttribute('d', soundOn ? 'M16 8q4 4 0 8m3-11q6 7 0 14' : 'M16 9l6 6m0-6-6 6');
+    tone(860);
+  };
+
+  async function api(path, body, needAuth = false) {
+    const headers = {};
+    if (body || needAuth) {
+      const t = token();
+      if (!t) throw Object.assign(Error('请先登录岛民通行证'), { status: 401 });
+      headers.Authorization = 'Bearer ' + t;
+      if (body) headers['Content-Type'] = 'application/json';
+    }
+    const r = await fetch('/api/' + path, {
+      method: body ? 'POST' : 'GET',
+      headers,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(15000),
+      ...(body ? { body: JSON.stringify(body) } : {})
+    });
+    const data = await r.json();
+    if (!r.ok) throw Object.assign(Error(data.error || '操作未完成'), { status: r.status });
+    return data;
+  }
+
+  function ballMarkup(toyIndex) {
+    const idx = ((toyIndex % toyUrls.length) + toyUrls.length) % toyUrls.length;
+    return '<div class="ball"><img class="toy" alt="" src="' + toyUrls[idx] + '"></div>';
+  }
+
+  function toyIndexForProduct(productId) {
+    let h = 0;
+    for (const ch of String(productId || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return h % toyUrls.length;
+  }
+
+  function productArt(product) {
+    return product?.assets?.front || product?.assets?.thumb || toyUrls[toyIndexForProduct(product?.id)];
+  }
+
+  const tank = $('tank'), out = $('exit'), go = $('go'), modal = $('modal'), panel = $('panel'), statusBar = $('status-bar');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let W = 100, H = 53.3, clock = 0, nextWave = .16, turn = -10, previous = 0, buffer = 0;
+  let marbles = [];
+
+  function mountMarbles() {
+    tank.replaceChildren();
+    [[1, 29], [19, 22], [37, 26], [55, 24], [72, 32], [81, 25]].forEach(([x, y], i) => {
+      tank.insertAdjacentHTML('beforeend', ballMarkup([5, 1, 0, 2, 4, 7][i]));
+      const el = tank.lastChild;
+      el.classList.add('back');
+      el.style.cssText = 'width:16%;left:' + x + '%;top:' + (y + 6) + '%;animation-delay:-' + i * .68 + 's';
+    });
+    marbles = [6, 0, 7, 1, 3, 2, 8, 4, 5, 0, 2, 1].map((n, i) => {
+      tank.insertAdjacentHTML('beforeend', ballMarkup(n));
+      const el = tank.lastChild;
+      const r = [8.85, 8.4, 8.8, 8.6, 8, 8.35, 8.8, 8.25, 8.3, 8.75, 8.15, 8.55][i];
+      el.style.cssText = 'left:0;top:0;width:' + 2 * r + '%;will-change:transform';
+      return { el, r, x: 12 + 19 * (i % 5) + (i >= 5 && i < 10 ? 6 : 0), y: 44 - Math.floor(i / 5) * 17, vx: Math.random() * 12 - 6, vy: 0, a: Math.sin(i * 12.9) * .25, w: 0, i };
+    });
+    for (let i = 0; i < 15; i++) physics(1 / 120);
+  }
+
+  function bounds(m) {
+    if (m.x < m.r || m.x > W - m.r) { m.x = Math.max(m.r, Math.min(W - m.r, m.x)); m.vx *= -.72; }
+    if (m.y < m.r) { m.y = m.r; m.vy = Math.abs(m.vy) * .64; }
+    if (m.y > H - m.r) { m.y = H - m.r; m.vy = -Math.abs(m.vy) * .53; m.vx *= .985; }
+  }
+
+  function physics(dt) {
+    clock += dt;
+    const t = clock - turn, active = t > 0 && t < 1.24;
+    if (clock >= nextWave && !active && !busy && !reduced.matches) {
+      const center = 16 + Math.random() * 68;
+      for (const m of marbles) {
+        const f = Math.exp(-(((m.x - center) / 24) ** 2));
+        m.vy -= f * (47 + Math.random() * 32);
+        m.vx += f * (m.x < center ? -22 : 22);
+        m.w += f * (Math.random() - .5) * 4;
+      }
+      nextWave = clock + 1.7 + Math.random() * .75;
+    }
+    for (const m of marbles) {
+      const wave = Math.sin(clock * 3 + m.i * 1.7);
+      if (active) {
+        const sign = t < .65 ? 1 : -1;
+        m.vx += (27 - m.y) * sign * 24 * dt;
+        m.vy += ((m.x - 50) * sign * 10 - 125) * dt;
+        if (m.y > H - m.r - .4 && m.vy > -20) { m.vy = -78 - Math.random() * 52; m.vx += wave * 45; }
+      } else if (!reduced.matches) {
+        m.vx += (32 * wave + 17 * Math.sin(clock * 2.8)) * dt;
+      }
+      m.vy += 162 * dt;
+      m.vx *= active ? .996 : .989;
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      m.w += ((m.vx / m.r * .59 - m.w) * 4.3 - m.a * (active ? 2 : 12) + wave * 1.4) * dt;
+      m.a += m.w * dt;
+      bounds(m);
+    }
+    for (let pass = 0; pass < 5; pass++) {
+      for (let i = 0; i < marbles.length; i++) {
+        const a = marbles[i];
+        for (let j = i + 1; j < marbles.length; j++) {
+          const b = marbles[j], x = b.x - a.x, y = b.y - a.y, D = a.r + b.r;
+          if (x * x + y * y >= D * D) continue;
+          const d = Math.hypot(x, y) || .001, nx = x / d, ny = y / d, k = (D - d) * .5;
+          a.x -= k * nx; a.y -= k * ny; b.x += k * nx; b.y += k * ny;
+          const v = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+          if (v < 0) {
+            const impulse = -v * (v < -4 ? .875 : .51);
+            a.vx -= impulse * nx; a.vy -= impulse * ny; b.vx += impulse * nx; b.vy += impulse * ny;
+            const spin = ny * impulse * .024;
+            a.w += spin; b.w -= spin;
+          }
+        }
+        bounds(a);
+      }
+    }
+  }
+
+  function renderTank(now) {
+    buffer += Math.min(.065, (now - previous) / 1000);
+    previous = now;
+    if (!reduced.matches || busy || clock - turn < 2.2) {
+      while (buffer >= 1 / 120) { physics(1 / 120); buffer -= 1 / 120; }
+    } else buffer = 0;
+    for (const m of marbles) {
+      const x = (m.x - m.r) * 50 / m.r, y = (m.y - m.r) * 50 / m.r;
+      m.el.style.transform = 'translate3d(' + x.toFixed(2) + '%,' + y.toFixed(2) + '%,0)';
+      m.el.firstElementChild.style.transform = 'rotate(' + m.a.toFixed(3) + 'rad)';
+    }
+    requestAnimationFrame(renderTank);
+  }
+
+  function updateUI(note = '') {
+    const ready = !!pendingReveal && !busy;
+    const poolReady = !!(festival?.active && Array.isArray(festival.pool) && festival.pool.length > 0);
+    $('count').textContent = loggedIn ? String(tickets) : '—';
+    statusBar.textContent = note;
+
+    if (busy) {
+      go.disabled = true;
+      go.innerHTML = '雪啾正在摇蛋…';
+    } else if (ready) {
+      go.disabled = false;
+      go.innerHTML = '取出扭蛋';
+    } else if (!festival?.active) {
+      go.disabled = true;
+      go.innerHTML = '冬日庆典未开放';
+    } else if (!poolReady) {
+      go.disabled = true;
+      go.innerHTML = '奖池筹备中';
+    } else if (!token()) {
+      go.disabled = false;
+      go.innerHTML = '请先登录岛民账号';
+    } else if (!loggedIn) {
+      go.disabled = true;
+      go.innerHTML = '仅限已认证岛民';
+    } else if (tickets < 1) {
+      go.disabled = true;
+      go.innerHTML = '扭蛋券不足 <small>签到获取</small>';
+    } else {
+      go.disabled = false;
+      go.innerHTML = '转一转 <small>扭蛋券 × 1</small>';
+    }
+
+    out.innerHTML = ready ? ballMarkup(toyIndexForProduct(pendingReveal.id)) : '';
+    out.classList.toggle('lit', ready);
+  }
+
+  function showModal(html) {
+    panel.innerHTML = html;
+    if (!modal.open) modal.showModal();
+  }
+
+  $('close').onclick = () => modal.close();
+  modal.onclick = e => { if (e.target === modal) modal.close(); };
+
+  $('book').onclick = () => {
+    const gachaItems = catalog.filter(p => p.channels.includes('gacha'));
+    const ownedMap = new Map(inventory.map(x => [x.productId, x.quantity]));
+    const ownedCount = gachaItems.filter(p => ownedMap.get(p.id) > 0).length;
+    if (!gachaItems.length) {
+      showModal('<h2>冬日扭蛋图鉴</h2><p>正式奖品正在筹备上架中，开放后将在此展示你的真实收藏进度。</p>');
+      return;
+    }
+    const listHtml = gachaItems.map(p => {
+      const qty = ownedMap.get(p.id) || 0;
+      return '<div class="item"><img alt="" src="' + esc(productArt(p)) + '"><span>' + esc(p.name) + '</span><small>' + esc(p.rarity) + ' · ' + (qty ? '已拥有 × ' + qty : '未收集') + '</small></div>';
+    }).join('');
+    showModal('<h2>冬日扭蛋图鉴</h2><p>已收集 ' + ownedCount + ' / ' + gachaItems.length + ' 款（服务器实时存档）</p><div id="list">' + listHtml + '</div>');
+  };
+
+  $('help').onclick = $('tickets').onclick = () => {
+    const poolRows = (festival?.pool || []).map(p => '<p><b>' + esc(p.name) + '</b>　' + (p.weight / 100).toFixed(2) + '%</p>').join('');
+    showModal(
+      '<h2>雪啾冬日扭蛋屋</h2><article>' +
+      '<p><b>01　投券</b>　点击「转一转」、投券口或摇杆，每次消耗 1 张永久扭蛋券。</p>' +
+      '<p><b>02　结算</b>　结果由服务器原子扣券并决定，入库后播放出蛋动画，刷新或跳过不改变结果、不重复扣券。</p>' +
+      '<p><b>03　当期概率</b></p>' +
+      (poolRows || '<p>奖池筹备中，待运营配置并发布后开放。</p>') +
+      '</article><p><a class="nav-pill" href="/winter-checkin.html">去七日签到领券 ↗</a></p>'
+    );
+  };
+
+  function reveal() {
+    if (!pendingReveal) return;
+    const result = pendingReveal;
+    pendingReveal = null;
+    const product = catalog.find(p => p.id === result.id) || { id: result.id, name: festival?.pool?.find(x => x.id === result.id)?.name || result.id, rarity: '' };
+    const qty = inventory.find(x => x.productId === result.id)?.quantity || 1;
+    updateUI();
+    [659, 830, 988, 1318].forEach((f, j) => setTimeout(() => tone(f, .5), j * 95));
+    showModal(
+      '<strong>' + (qty === 1 ? '新周边入藏！' : '已收入背包！') + '</strong>' +
+      '<div class="hero"><img alt="' + esc(product.name) + '" src="' + esc(productArt(product)) + '"></div>' +
+      '<h2>' + esc(product.name) + '</h2>' +
+      (product.rarity ? '<p><span class="rarity-pill">' + esc(product.rarity) + '</span></p>' : '') +
+      '<p>当前持有 × ' + qty + '　·　剩余扭蛋券 ' + tickets + ' 张</p>' +
+      '<button class="red" type="button" id="again">' + (tickets > 0 ? '再扭一次' : '收进背包') + '</button>'
+    );
+    $('again').onclick = () => { modal.close(); if (tickets > 0) draw(); };
+  }
+
+  async function draw() {
+    if (busy) return;
+    if (pendingReveal) { reveal(); return; }
+    if (!token()) { location.href = '/passport.html'; return; }
+    if (!festival?.active || !festival.pool?.length) { updateUI('奖池尚未开放'); return; }
+    if (tickets < 1) { updateUI('扭蛋券不足，可前往七日签到领取'); return; }
+
+    busy = true;
+    updateUI('正在向服务器确认抽取结果…');
+    try {
+      const res = await api('winter/roll', { requestId: reqId(), revision: festival.revision }, true);
+      pendingReveal = res;
+      tone(940);
+      turn = clock + .14;
+      nextWave = turn + 3;
+      if (!reduced.matches) {
+        $('arm').animate([{ transform: 'rotate(0)' }, { transform: 'rotate(373deg)', offset: .86 }, { transform: 'rotate(360deg)' }], { duration: 910, easing: 'ease-in-out' });
+        for (let i = 0; i < 7; i++) setTimeout(() => tone(240 + i * 36, .11), 180 + 145 * i);
+        for (const m of marbles) {
+          m.vy = -40 - Math.random() * 90;
+          m.vx += (Math.random() - .5) * 110;
+          m.w = (Math.random() - .5) * 13;
+        }
+      }
+      await refreshData();
+      const waitMs = reduced.matches ? 250 : 1800;
+      setTimeout(() => {
+        busy = false;
+        updateUI('出蛋啦！点击取物口或下方按钮揭晓奖品');
+        tone(588, .4);
+        setTimeout(() => tone(880, .5), 140);
+      }, waitMs);
+    } catch (e) {
+      busy = false;
+      const msg = (e.name === 'TimeoutError' || e.name === 'TypeError')
+        ? '网络超时，结果待确认，请刷新核对券余额与图鉴，切勿重复提交。'
+        : e.message;
+      await refreshData().catch(() => {});
+      updateUI(msg);
+    }
+  }
+
+  async function loadAssetOverrides() {
+    try {
+      const r = await fetch('/api/assets-manifest', { cache: 'no-store' });
+      if (!r.ok) return;
+      const m = (await r.json());
+      if (m.assets?.['decor/winter-gacha-scene.webp']) {
+        const url = '/assets/decor/winter-gacha-scene.webp?v=' + (m.versions?.['decor/winter-gacha-scene.webp'] || 1);
+        document.documentElement.style.setProperty('--gacha-scene', 'url("' + url + '")');
+      }
+      TOY_KEYS.forEach((k, i) => {
+        const p = 'decor/winter-gacha-toy-' + k + '.webp';
+        if (m.assets?.[p]) toyUrls[i] = '/assets/' + p + '?v=' + (m.versions?.[p] || 1);
+      });
+    } catch {}
+  }
+
+  async function refreshData() {
+    const [fest, cat] = await Promise.all([api('winter/festival'), api('winter/catalog')]);
+    festival = fest;
+    catalog = cat.items || [];
+    if (token()) {
+      try {
+        const [tk, inv] = await Promise.all([api('winter/tickets', null, true), api('winter/inventory', null, true)]);
+        tickets = tk.balance || 0;
+        inventory = inv.items || [];
+        loggedIn = true;
+      } catch (e) {
+        loggedIn = false;
+        tickets = 0;
+        inventory = [];
+        if (e.status !== 401 && e.status !== 403) throw e;
+      }
+    } else {
+      loggedIn = false;
+      tickets = 0;
+      inventory = [];
+    }
+  }
+
+  go.onclick = $('crank').onclick = $('slot').onclick = draw;
+  out.onclick = () => { if (pendingReveal && !busy) reveal(); };
+
+  // Fullscreen snow canvas
+  const canvas = $('snow'), ctx = canvas.getContext('2d');
+  const flakes = Array.from({ length: 90 }, () => [Math.random(), Math.random(), .6 + Math.random() * 2.4]);
+  function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
+  resize();
+  addEventListener('resize', resize);
+  function drawSnow(t) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!reduced.matches && !document.hidden) {
+      for (const [x, y, r] of flakes) {
+        ctx.fillStyle = 'rgba(255,255,255,' + (.28 + r * .16) + ')';
+        ctx.beginPath();
+        ctx.arc(x * canvas.width + Math.sin(t / 2300 + y * 12) * 20, (y * (canvas.height + 10) + t * r * .018) % (canvas.height + 10) - 5, r, 0, 7);
+        ctx.fill();
+      }
+    }
+    if (!reduced.matches) requestAnimationFrame(drawSnow);
+  }
+  requestAnimationFrame(drawSnow);
+
+  (async () => {
+    await loadAssetOverrides();
+    mountMarbles();
+    requestAnimationFrame(renderTank);
+    try {
+      await refreshData();
+      updateUI();
+    } catch (e) {
+      updateUI(e.message || '读取扭蛋屋失败，请刷新重试');
+    }
+  })();
+})();

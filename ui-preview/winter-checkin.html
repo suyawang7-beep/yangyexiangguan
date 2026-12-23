@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#deebf6">
+<link rel="icon" href="/assets/island-mark.svg" type="image/svg+xml">
+<title>不吱岛 · 七日签到</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#deebf6;color:#203863;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100svh;font:16px 'Buzhi Rounded','PingFang SC','Microsoft YaHei',system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wc-nav{width:min(100vw,153vh);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;flex-wrap:wrap;font-size:14px}
+.wc-nav a{color:#203863;text-decoration:none;background:#ffffffd9;border:1px solid #fff;border-radius:20px;padding:7px 13px;min-height:36px;display:inline-flex;align-items:center;gap:6px;box-shadow:0 3px 10px #20386314}
+.wc-nav .links{display:flex;gap:8px;flex-wrap:wrap}
+main{width:min(100vw,153vh);position:relative;container-type:inline-size;aspect-ratio:1672/941}
+img{display:block;width:100%}
+main>*{position:absolute}
+#view{left:8.8%;top:0;width:89.2%;height:5.45%;object-fit:cover}
+#photo{left:70.1%;top:21.8%;width:23.5%;height:39.6%;object-fit:cover;transform:rotate(6deg)}
+#days{left:11.3%;top:66%;width:58.4%;height:19.7%;display:grid;grid-template-columns:repeat(7,1fr)}
+button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
+button:disabled{cursor:default}
+#days button{position:relative;padding:0;display:flex;align-items:end;justify-content:center}
+#days button img{width:94%;margin-bottom:5%}
+.on{background:#ffbf5733;color:#ac2926;font:bold 2cqw serif}
+.on:before{content:"";position:absolute;top:3%;left:4%;width:39%;height:20%;border:.15cqw solid;border-radius:50%;transform:rotate(-10deg)}
+.on span{margin-bottom:12%}
+.on svg{display:block;width:4cqw;margin:auto;transform:rotate(12deg)}
+#status{top:74.7%;left:71.6%;width:18.9%;font:bold 1.72cqw/1.77 serif;text-align:center}
+#status b{color:#ad3024}
+#status div{border-bottom:1px solid #b7c3d4}
+.wc-msg{width:min(100vw,153vh);text-align:center;padding:10px 14px;font-size:14px;color:#334f78;min-height:40px}
+.wc-msg a{color:#2c5690;font-weight:bold}
+.hit img{animation:press .76s both}
+.hit{z-index:2}
+.hit:after{content:'✦';position:absolute;right:4%;top:20%;color:#ffc242;text-shadow:0 0 6px white;font-size:2.4cqw;animation:shine .8s both}
+@keyframes press{0%{opacity:0;transform:translateY(-60%) scale(1.7)}44%{transform:scale(.89)}65%{transform:scale(1.09);filter:brightness(1.4)}100%{transform:scale(1)}}
+@keyframes shine{0%,40%,100%{opacity:0}60%{opacity:1}100%{transform:translateY(-50%)}}
+@media(prefers-reduced-motion:reduce){.hit img,.hit:after{animation:none}.hit:after{display:none}}
+@media(max-aspect-ratio:1/1){
+  body{justify-content:flex-start}
+  .wc-nav,.wc-msg{width:100vw;font-size:13px}
+  main{width:100vw;margin-bottom:47vw}
+  #days{top:106%;left:2%;width:96%;height:36%;background:#fffaf4;border-radius:8px;box-shadow:0 4px 16px #20386314}
+  #days button{border-right:1px solid #cbd8e5;font-size:3.5vw}
+  #days button:last-child{border-right:0}
+  #days button:before{content:attr(data-date);position:absolute;top:3%;left:15%;width:70%;height:24%;font:bold 3.6vw serif}
+  .on svg{width:6vw}
+  #status{top:146%;left:5%;width:90%;display:flex;justify-content:space-around;gap:8px;font-size:4vw}
+}
+</style>
+</head>
+<body data-page="winter-checkin">
+<nav class="wc-nav" aria-label="冬日签到导航">
+  <a href="/">← 返回不吱岛</a>
+  <div class="links">
+    <a href="/winter-gacha.html">冬日扭蛋屋</a>
+    <a href="/winter-shop.html">周边商店</a>
+    <a href="/resident.html">个人中心</a>
+  </div>
+</nav>
+<main>
+  <img id="base" alt="2026年12月不吱岛七日签到手账日历">
+  <div id="days" role="group" aria-label="七日签到印章"></div>
+  <div id="status" aria-live="polite"><div>正在读取…</div></div>
+</main>
+<p class="wc-msg" id="msg" role="status"></p>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const art = {};
+  const token = () => sessionStorage.getItem('buzhi-online-token') || '';
+  const bjDate = (iso, offsetDays = 0) => new Date(Date.parse(iso) + 28800000 + offsetDays * 86400000).toISOString().slice(0, 10);
+  let festival = null, passport = { days: [], tickets: 0 }, busy = false, loggedIn = false;
+
+  async function api(path, body, needAuth = false) {
+    const headers = {};
+    if (body || needAuth) {
+      const t = token();
+      if (!t) throw Object.assign(Error('请先登录岛民通行证'), { code: 'NO_AUTH' });
+      headers.Authorization = 'Bearer ' + t;
+      if (body) headers['Content-Type'] = 'application/json';
+    }
+    const r = await fetch('/api/' + path, {
+      method: body ? 'POST' : 'GET',
+      headers,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(15000),
+      ...(body ? { body: JSON.stringify(body) } : {})
+    });
+    const data = await r.json();
+    if (!r.ok) throw Object.assign(Error(data.error || '请求未完成'), { status: r.status });
+    return data;
+  }
+
+  function rewardLabel(r) {
+    if (!r) return '暂无配置';
+    const parts = [];
+    if (r.coins) parts.push(r.coins + ' 金币');
+    if (r.tickets) parts.push('扭蛋券 × ' + r.tickets);
+    return parts.join(' · ') || '纪念印章';
+  }
+
+  function setMsg(text, withLoginLink = false) {
+    const el = $('msg');
+    el.textContent = text;
+    if (withLoginLink) {
+      el.append(' ', Object.assign(document.createElement('a'), { href: '/passport.html', textContent: '前往登录 / 认证 ↗' }));
+    }
+  }
+
+  async function loadAssets() {
+    const r = await fetch('/api/assets-manifest', { cache: 'no-store' });
+    if (!r.ok) throw Error('素材配置读取失败');
+    const obj = await r.json();
+    const m = obj.data || obj;
+    for (const k of ['scene', 'photo', 'window', 'prompt', 'zhizhi', 'caicai']) {
+      const p = 'decor/winter-checkin-' + k + '.webp';
+      if (m.assets && m.assets[p]) art[k] = '/assets/' + p + '?v=' + (m.versions?.[p] || 1);
+    }
+    if (!art.scene) art.scene = '/assets/decor/winter-checkin-scene.webp';
+    if (!art.zhizhi) art.zhizhi = '/assets/decor/winter-checkin-zhizhi.webp';
+    if (!art.caicai) art.caicai = '/assets/decor/winter-checkin-caicai.webp';
+    $('base').src = art.scene;
+    for (const k of ['window', 'photo']) {
+      const old = $(k === 'window' ? 'view' : k);
+      if (old) old.remove();
+      if (art[k]) {
+        const im = new Image();
+        im.id = k === 'window' ? 'view' : k;
+        im.src = art[k];
+        im.alt = '';
+        $('base').after(im);
+      }
+    }
+  }
+
+  function render(hitDay = null) {
+    const startDay = festival?.start ? bjDate(festival.start) : '2026-12-25';
+    const todayStr = festival?.serverTime ? bjDate(festival.serverTime) : '';
+    const rewards = Array.isArray(festival?.rewards) && festival.rewards.length ? festival.rewards : Array.from({ length: 7 }, () => null);
+    const totalDays = Math.min(7, rewards.length || 7);
+    const daysEl = $('days');
+    daysEl.replaceChildren();
+
+    let todayReward = null;
+    for (let i = 0; i < totalDays; i++) {
+      const dayStr = bjDate(startDay + 'T00:00:00+08:00', i);
+      const dayNum = Number(dayStr.slice(8, 10));
+      const isSigned = passport.days.includes(dayStr);
+      const isToday = festival?.active && dayStr === todayStr;
+      if (isToday) todayReward = rewards[i];
+
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.date = String(dayNum);
+      b.disabled = true;
+      b.setAttribute('aria-label', dayStr + (isSigned ? ' 已签到' : isToday ? ' 点击今日盖章' : ' 不可签到'));
+
+      if (isSigned) {
+        const im = new Image();
+        im.src = (i % 2 === 0) ? art.zhizhi : art.caicai;
+        im.alt = (i % 2 === 0) ? '吱吱金章' : '菜菜金章';
+        b.append(im);
+        if (hitDay === dayStr) b.className = 'hit';
+      } else if (isToday) {
+        b.className = 'on';
+        b.disabled = busy;
+        if (art.prompt) {
+          const im = new Image();
+          im.src = art.prompt;
+          im.alt = '今日盖章';
+          b.append(im);
+        } else {
+          b.innerHTML = '<span><svg viewBox="0 0 64 58" fill="#bf4836" aria-hidden="true"><path d="M19 14a13 13 0 1 1 26 0c0 8-9 12-6 21H25c3-9-6-13-6-21M8 38h48v10H8zM5 51h54v4H5z"/></svg>盖章</span>';
+        }
+        b.onclick = () => doStamp(dayStr);
+      }
+      daysEl.append(b);
+    }
+
+    const signedCount = passport.days.length;
+    const todaySigned = todayStr && passport.days.includes(todayStr);
+    const line1 = '<div>已签到 <b>' + signedCount + '</b> / ' + totalDays + '</div>';
+    let line2 = '<div>活动未开放</div>';
+    if (festival?.active) {
+      if (signedCount >= totalDays) line2 = '<div>七日全勤 ✦</div>';
+      else if (todaySigned) line2 = '<div>今日已领取 · 券 ' + passport.tickets + '</div>';
+      else line2 = '<div>今日奖励　' + rewardLabel(todayReward) + '</div>';
+    } else if (signedCount > 0) {
+      line2 = '<div>纪念归档 · 券 ' + passport.tickets + '</div>';
+    }
+    $('status').innerHTML = line1 + line2;
+
+    if (!festival?.active) {
+      setMsg('冬日七日签到尚未开放或已结束（当前为只读状态）。');
+    } else if (!token()) {
+      setMsg('登录已认证岛民账号后即可盖下今日金章并领取真实奖励。', true);
+    } else if (!loggedIn) {
+      setMsg('当前账号尚未完成岛民认证，暂无法盖章。', true);
+    }
+  }
+
+  async function doStamp(dayStr) {
+    if (busy) return;
+    if (!token()) { setMsg('请先登录已认证岛民账号再盖章。', true); return; }
+    busy = true;
+    render();
+    setMsg('正在向服务器提交今日盖章…');
+    try {
+      const res = await api('winter/stamp', {}, true);
+      await refreshState();
+      render(dayStr);
+      if (res.already) {
+        setMsg('今天已经盖过章啦。当前扭蛋券：' + passport.tickets + ' 张。');
+      } else {
+        setMsg('盖章成功！已到账 ' + rewardLabel(res) + '（当前扭蛋券 ' + passport.tickets + ' 张）。');
+      }
+    } catch (e) {
+      if (e.name === 'TimeoutError' || e.name === 'TypeError') {
+        setMsg('网络超时，请刷新核对盖章状态与余额，切勿重复操作。');
+      } else {
+        setMsg(e.message, e.status === 401 || e.status === 403);
+      }
+      await refreshState().catch(() => {});
+      render();
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+
+  async function refreshState() {
+    festival = await api('winter/festival');
+    if (token()) {
+      try {
+        passport = await api('winter/passport', null, true);
+        loggedIn = true;
+      } catch (e) {
+        loggedIn = false;
+        passport = { days: [], tickets: 0 };
+        if (e.status !== 403 && e.status !== 401) throw e;
+      }
+    } else {
+      loggedIn = false;
+      passport = { days: [], tickets: 0 };
+    }
+  }
+
+  (async () => {
+    try {
+      await Promise.all([loadAssets(), refreshState()]);
+      render();
+    } catch (e) {
+      $('status').innerHTML = '<div>读取失败</div>';
+      setMsg(e.message || '加载失败，请刷新重试。');
+    }
+  })();
+})();
+</script>
+</body>
+</html>

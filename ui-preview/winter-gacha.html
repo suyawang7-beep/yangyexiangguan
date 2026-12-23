@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#c2e3fa">
+<link rel="icon" href="/assets/island-mark.svg" type="image/svg+xml">
+<title>雪啾冬日扭蛋屋 · 不吱岛</title>
+<link rel="stylesheet" href="/winter-gacha.css?v=20261223-1">
+</head>
+<body data-page="winter-gacha">
+<main>
+  <div id="world">
+    <div id="tank"></div>
+    <button id="slot" type="button" aria-label="投入扭蛋券"></button>
+    <button id="crank" type="button" aria-label="转动摇杆"><i id="arm"></i></button>
+    <div class="tag" style="left:37.35%">投入扭蛋券</div>
+    <button id="exit" type="button" aria-label="取出扭蛋"></button>
+  </div>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <header>
+    <a class="nav-pill" href="/" aria-label="返回不吱岛首页">← 首页</a>
+    <button id="tickets" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM16 6v2m0 3v2m0 3v2"/></svg>扭蛋券 <b id="count">—</b></button>
+    <a class="nav-pill" href="/winter-shop.html">周边店</a>
+    <button id="book" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/></svg>图鉴</button>
+    <button id="sound" type="button" aria-label="音效开关"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q6 7 0 14"/></svg></button>
+    <button id="help" type="button" aria-label="概率与说明">？</button>
+  </header>
+  <h1 aria-label="不吱岛 冬日扭蛋屋"><img id="title-art" src="/assets/winter-gacha/title.svg" alt="不吱岛 冬日扭蛋屋"></h1>
+  <footer>
+    <p id="status-bar" role="status"></p>
+    <button id="go" type="button" disabled>正在读取奖池…</button>
+  </footer>
+</main>
+<dialog id="modal" aria-label="扭蛋屋弹窗"><button id="close" type="button" aria-label="关闭">×</button><div id="panel"></div></dialog>
+<script defer src="/winter-gacha.js?v=20261223-1"></script>
+</body>
+</html>

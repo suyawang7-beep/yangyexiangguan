@@ -1,0 +1,103 @@
+@font-face{font-family:'ZCOOL KuaiLe';src:url('/assets/winter-pool/fonts/title.ttf') format('truetype');font-display:swap}
+@font-face{font-family:'LXGW Marker Gothic';src:url('/assets/winter-pool/fonts/mark.ttf') format('truetype');font-display:swap}
+*{box-sizing:border-box}
+body.buzhi-pool{
+  margin:0;min-height:100svh;
+  font:400 18px/1.45 'Buzhi Signature','Buzhi Hand','Buzhi Rounded','PingFang SC','Microsoft YaHei',sans-serif;
+  color:#315753;letter-spacing:.6px;
+  background:#d5efed var(--pool-coast,url('/assets/winter-pool/coast.png')) center bottom/min(100%,1800px) auto no-repeat fixed;
+}
+.buzhi-pool button,.buzhi-pool a{font:inherit;letter-spacing:inherit;color:inherit}
+.pool-shell{max-width:1540px;margin:0 auto;padding:18px 28px 170px;min-height:100svh}
+.pool-head{display:flex;align-items:center;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.back-btn{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#ffffffcc;border:1.5px solid #fff;box-shadow:0 4px 12px #366a6718;text-decoration:none}
+.back-btn svg{width:22px;height:22px;fill:none;stroke:#476d6a;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.head-sep{width:1.5px;height:28px;background:#8ab4b066}
+.title-wrap{display:flex;align-items:center;gap:12px;margin-right:auto}
+.mini-beacon{width:54px;height:38px;flex-shrink:0}
+.pool-title{margin:0;font:400 38px/1.15 'ZCOOL KuaiLe','Buzhi Rounded',sans-serif;letter-spacing:2px;color:#355b59}
+.pool-subtitle{margin:2px 0 0;font-size:13px;letter-spacing:4px;color:#466966;text-align:center}
+.spark{color:#e8b75b;font-size:14px}
+.head-links{display:flex;gap:8px;flex-wrap:wrap}
+.head-links a{text-decoration:none;background:#ffffffbf;border:1.5px solid #fff;border-radius:30px;padding:8px 16px;font-size:15px;min-height:42px;display:inline-flex;align-items:center;box-shadow:0 4px 12px #366a6712}
+
+.pool-layout{display:grid;grid-template-columns:168px minmax(0,1fr) 320px;gap:28px;align-items:start}
+
+.pool-sidebar{background:rgba(255,255,255,.68);border:1.5px solid #ffffffea;border-radius:30px;padding:18px 12px 20px;box-shadow:0 10px 26px #427c7914;backdrop-filter:blur(10px);text-align:center}
+.beacon-medallion{width:96px;height:96px;margin:-44px auto 12px;border-radius:50%;filter:drop-shadow(0 6px 12px #3f767322)}
+.beacon-medallion svg{width:100%;height:100%}
+.cat-list{display:flex;flex-direction:column;gap:8px}
+.cat-btn{border:0;border-radius:24px;padding:10px 14px;min-height:46px;background:transparent;cursor:pointer;display:flex;align-items:center;gap:10px;justify-content:center;font-size:19px;color:#3b615d;transition:.18s}
+.cat-btn[aria-selected="true"]{background:#bfe3dc;color:#234945;font-weight:bold;box-shadow:inset 0 0 0 1px #ffffffb5}
+.cat-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
+.pool-banner{margin:0 0 12px;padding:8px 16px;border-radius:16px;background:#ffffffb8;border:1px solid #fff;font-size:14px;color:#3f6562;display:inline-block}
+.pool-banner:empty{display:none}
+.pool-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.item-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 12px 18px;min-height:242px;background:rgba(255,255,255,.46);border:1.5px solid #ffffffd9;border-radius:28px;box-shadow:0 9px 18px #427c7914;backdrop-filter:blur(9px);cursor:pointer;text-align:center;transition:.18s}
+.item-card:hover{transform:translateY(-2px);background:rgba(255,255,255,.64)}
+.item-card[aria-pressed="true"]{border-color:#65b5a6;box-shadow:0 0 0 1.5px #65b5a6,0 10px 22px #3c7f741c}
+.item-number{align-self:flex-start;font-size:17px;color:#517f79;line-height:1}
+.item-check{position:absolute;top:-1px;right:14px;width:24px;height:30px;background:#65b5a6;color:#fff;border-radius:0 0 6px 6px;display:none;place-items:center;font-size:14px;font-weight:bold;clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+.item-card[aria-pressed="true"] .item-check{display:grid}
+.item-art{width:100%;height:132px;display:grid;place-items:center;margin:4px 0}
+.item-art img{max-width:86%;max-height:126px;object-fit:contain}
+.item-name{margin:4px 0 0;font:400 22px/1.25 'LXGW Marker Gothic','Buzhi Rounded',sans-serif;color:#2f524f;overflow-wrap:anywhere}
+.item-tag{font-size:12px;color:#4f7a74;margin-top:4px}
+
+.pool-pager{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:26px}
+.pool-pager button{min-width:38px;height:38px;border-radius:50%;border:1px solid #fff;background:#ffffffcc;cursor:pointer;font-size:15px;display:grid;place-items:center}
+.pool-pager button[aria-current="page"]{background:#558e83;color:#fff;font-weight:bold}
+.pool-pager button:disabled{opacity:.42;cursor:default}
+
+.ticket-panel{position:sticky;top:24px}
+.ticket-card{position:relative;background:#f7f8f5f2;border:1.5px solid #fff;border-radius:16px;padding:28px 22px 26px;box-shadow:0 12px 28px #3f76731a;text-align:center}
+.ticket-card:before,.ticket-card:after{content:'';position:absolute;top:58%;width:22px;height:22px;border-radius:50%;background:#d5efed}
+.ticket-card:before{left:-12px}
+.ticket-card:after{right:-12px}
+.ticket-stamp{position:absolute;top:14px;right:14px;border:1.5px dashed #9cb8b588;color:#7ca09c99;border-radius:50%;width:52px;height:52px;display:grid;place-items:center;font-size:10px;letter-spacing:1px;transform:rotate(-12deg)}
+.ticket-art{height:186px;display:grid;place-items:center;margin:10px 0 16px}
+.ticket-art img{max-width:190px;max-height:176px;object-fit:contain}
+.ticket-divider{border-top:1.5px dashed #b9d2cf;margin:10px 0 18px}
+.ticket-card .item-name{font-size:28px;margin:0 0 8px}
+.ticket-sub{margin:0 0 18px;font-size:14px;color:#557c78;min-height:22px}
+.detail-button{border:0;background:#558e83;color:#fff;font-size:20px;letter-spacing:2px;border-radius:50px;padding:12px 26px;min-height:48px;width:100%;cursor:pointer;box-shadow:0 6px 16px #3a756b26}
+.detail-button:hover{filter:brightness(1.06)}
+
+.pool-dialog{width:min(460px,92vw);max-height:88dvh;overflow:auto;border:2px solid #fff;border-radius:26px;padding:26px 22px;background:linear-gradient(160deg,#f5fbfa,#ffffff);color:#2d514e;box-shadow:0 24px 60px #214e4a38}
+.pool-dialog::backdrop{background:#214e4a52;backdrop-filter:blur(5px)}
+.dialog-x{position:absolute;top:12px;right:14px;width:36px;height:36px;border-radius:50%;border:0;background:#e6f3f1;font-size:22px;cursor:pointer;color:#315753}
+.d-art{height:180px;display:grid;place-items:center;margin:6px 0 12px}
+.d-art img{max-width:180px;max-height:175px;object-fit:contain}
+.d-meta{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0 12px}
+.d-pill{padding:3px 11px;border-radius:20px;background:#e5f3f0;font-size:13px;color:#325c57}
+.d-desc{font-size:15px;line-height:1.65;color:#416864;margin:10px 0;text-align:left;background:#fff;padding:12px 14px;border-radius:14px;border:1px solid #dceceb}
+.d-buy{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.d-qty{display:flex;align-items:center;justify-content:space-between;background:#eef8f6;padding:8px 14px;border-radius:14px;font-size:15px}
+.d-qty input{width:76px;padding:6px 8px;border:1px solid #a8cfca;border-radius:10px;font:inherit;text-align:center}
+.d-status{font-size:14px;color:#3b5e5a;min-height:22px;margin:4px 0 0}
+
+@media(max-width:1180px){
+  .pool-layout{grid-template-columns:150px minmax(0,1fr) 268px;gap:18px}
+  .pool-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:860px){
+  body.buzhi-pool{background-attachment:scroll;background-size:cover}
+  .pool-shell{padding:14px 14px 150px}
+  .pool-title{font-size:27px}
+  .pool-layout{grid-template-columns:1fr;gap:16px}
+  .pool-sidebar{padding:10px;border-radius:22px}
+  .beacon-medallion{display:none}
+  .cat-list{flex-direction:row;overflow-x:auto;justify-content:flex-start}
+  .cat-btn{font-size:16px;padding:8px 14px;white-space:nowrap;flex-shrink:0}
+  .pool-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .item-card{min-height:198px;border-radius:22px;padding:12px 10px 14px}
+  .item-art{height:100px}
+  .item-art img{max-height:94px}
+  .item-name{font-size:18px}
+  .ticket-panel{position:static}
+  .ticket-card{padding:18px 16px}
+  .ticket-art{height:126px}
+  .ticket-card .item-name{font-size:23px}
+  .detail-button{font-size:17px}
+}

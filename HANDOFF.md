@@ -1,37 +1,36 @@
 # HANDOFF.md — 跨代理开发交接记录
 
-## 2026-12-23 · Antigravity 接管与第一批安全加固
+## 2026-12-23（第二批）· 接收 5 份交接包并完成三大核心页面真实业务接入
 
-### 1. 工程基线与分支建立
-- 核验 GitHub `suyawang7-beep/yangyexiangguan` 全部 50 个分支与 23 个 Open PR：
-  - 最新远端推送为 `origin/codex/winter-pearl-20261222`（`0e5de0f`，2026-12-22 04:01 +0800）。
-  - 历史 `origin/main`（`59be3ef`，2026-10-25）与 `origin/codex/winter-commerce-backend-20261215`（`68d96e2`）属于旧谱系，与生产快照谱系（起点 `98532d7`）无共同祖先，不可直接交叉合并。
-- 创建独立 git worktree 与开发分支，未改动原始仓库与 Codex 分支：
-  - 分支：`antigravity/winter-sprint-20261223`（基于 `origin/codex/winter-pearl-20261222` `0e5de0f`）
-  - 工作目录：`/home/antigravity/suyawang7-beep/yangyexiangguan-winter`
+### 1. 基线与交接包终验
+- 用户本机 PowerShell 扫描确认：`C:\Users\A\.codex\worktrees\` 中仅存 2026-12-16 `f3b69cf`，无任何比 `origin/codex/winter-pearl-20261222`（`0e5de0f`，2026-12-22 04:01）更新的未推送代码。
+- 全部 5 份交接压缩包已通过私有临时仓库 `suyawang7-beep/buzhi-winter-handoff-2026` 同步并解压至独立临时目录 `/home/antigravity/suyawang7-beep/winter-handoff-extracted`（保留原 ZIP 不动），全部 SHA-256 清单 100% 校验通过：
+  - `不吱岛-七日签到-最终部署交接包`：18/18 OK
+  - `不吱岛-冬日扭蛋屋-最终部署交接包`：29/29 OK
+  - `不吱岛-岛民事务所与岛民空间-1225部署交接包`：34/34 OK
+  - `不吱岛-星愿之树-最终部署交接包`：12/12 OK
+  - `Buzhi-Pool`：完整可读（含 3 款正版 OFL 字体）
 
-### 2. 环境边界说明（阻塞项）
-- 当前代理运行在云端独立 Linux 虚拟机（Ubuntu 24.04），无法访问用户 Windows 本地磁盘，因此：
-  1. 尚未读取 `"D:\不吱岛 · 2026 冬日庆典正式交付"` 中的美术/部署交接包。
-  2. 尚未检查用户 Windows 本机是否有 Codex 未推送至 GitHub 的本地提交或未提交改动。
-- 为避免设计冲突与返工，本轮未擅自改动任何页面排版、美术素材或经济规则。
+### 2. 本轮已完成开发与集成（分支 `antigravity/winter-sprint-20261223`）
+1. **七日签到正式页（`/winter-checkin.html`）**：
+   - 导入 3 张定稿默认 WebP 至 `assets/decor/winter-checkin-{scene,zhizhi,caicai}.webp`。
+   - 移除演示栏与假日期/假奖品，完整对接 `/api/assets-manifest`、`/api/winter/festival`、`/api/winter/passport`、`/api/winter/stamp`；保留 1672:941 手账、760ms 落章动画与手机竖屏单排；活动结束后支持只读展示已盖章记录。
+2. **冬日扭蛋屋正式页（`/winter-gacha.html` + `winter-gacha.{css,js}`）**：
+   - 导入主场景、雪花标题 SVG 与 9 款独立透明摆件 PNG 至 `ui-preview/assets/winter-gacha/`（不依赖图集拼合，支持单款摆件通过后台独立覆盖）。
+   - 彻底清除 `localStorage` 试玩逻辑与免费补券，完整对接 `/api/winter/festival`、`/api/winter/tickets`、`/api/winter/catalog`、`/api/winter/inventory`、`/api/winter/roll`；空奖池时明确展示「奖池筹备中」并禁用抽取。
+3. **不吱岛周边池 / 常驻商店正式页（`/winter-shop.html` + `winter-shop.{css,js}`）**：
+   - 按 `Buzhi-Pool` 定稿复刻薄荷海绿 4×2 网格、左栏分类（全部/收藏/数字/定制）、右侧票根预览、移动端适配与底部冬日海岸场景；引入自托管站酷快乐体与霞鹜漫黑并复用站内分片霞鹜文楷（避开 25 MB 原始 `body.ttf`）。
+   - 永久可访问（不受庆典关闭影响），有已发布商品时自动展示真实商品、库存、限购、我的持有数并支持真实「报价→二次确认→原子兑换」；无商品时展示 24 项图鉴占位，不编造价格。
+4. **个人中心持久闭环与后台 17 项受管素材槽**：
+   - `server/winter/assets.mjs` + `server/index.mjs` 注册 17 项后台可替换冬日素材点位（6 签到 + 10 扭蛋屋 + 1 周边池海岸），三大独立页受 `ENABLE_WINTER_COMMERCE=1` 门控且样式与全局 `winter-theme.css` 隔离。
+   - `ui-preview/winter-theme.js` 在 `/resident.html` 挂载永久「冬日周边与庆典资产」卡片，并在首页弹窗增加三大正式独立页直达入口。
+5. **自动化验证**：全量语法检查 + 5 个测试套件（含新增独立页面、资源 200、manifest 17 槽位与关闭态 404 门控断言）全部通过。
 
-### 3. 本轮已完成代码改动（无设计冲突 P0 工程修复）
-1. **`server/operations.mjs`**：在 `exportOperations()` 中补齐全部 10 张 `winter_*` 表导出（均以 `hasTable(...)` 门控，开关关闭时保持空数组兼容）。
-2. **`server/maintenance.mjs`**：在 `related` 列表补齐 7 张引用 `users(id)` 的 `winter_*` 表及其他缺失外键子表（`resident_equipped_title`、`resident_titles`、`commission_diaries`、`commission_claims`、`special_commission_submissions`、`coin_redemption_claims`），并在 `previewGuests()` 返回 `winter*` 记录计数，彻底消除删除已撤销认证账户时的 SQLite 外键失败风险。
-3. **`server/index.mjs`**：在 `cleanupCandidates()` 中以表存在检查动态追加 `winter_*` `NOT EXISTS` 过滤，防止测试账户清理触碰有冬日活动记录的账号。
-4. **`ui-preview/winter-theme.js`**：新增 `reqId()` 辅助函数为 `crypto.randomUUID()` 提供 `crypto.getRandomValues` 降级兜底，防止非 HTTPS 局域网/测试环境调用商店购买或扭蛋时抛 `TypeError`。
-5. **`tests/winter-safety-and-http.mjs`**：新增端到端安全回归测试，覆盖全流程 HTTP（主题资源 200、HTML 注入、商品发布、庆典开启、许愿、签到去重、扭蛋幂等、商店购买、10 张冬日表导出、撤销认证后 FK 安全删除）及 `ENABLE_WINTER_COMMERCE=0` 关闭态兼容。
-6. **跨 AI 共享记忆文档**：建立 `AGENTS.md`、`PROJECT_STATUS.md`、`DESIGN_SYSTEM.md`、`ASSET_INDEX.md`、`DEPLOYMENT.md`、`WINTER_EVENT.md`、`HANDOFF.md`。
+### 3. 待用户确认的决策项（不擅自做主）
+1. **岛民事务所与岛民空间双页包**：是否以独立体验页接入现有委托/资产（不改动既有奖励经济规则），还是要按示例新增 16 项冬日委托（含金币/券/限定卡奖励，需明确经济规则授权）？
+2. **首页星愿之树**：交接包明确标注无字日夜背景、树分层、独立愿签缺失；12/25 是否维持现行冬日贝母首页 + 星愿弹窗 + 三大独立页入口，还是将提供无字底图再替换首页？
+3. **扭蛋/签到 12/25 进阶范围**：是否保持现行「签到 500 金币+3 券 & 扭蛋券单抽」稳妥上线，还是需在 12/25 前追加「后台发券 / 金币抽 / 十连 / 保底 / 补签」？
+4. **推送分支**：是否允许推送 `antigravity/winter-sprint-20261223` 至 GitHub 供多端同步与复核？
 
-### 4. 本轮验证记录
-- 语法检查：`server/*.mjs`、`server/winter/*.mjs`、`admin/v2/*.js`、`ui-preview/winter-theme.js` 全部通过 `node --check`。
-- 自动化测试（Node `v22.23.5`，隔离临时 SQLite 数据库）：
-  - `node --test tests/festival.mjs tests/winter-tickets.mjs tests/winter-commerce.mjs tests/winter-commerce-http.mjs tests/winter-safety-and-http.mjs`
-  - 结果：**10/10 PASS**（0 fail，耗时约 2.5s）。
-
-### 5. 下一棒待办
-1. 接收 `"D:\不吱岛 · 2026 冬日庆典正式交付"` 交接包并解压盘点素材/定稿页。
-2. 补齐常驻商店与个人中心/收藏室的冬日周边、扭蛋券、订单与护照入口。
-3. 按用户确认的 12/25 范围推进交接包视觉接入与（若确认）扭蛋/签到增量规则。
-4. 压缩 `winter-duo.png` 并完成桌面端/移动端浏览器实测验收，准备生产备份与发布包。
+## 2026-12-23（第一批）· 接管基线与底层 P0 安全加固（提交 `002a643`）
+- 建立独立 worktree 与分支 `antigravity/winter-sprint-20261223`；修复 `operations.mjs` 10 表导出、`maintenance.mjs` FK 清理、`index.mjs` 清理保护与 `winter-theme.js` `reqId()` 兜底；建立 7 份跨 AI 共享记忆文档。

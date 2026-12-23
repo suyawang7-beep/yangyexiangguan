@@ -49,12 +49,42 @@ test('winter operations export, guest FK-safe deletion, theme assets and full fe
   server=started.server;
   const {base}=started;
 
-  // 1. Verify Winter Pearl static assets and HTML injection
+  // 1. Verify Winter Pearl static assets, HTML injection, and bespoke standalone winter pages/assets
   const homeHtml=await (await fetch(base+'/')).text();
   assert(homeHtml.includes('/winter-theme.css?v=pearl1'));
   assert(homeHtml.includes('/winter-theme.js?v=pearl1'));
   assert.equal((await fetch(base+'/assets/winter-duo.png')).status,200);
   assert.equal((await fetch(base+'/assets/pearl-flake.svg')).status,200);
+
+  for(const page of ['/winter-checkin.html','/winter-gacha.html','/winter-shop.html']){
+   const res=await fetch(base+page);
+   assert.equal(res.status,200,page);
+   const text=await res.text();
+   assert(!text.includes('/winter-theme.css'),page+' must keep isolated bespoke theme');
+  }
+  for(const asset of [
+   '/assets/decor/winter-checkin-scene.webp',
+   '/assets/decor/winter-checkin-zhizhi.webp',
+   '/assets/decor/winter-checkin-caicai.webp',
+   '/assets/winter-gacha/scene.png',
+   '/assets/winter-gacha/title.svg',
+   '/assets/winter-gacha/toys/bird.png',
+   '/assets/winter-gacha/toys/prince.png',
+   '/assets/winter-pool/coast.png',
+   '/assets/winter-pool/catalog.json',
+   '/assets/winter-pool/icons/01.png',
+   '/assets/winter-pool/fonts/title.ttf',
+   '/assets/winter-pool/fonts/mark.ttf'
+  ]){
+   assert.equal((await fetch(base+asset)).status,200,asset);
+  }
+  const manifest=await api(base,'assets-manifest',undefined,null);
+  assert.equal(manifest.assets['decor/winter-checkin-scene.webp'],true);
+  assert.equal(manifest.assets['decor/winter-checkin-zhizhi.webp'],true);
+  assert.equal(manifest.assets['decor/winter-checkin-caicai.webp'],true);
+  assert('decor/winter-gacha-scene.webp' in manifest.assets);
+  assert('decor/winter-gacha-toy-bird.webp' in manifest.assets);
+  assert('decor/winter-pool-coast.webp' in manifest.assets);
 
   // 2. Register & verify synthetic user
   const u=await api(base,'register',{nickname:'Winter safety',password:'winter-safe-pass-20261223'},null);
@@ -130,7 +160,7 @@ test('winter operations export, guest FK-safe deletion, theme assets and full fe
  }
 });
 
-test('export and guest deletion remain compatible when ENABLE_WINTER_COMMERCE is off',async()=>{
+test('export, guest deletion and standalone winter pages remain gated when ENABLE_WINTER_COMMERCE is off',async()=>{
  const folder=mkdtempSync(join(tmpdir(),'winter-off-safety-'));
  const port=61300+Math.floor(Math.random()*500);
  const token='winter-off-admin-'+'y'.repeat(32);
@@ -140,6 +170,9 @@ test('export and guest deletion remain compatible when ENABLE_WINTER_COMMERCE is
   server=started.server;
   const {base}=started;
 
+  for(const page of ['/winter-checkin.html','/winter-gacha.html','/winter-shop.html']){
+   assert.equal((await fetch(base+page)).status,404,page+' must be gated when off');
+  }
   const u=await api(base,'register',{nickname:'Normal visitor',password:'normal-safe-pass-20261223'},null);
   const exported=await api(base,'admin/export',undefined,token);
   assert.deepEqual(exported.data.winterOrders,[]);

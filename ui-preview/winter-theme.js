@@ -111,9 +111,9 @@
   <div data-wpage><div class="w-art"></div><p id="w-growth"></p>
   <textarea maxlength="100" placeholder="写一份愿望，审核通过后匿名挂上树" aria-label="新年愿望"></textarea>
   <button id="w-send">挂上愿望</button><h3>岛民的心愿</h3><div id="w-list"></div></div>
-  <div data-wpage hidden><h3>冬日登岛护照</h3><div id="w-days"></div><button id="w-sign">今日盖章</button></div>
-  <div data-wpage hidden><div id="w-orb" aria-hidden="true">✧</div><p id="w-prizes"></p><button id="w-roll">使用 1 张扭蛋券</button></div>
-  <div data-wpage hidden id="w-shop"></div>`;
+  <div data-wpage hidden><h3>冬日登岛护照</h3><p><a href="/winter-checkin.html">打开完整七日签到手账 ↗</a></p><div id="w-days"></div><button id="w-sign">今日盖章</button></div>
+  <div data-wpage hidden><p><a href="/winter-gacha.html">进入雪啾冬日扭蛋屋 ↗</a></p><div id="w-orb" aria-hidden="true">✧</div><p id="w-prizes"></p><button id="w-roll">使用 1 张扭蛋券</button></div>
+  <div data-wpage hidden><p><a href="/winter-shop.html">打开不吱岛常驻周边池 / 商店 ↗</a></p><div id="w-shop"></div></div>`;
   document.body.append(open,box);
   open.onclick=()=>{box.showModal();loadPage(signin?1:0)};
   box.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{el('w-out').textContent='';loadPage(i)});
@@ -132,6 +132,53 @@
    return '获得了 '+(pool.find(p=>p.id===r.id)?.name||r.id)
   })
  }
+ async function mountResidentWinter(){
+  if(!location.pathname.endsWith('/resident.html'))return;
+  const center=el('center');if(!center||center.classList.contains('resident-hidden'))return;
+  if(!token())return;
+  let card=el('winter-resident-card');
+  if(!card){
+   card=document.createElement('section');
+   card.id='winter-resident-card';
+   card.className='resident-card';
+   card.setAttribute('aria-label','冬日周边与扭蛋券');
+   const anchor=el('journal-items')||center.querySelector('.journal-main-grid');
+   if(anchor)anchor.after(card);else center.append(card);
+  }
+  card.innerHTML='<h2>❄ 冬日周边与庆典资产</h2><p class="resident-muted">正在读取扭蛋券、周边收藏与订单…</p>';
+  try{
+   const [cat,inv,tk,ord,pass]=await Promise.all([
+    call('catalog').catch(()=>({items:[]})),
+    call('inventory',null,true),
+    call('tickets',null,true),
+    call('orders',null,true),
+    call('passport',null,true)
+   ]);
+   const names=new Map((cat.items||[]).map(p=>[p.id,p.name]));
+   card.replaceChildren();
+   const h2=make('h2','❄ 冬日周边与庆典资产');
+   const summary=make('p','扭蛋券余额：'+(tk.balance||0)+' 张　·　七日签到：'+(pass.days?.length||0)+' 天　·　冬日周边：'+(inv.items?.length||0)+' 种');
+   const nav=make('p','');
+   for(const [href,label] of [['/winter-shop.html','打开常驻周边商店 ↗'],['/winter-checkin.html','七日签到手账 ↗'],['/winter-gacha.html','冬日扭蛋屋 ↗']]){
+    const a=document.createElement('a');a.href=href;a.textContent=label;a.className='resident-btn';a.style.marginRight='8px';nav.append(a);
+   }
+   const invHead=make('h3','我的冬日周边');
+   const invText=make('p',(inv.items||[]).map(x=>(names.get(x.productId)||x.productId)+' × '+x.quantity).join('、')||'暂未获得冬日周边，前往周边商店或扭蛋屋收集吧。');
+   const ordHead=make('h3','近期周边兑换订单');
+   const ordList=make('div','');
+   const recent=(ord.items||[]).slice(0,5);
+   if(!recent.length)ordList.append(make('p','暂无兑换订单。'));
+   else for(const o of recent){
+    const line=make('p',(o.product?.name||o.productId)+' × '+o.quantity+' · '+(o.totalTenths/10)+' 金币 · '+new Date(o.createdAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}));
+    line.className='resident-muted';ordList.append(line);
+   }
+   card.append(h2,summary,nav,invHead,invText,ordHead,ordList);
+  }catch(e){
+   card.innerHTML='<h2>❄ 冬日周边与庆典资产</h2><p class="resident-muted">暂未读取到冬日资产：'+e.message+'</p>';
+  }
+ }
+ document.addEventListener('buzhi:resident-ready',()=>{mountResidentWinter()});
+ if(el('center')?.buzhiJournalState)mountResidentWinter();
  function update(s){
  live=s;skin(s.pearl??s.active);
  if(!s.fx)el('winter-crystals')?.remove();
