@@ -50,6 +50,14 @@
 - **重回滚（恢复数据库，仅极端故障且需二次明确批准）**：
   - 停服，将当前 `island.sqlite` 及 `-wal`/`-shm` 整体移至隔离目录留证，再从停服前校验通过的备份恢复主库与素材及 `buzhi-production` 属主权限。严禁在服务运行时覆盖数据库或手动删除 WAL 文件。
 
-## 5. 待补齐部署资产
+## 5. 已补齐并演练通过的部署与门禁脚本
 
-- 注意：`codex/winter-pearl-20261222` 孤立快照分支目前不包含 `deploy/tencent/` 脚本目录（原脚本位于 `main` 及 `codex/winter-commerce-backend-20261215`）。上线前需将标准发布/备份脚本迁入本分支或以独立运维脚本清单核验后使用。
+本分支已补齐并完成全链路隔离演练（`tests/backup-restore.py` + `tests/winter-deploy-backup-drill.mjs` 均已通过，**未触碰生产**）：
+- `tools/prepare-release.mjs`：打包运行时 6 大目录/文件（拒绝 `.env`、`.sqlite`、`node_modules`、`data`），输出 `buzhi-winter.tar.gz`、`manifest.json` 与 `SHA256SUMS`。
+- `deploy/tencent/inspect-production.sh`：生产只读巡检（含 `winter_*` 表计数与 `ENABLE_WINTER_COMMERCE` 状态）。
+- `deploy/tencent/backup-production.sh`：强制 `--approved-production` 且校验服务已停机后，使用 SQLite Backup API 备份并校验 `PRAGMA integrity_check` / `foreign_key_check` / `SHA256SUMS`。
+- `deploy/tencent/restore-backup.py`：隔离目录解压恢复与路径穿越拦截，逐表比对 schema 与全量行数据。
+- `deploy/tencent/winter-deploy.py`：校验备份指纹、离线回执与发布包哈希，原子切换软链并更新 `0600` 环境文件，失败自动恢复旧代码/配置且绝不覆盖在线库。
+- `deploy/tencent/winter-verify.py`：零业务写入只读验收旧路由、冬日路由与后台 403 鉴权。
+- `tools/verify-winter-launch-config.mjs`：只读开服门禁，阻断测试/占位商品、空商店、空奖池、未绑摆件、零库存、缺实图与非 `500 金币 + 3 券` 配置。
+- 详细命令清单见 `deploy/tencent/README.md`。

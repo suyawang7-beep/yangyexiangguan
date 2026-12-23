@@ -38,6 +38,8 @@ body[data-theme="night"] .celestial-btn{background:radial-gradient(circle at 35%
 .tree-world.has-clean-bg .tree-fallback-art{display:none}
 .wish-tags{position:absolute;inset:0;pointer-events:none}
 .wish-tag{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);min-width:34px;min-height:46px;padding:4px 6px;border-radius:8px;border:1px solid #ffffffea;background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(244,232,248,.82));color:#314a76;font-size:12px;cursor:pointer;box-shadow:0 6px 16px #233c6a24;transition:transform .2s}
+.wish-tag.has-art{padding:0;min-width:40px;min-height:68px;border:0;background:transparent;box-shadow:none}
+.wish-tag.has-art img{display:block;width:44px;height:auto;max-height:80px;object-fit:contain;filter:drop-shadow(0 6px 12px #192d5540);pointer-events:none}
 .wish-tag:hover{transform:translate(-50%,-54%) scale(1.06)}
 
 .tree-actions{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:14px 0 18px}

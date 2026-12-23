@@ -4,7 +4,7 @@
  async function call(path,body,personal=false,account=false){
  const headers={};if(body||personal){const t=sessionStorage.getItem('buzhi-online-token');if(!t)throw Error('请先登录岛民账号');headers.Authorization='Bearer '+t;headers['Content-Type']='application/json'}
  const r=await fetch((account?'/api/':'/api/winter/')+path,{method:body?'POST':'GET',headers,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000),...(body?{body:JSON.stringify(body)}:{})});
- const data=await r.json();if(!r.ok)throw Error(data.error||'操作未完成');return data
+ const data=await r.json();if(!r.ok)throw Object.assign(Error(data.error||'操作未完成'),{status:r.status});return data
  }
  const dateAt=(iso,i=0)=>new Date(Date.parse(iso)+28800000+i*86400000).toISOString().slice(0,10);
  const root=document.documentElement;
@@ -22,6 +22,10 @@
   }).catch(()=>{});
  }
  const token=()=>sessionStorage.getItem('buzhi-online-token');
+ const PENDING_ROLL_KEY='buzhi-winter-pending-roll',PENDING_ORDER_KEY='buzhi-winter-pending-order';
+ const readPending=k=>{try{const v=JSON.parse(sessionStorage.getItem(k)||'null');return v&&v.tokenPrefix===(token()||'').slice(0,12)?v:null}catch{return null}};
+ const savePending=(k,v)=>{try{if(v)sessionStorage.setItem(k,JSON.stringify(v));else sessionStorage.removeItem(k)}catch{}};
+ const isUncertain=e=>!e||!e.status||e.name==='TimeoutError'||e.name==='TypeError'||e.name==='AbortError';
  function make(tag,label){const n=document.createElement(tag);n.textContent=label;return n}
  function skin(on){
   if(root.classList.toggle('winter-on',on)!==!!el('pearl-snow')){
@@ -82,18 +86,46 @@
   const [goods,sale]=await Promise.all([call('catalog'),call('shop/offers')]);
   if(!current())return;
   shelf.replaceChildren();
+  const pendingOrd=readPending(PENDING_ORDER_KEY);
+  if(pendingOrd){
+   const warn=make('article','');
+   const retryBtn=make('button','核实上次兑换结果');
+   retryBtn.onclick=()=>act(async()=>{
+    try{
+     const r=await call('shop/buy',{offerId:pendingOrd.offerId,quantity:pendingOrd.quantity,quoteId:pendingOrd.quoteId,requestId:pendingOrd.requestId});
+     savePending(PENDING_ORDER_KEY,null);wallet(r.coins);
+     return '已核实兑换成功：「'+pendingOrd.itemName+'」× '+r.quantity+'，余额 '+r.coins+' 金币。'
+    }catch(e){
+     if(isUncertain(e))throw e;
+     const ordRes=await call('orders',null,true);
+     const m=(ordRes.items||[]).find(o=>o.requestId===pendingOrd.requestId);
+     savePending(PENDING_ORDER_KEY,null);
+     return m?'已从订单核实成功：「'+pendingOrd.itemName+'」× '+m.quantity+'。':'已核实上次未成单（'+e.message+'），可重新兑换。'
+    }
+   });
+   warn.append(make('strong','存在未确认订单：'+pendingOrd.itemName),make('p','已锁定新下单，请先用原请求编号核实结果。'),retryBtn);
+   shelf.append(warn)
+  }
   for(const o of sale.items){
    const p=goods.items.find(x=>x.id===o.productId&&x.channels.includes('shop'));
    if(!p||!o.enabled||o.startsAt&&sale.serverTime<o.startsAt||o.endsAt&&sale.serverTime>=o.endsAt)continue;
-   const row=make('article',''),btn=make('button',o.remaining?'兑换 1 件':'售罄');
+   const row=make('article',''),btn=make('button',pendingOrd?'请先核实未决订单':o.remaining?'兑换 1 件':'售罄');
    if(p.assets.thumb||p.assets.front){const img=new Image();img.alt='';img.src=p.assets.thumb||p.assets.front;row.append(img)}
    row.append(make('strong',p.name),make('p',p.description),make('p',o.priceTenths/10+' 金币 · 剩 '+o.remaining+' 件 · 每人限 '+o.perUserLimit+' 件'),btn);
-   btn.disabled=!o.remaining;
+   btn.disabled=!o.remaining||!!pendingOrd;
    btn.onclick=()=>act(async()=>{
+    if(readPending(PENDING_ORDER_KEY))return '请先核实上次未决订单。';
     const q=await call('shop/quote',{offerId:o.id,quantity:1});
     if(!current()||!el('winter-panel').open||!confirm('确认用 '+q.totalTenths/10+' 金币兑换「'+p.name+'」× 1？'))return '已取消';
-    const r=await call('shop/buy',{...q,requestId:reqId()});
-    wallet(r.coins);return '已兑换 '+p.name+'，余额 '+r.coins+' 金币。'
+    const rec={requestId:reqId(),offerId:q.offerId,quantity:q.quantity,quoteId:q.quoteId,totalTenths:q.totalTenths,itemName:p.name,tokenPrefix:(token()||'').slice(0,12)};
+    savePending(PENDING_ORDER_KEY,rec);
+    try{
+     const r=await call('shop/buy',{offerId:rec.offerId,quantity:rec.quantity,quoteId:rec.quoteId,requestId:rec.requestId});
+     savePending(PENDING_ORDER_KEY,null);wallet(r.coins);return '已兑换 '+p.name+'，余额 '+r.coins+' 金币。'
+    }catch(e){
+     if(!isUncertain(e))savePending(PENDING_ORDER_KEY,null);
+     throw e
+    }
    });shelf.append(row)
   }
   if(!shelf.children.length)shelf.textContent='货架正在补货，请稍后再来。';
@@ -110,7 +142,7 @@
  function wallet(coins){document.querySelectorAll('[data-balance]').forEach(n=>n.textContent=coins)}
  async function act(work){
   if(busy)return;busy=true;const out=el('w-out');out.textContent='正在提交…';
-  try{out.textContent=await work()}catch(e){out.textContent=e.name==='TimeoutError'||e.name==='TypeError'?'结果待确认，请先核对库存与余额，勿重复提交。':e.message}
+  try{out.textContent=await work()}catch(e){out.textContent=isUncertain(e)?'网络超时或响应丢失，已锁定原请求编号，请点击核实结果，勿重复提交。':e.message}
   finally{busy=false;if(out.isConnected)loadPage(page)}
  }
  function mount(){
@@ -139,8 +171,16 @@
   });
   el('w-roll').onclick=()=>act(async()=>{
    const {pool,revision}=live;
-   const r=await call('roll',{requestId:reqId(),revision});
-   return '获得了 '+(pool.find(p=>p.id===r.id)?.name||r.id)
+   let rec=readPending(PENDING_ROLL_KEY);
+   if(!rec){rec={requestId:reqId(),revision,tokenPrefix:(token()||'').slice(0,12)};savePending(PENDING_ROLL_KEY,rec)}
+   try{
+    const r=await call('roll',{requestId:rec.requestId,revision:rec.revision});
+    savePending(PENDING_ROLL_KEY,null);
+    return (r.already?'已核实上次结果：':'获得了 ')+(pool.find(p=>p.id===r.id)?.name||r.id)
+   }catch(e){
+    if(!isUncertain(e))savePending(PENDING_ROLL_KEY,null);
+    throw e
+   }
   })
  }
  async function mountResidentWinter(){

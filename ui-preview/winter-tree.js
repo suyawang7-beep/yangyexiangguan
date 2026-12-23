@@ -16,7 +16,12 @@
   const token = () => sessionStorage.getItem('buzhi-online-token') || '';
 
   let festival = null, manifest = { assets: {}, versions: {} };
+  let serverClockOffsetMs = 0, lastSyncAt = 0;
   let theme = 'day', motion = !matchMedia('(prefers-reduced-motion: reduce)').matches, raf = 0, accentUntil = 0, dots = [];
+
+  function nowServerIso() {
+    return new Date(Date.now() + serverClockOffsetMs).toISOString();
+  }
 
   async function api(path, body, needAuth = false) {
     const headers = {};
@@ -39,10 +44,10 @@
   }
 
   function bjHour(iso) {
-    return new Date(Date.parse(iso || new Date().toISOString()) + 28800000).getUTCHours();
+    return new Date(Date.parse(iso || nowServerIso()) + 28800000).getUTCHours();
   }
   function bjDay(iso) {
-    return new Date(Date.parse(iso || new Date().toISOString()) + 28800000).toISOString().slice(0, 10);
+    return new Date(Date.parse(iso || nowServerIso()) + 28800000).toISOString().slice(0, 10);
   }
 
   function resolveDayNight() {
@@ -51,7 +56,7 @@
     if (pref === 'day' || pref === 'night') return pref;
     const mode = festival?.dayMode || 'auto';
     if (mode === 'day' || mode === 'night') return mode;
-    const h = bjHour(festival?.serverTime);
+    const h = bjHour(nowServerIso());
     return (h >= 6 && h < 18) ? 'day' : 'night';
   }
 
@@ -88,14 +93,30 @@
     const box = $('wt-tags');
     box.replaceChildren();
     const list = (festival?.wishes || []).slice(0, ANCHORS.length);
+    const tagKey = 'decor/winter-tree-tag.webp';
+    const hasTagArt = Boolean(manifest.assets?.[tagKey]);
+    const tagUrl = hasTagArt ? '/assets/' + tagKey + '?v=' + (manifest.versions?.[tagKey] || 1) : '';
     list.forEach((w, i) => {
       const [x, y] = ANCHORS[i];
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'wish-tag';
+      btn.className = hasTagArt ? 'wish-tag has-art' : 'wish-tag';
       btn.style.left = x + '%';
       btn.style.top = y + '%';
-      btn.textContent = '✦';
+      if (hasTagArt) {
+        const img = document.createElement('img');
+        img.src = tagUrl;
+        img.alt = '';
+        img.draggable = false;
+        img.decoding = 'async';
+        img.onerror = () => {
+          btn.className = 'wish-tag';
+          btn.textContent = '✦';
+        };
+        btn.append(img);
+      } else {
+        btn.textContent = '✦';
+      }
       btn.setAttribute('aria-label', '查看岛民匿名心愿 ' + (i + 1));
       btn.onclick = () => openModal('岛民的冬日心愿', w.message, false);
       box.append(btn);
@@ -210,8 +231,27 @@
   function startParticles() { if (motion && !raf && !document.hidden) raf = requestAnimationFrame(drawFrame); }
   function burst() { if (motion) { accentUntil = performance.now() + 1400; startParticles(); } }
 
+  async function loadManifest() {
+    try {
+      const mRes = await fetch('/api/assets-manifest', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+      if (mRes.ok) manifest = await mRes.json();
+    } catch {}
+  }
+
+  function syncThemeIfChanged() {
+    const next = resolveDayNight();
+    if (next !== theme) {
+      theme = next;
+      applyTheme();
+    }
+  }
+
   async function loadFestival() {
     festival = await api('winter/festival');
+    if (festival?.serverTime && Number.isFinite(Date.parse(festival.serverTime))) {
+      serverClockOffsetMs = Date.parse(festival.serverTime) - Date.now();
+    }
+    lastSyncAt = Date.now();
     theme = resolveDayNight();
     applyTheme();
     const stage = festival.stage || 1;
@@ -225,6 +265,13 @@
       : '冬日庆典未开放或已结束（当前预览模式）';
   }
 
+  async function refreshAll() {
+    syncThemeIfChanged();
+    if (document.hidden) return;
+    await loadManifest();
+    await loadFestival().catch(() => {});
+  }
+
   async function loadWallet() {
     if (!token()) return;
     try {
@@ -235,13 +282,24 @@
   }
 
   addEventListener('resize', resizeCanvas);
-  document.addEventListener('visibilitychange', () => document.hidden ? stopParticles() : startParticles());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopParticles();
+    } else {
+      startParticles();
+      syncThemeIfChanged();
+      if (Date.now() - lastSyncAt > 30000) refreshAll();
+    }
+  });
+
+  // Periodic auto day/night & hot-swapped asset sync (every 60s)
+  setInterval(() => {
+    syncThemeIfChanged();
+    if (!document.hidden) refreshAll();
+  }, 60000);
 
   (async () => {
-    try {
-      const mRes = await fetch('/api/assets-manifest', { cache: 'no-store' });
-      if (mRes.ok) manifest = await mRes.json();
-    } catch {}
+    await loadManifest();
     await Promise.all([loadFestival().catch(() => {}), loadWallet()]);
     resizeCanvas();
     if (motion) startParticles();

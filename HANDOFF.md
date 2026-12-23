@@ -1,5 +1,28 @@
 # HANDOFF.md — 跨代理开发交接记录
 
+## 2026-12-23（第四批）· 断连幂等加固、腾讯云部署/恢复演练、上架门禁与双端实机验收
+
+### 1. 本批核心交付（分支 `antigravity/winter-sprint-20261223`）
+1. **超时/丢响应幂等重放加固（P0）**：
+   - `ui-preview/winter-gacha.js`、`ui-preview/winter-shop.js`、`ui-preview/winter-theme.js`：在发送 `POST /api/winter/roll` 与 `POST /api/winter/shop/buy` 前写入 `sessionStorage` 待核实锁（原 `requestId` + 完整原参数）；网络超时或断连后禁止发起新交易，按钮切换为「核实上次扭蛋/兑换结果」，仅用原参数核实完毕后释放。
+   - 新增 `tests/winter-dropped-response.mjs`：真实 HTTP 代理在服务端 200 提交后主动切断客户端连接，验证幂等恢复零双扣、篡改参数重放返回 409。
+2. **腾讯云发布/备份脚本补齐与隔离演练（P0）**：
+   - 补齐并适配 `deploy/tencent/{backup-production.sh,restore-backup.py,inspect-production.sh,winter-deploy.py,winter-verify.py,README.md}`、`tools/prepare-release.mjs`、`tests/backup-restore.py`。
+   - 新增 `tests/winter-deploy-backup-drill.mjs`：在独立临时目录演练打包 → 停机备份 → 离线恢复校验 → 原子部署增量建 10 张 `winter_*` 表（原有行与总金币 100% 零变化）→ 只读验收 → 关闭模块回滚。
+3. **正式商品/奖池上架门禁与 7 日 500 金币 + 3 券核验（P0）**：
+   - 新增只读门禁 `tools/verify-winter-launch-config.mjs`（拦截测试商品、空池、未绑摆件、零库存、缺实图与非 500 金币 + 3 券配置）。
+   - 新增 `tests/winter-launch-readiness.mjs`：逐日校验北京时间 `2026-12-25`..`2026-12-31`（含日常混签与零点边界）累计精确为 **500 金币 + 3 券**。
+4. **星愿之树愿签热替换与日夜定时刷新（P1）**：
+   - `ui-preview/winter-tree.js` & `ui-preview/winter-tree.css`：真实读取 `/api/assets-manifest` 的 `decor/winter-tree-tag.webp` 渲染透明愿签；新增基于服务端时钟偏移的 60 秒定时刷新与 `visibilitychange` 同步。
+5. **桌面（1440×900）与手机（390×844）实机浏览器截图验收与修复**：
+   - 全页面零破图、冬日页面零控制台报错；发现并当场修复 `ui-preview/winter-shop.css` 手机端横向溢出（`minmax(0,1fr)`）、`.detail-button` 白字优先级冲突与手机端票根预览图高度溢出，复测通过。
+
+### 2. 自动化实测汇总
+- `python3 tests/backup-restore.py`：PASS
+- 9 个 Node 测试套件共 **16/16 PASS**（含 `winter-dropped-response`、`winter-deploy-backup-drill`、`winter-launch-readiness`、`winter-gacha-admin-and-concurrency`、`winter-safety-and-http` 等）。
+
+---
+
 ## 2026-12-23（第三批）· P0 全部闭环、P1 事务所/个人空间冬日升级与分支推送
 
 ### 1. 本批核心交付（分支 `antigravity/winter-sprint-20261223`）

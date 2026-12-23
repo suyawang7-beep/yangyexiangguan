@@ -177,17 +177,37 @@
     requestAnimationFrame(renderTank);
   }
 
+  const PENDING_ROLL_KEY = 'buzhi-winter-pending-roll';
+  function readPendingRoll() {
+    try {
+      const raw = JSON.parse(sessionStorage.getItem(PENDING_ROLL_KEY) || 'null');
+      const curTok = token().slice(0, 12);
+      if (raw && raw.requestId && Number.isSafeInteger(raw.revision) && raw.tokenPrefix === curTok) return raw;
+    } catch {}
+    return null;
+  }
+  function savePendingRoll(rec) {
+    try {
+      if (rec) sessionStorage.setItem(PENDING_ROLL_KEY, JSON.stringify(rec));
+      else sessionStorage.removeItem(PENDING_ROLL_KEY);
+    } catch {}
+  }
+  function isUncertainError(e) {
+    return !e || !e.status || e.name === 'TimeoutError' || e.name === 'TypeError' || e.name === 'AbortError';
+  }
+
   function hasAvailablePool() {
     if (!festival?.active || !Array.isArray(festival.pool) || !festival.pool.length) return false;
     return festival.pool.some(p => p.remaining === null || p.remaining === undefined || p.remaining > 0);
   }
 
   function updateUI(note = '') {
+    const pendingReq = readPendingRoll();
     const ready = !!pendingReveal && !busy;
     const poolConfigured = !!(festival?.active && Array.isArray(festival.pool) && festival.pool.length > 0);
     const poolStockOk = hasAvailablePool();
     $('count').textContent = loggedIn ? String(tickets) : '—';
-    statusBar.textContent = note;
+    statusBar.textContent = note || (pendingReq ? '上一笔扭蛋响应超时，已保留原请求编号，请点击核实结果（不会重复扣券）。' : '');
 
     if (busy) {
       go.disabled = true;
@@ -195,6 +215,9 @@
     } else if (ready) {
       go.disabled = false;
       go.innerHTML = '取出扭蛋';
+    } else if (pendingReq && token()) {
+      go.disabled = false;
+      go.innerHTML = '核实上次扭蛋结果';
     } else if (!festival?.active) {
       go.disabled = true;
       go.innerHTML = '冬日庆典未开放';
@@ -284,13 +307,20 @@
     if (busy) return;
     if (pendingReveal) { reveal(); return; }
     if (!token()) { location.href = '/passport.html'; return; }
-    if (!festival?.active || !festival.pool?.length) { updateUI('奖池尚未开放'); return; }
-    if (tickets < 1) { updateUI('扭蛋券不足，可前往七日签到领取'); return; }
+
+    let pendingReq = readPendingRoll();
+    if (!pendingReq) {
+      if (!festival?.active || !hasAvailablePool()) { updateUI('奖池尚未开放或库存已抽完'); return; }
+      if (tickets < 1) { updateUI('扭蛋券不足，可前往七日签到领取'); return; }
+      pendingReq = { requestId: reqId(), revision: festival.revision, tokenPrefix: token().slice(0, 12), createdAt: Date.now() };
+      savePendingRoll(pendingReq);
+    }
 
     busy = true;
-    updateUI('正在向服务器确认抽取结果…');
+    updateUI(pendingReq.retrying ? '正在用原请求编号核实上次抽取结果…' : '正在向服务器确认抽取结果…');
     try {
-      const res = await api('winter/roll', { requestId: reqId(), revision: festival.revision }, true);
+      const res = await api('winter/roll', { requestId: pendingReq.requestId, revision: pendingReq.revision }, true);
+      savePendingRoll(null);
       pendingReveal = res;
       tone(940);
       turn = clock + .14;
@@ -308,17 +338,22 @@
       const waitMs = reduced.matches ? 250 : 1800;
       setTimeout(() => {
         busy = false;
-        updateUI('出蛋啦！点击取物口或下方按钮揭晓奖品');
+        updateUI(res.already ? '已核实上次抽取结果（未重复扣券），点击取物口揭晓奖品' : '出蛋啦！点击取物口或下方按钮揭晓奖品');
         tone(588, .4);
         setTimeout(() => tone(880, .5), 140);
       }, waitMs);
     } catch (e) {
       busy = false;
-      const msg = (e.name === 'TimeoutError' || e.name === 'TypeError')
-        ? '网络超时，结果待确认，请刷新核对券余额与图鉴，切勿重复提交。'
-        : e.message;
-      await refreshData().catch(() => {});
-      updateUI(msg);
+      if (isUncertainError(e)) {
+        savePendingRoll({ ...pendingReq, retrying: true });
+        await refreshData().catch(() => {});
+        updateUI('网络超时或响应丢失，已锁定原请求编号，请点击「核实上次扭蛋结果」确认，绝不重复扣券。');
+      } else {
+        // Explicit server 4xx/5xx: winter_rolls primary-key check runs first on server, so no roll was committed for this requestId.
+        savePendingRoll(null);
+        await refreshData().catch(() => {});
+        updateUI(e.message);
+      }
     }
   }
 
