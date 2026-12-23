@@ -78,7 +78,8 @@
    if(!token()){info.textContent='请先在个人中心登录。';return}
    const r=await call('passport',null,true);if(!current())return;
    if(i===1)stamps(r.days);
-   info.textContent='已盖章 '+r.days.length+' / '+live.rewards.length+'　·　扭蛋券 '+r.tickets+' 张'
+   if(el('w-roll'))el('w-roll').textContent=r.freeRollAvailable?'今日免费扭蛋 1 次':'使用 1 张扭蛋券';
+   info.textContent='已盖章 '+r.days.length+' / '+live.rewards.length+'　·　扭蛋券 '+r.tickets+' 张'+(r.freeRollAvailable?'　·　今日免费扭蛋可用':'')
   }catch(e){if(current())info.textContent=e.message}
  }
  async function shop(current){
@@ -155,7 +156,7 @@
   <textarea maxlength="100" placeholder="写一份愿望，审核通过后匿名挂上树" aria-label="新年愿望"></textarea>
   <button id="w-send">挂上愿望</button><h3>岛民的心愿</h3><div id="w-list"></div></div>
   <div data-wpage hidden><h3>冬日登岛护照</h3><p><a href="/winter-checkin.html">打开完整七日签到手账 ↗</a></p><div id="w-days"></div><button id="w-sign">今日盖章</button></div>
-  <div data-wpage hidden><p><a href="/winter-gacha.html">进入雪啾冬日扭蛋屋 ↗</a></p><div id="w-orb" aria-hidden="true">✧</div><p id="w-prizes"></p><button id="w-roll">使用 1 张扭蛋券</button></div>
+  <div data-wpage hidden><p><a href="/winter-gacha.html">进入雪啾冬日扭蛋屋 ↗</a></p><div id="w-orb" aria-hidden="true">✧</div><p id="w-prizes"></p><button id="w-roll">扭一扭（活动期内每日免费 1 次）</button></div>
   <div data-wpage hidden><p><a href="/winter-shop.html">打开不吱岛常驻周边池 / 商店 ↗</a></p><div id="w-shop"></div></div>`;
   document.body.append(open,box);
   open.onclick=()=>{box.showModal();loadPage(signin?1:0)};
@@ -176,7 +177,8 @@
    try{
     const r=await call('roll',{requestId:rec.requestId,revision:rec.revision});
     savePending(PENDING_ROLL_KEY,null);
-    return (r.already?'已核实上次结果：':'获得了 ')+(pool.find(p=>p.id===r.id)?.name||r.id)
+    const costTag=r.free?'（今日免费 1 次）':'（消耗 1 券）';
+    return (r.already?'已核实上次结果：':'获得了 ')+(pool.find(p=>p.id===r.id)?.name||r.id)+' '+costTag
    }catch(e){
     if(!isUncertain(e))savePending(PENDING_ROLL_KEY,null);
     throw e
@@ -208,7 +210,8 @@
    const names=new Map((cat.items||[]).map(p=>[p.id,p.name]));
    card.replaceChildren();
    const h2=make('h2','❄ 冬日周边与庆典资产');
-   const summary=make('p','扭蛋券余额：'+(tk.balance||0)+' 张　·　七日签到：'+(pass.days?.length||0)+' 天　·　冬日周边：'+(inv.items?.length||0)+' 种');
+   const freePart=pass.freeRollAvailable?'　·　今日免费扭蛋：可用（1/1）':'';
+   const summary=make('p','扭蛋券余额：'+(tk.balance||0)+' 张'+freePart+'　·　七日签到：'+(pass.days?.length||0)+' 天　·　冬日周边：'+(inv.items?.length||0)+' 种');
    const nav=make('p','');
    for(const [href,label] of [['/winter-shop.html','打开常驻周边商店 ↗'],['/winter-checkin.html','七日签到手账 ↗'],['/winter-gacha.html','冬日扭蛋屋 ↗']]){
     const a=document.createElement('a');a.href=href;a.textContent=label;a.className='resident-btn';a.style.marginRight='8px';nav.append(a);

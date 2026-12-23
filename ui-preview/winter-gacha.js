@@ -17,7 +17,7 @@
     return 'wg-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
   }
 
-  let festival = null, catalog = [], inventory = [], tickets = 0, loggedIn = false;
+  let festival = null, catalog = [], inventory = [], tickets = 0, freeRollAvailable = false, loggedIn = false;
   let pendingReveal = null, busy = false, ac, soundOn = true;
 
   function tone(f, d = .12) {
@@ -197,17 +197,24 @@
   }
 
   function hasAvailablePool() {
-    if (!festival?.active || !Array.isArray(festival.pool) || !festival.pool.length) return false;
+    if (!festival?.gachaOpen || !Array.isArray(festival.pool) || !festival.pool.length) return false;
     return festival.pool.some(p => p.remaining === null || p.remaining === undefined || p.remaining > 0);
   }
 
   function updateUI(note = '') {
     const pendingReq = readPendingRoll();
     const ready = !!pendingReveal && !busy;
-    const poolConfigured = !!(festival?.active && Array.isArray(festival.pool) && festival.pool.length > 0);
+    const poolConfigured = !!(festival?.gachaOpen && Array.isArray(festival.pool) && festival.pool.length > 0);
     const poolStockOk = hasAvailablePool();
     $('count').textContent = loggedIn ? String(tickets) : '—';
-    statusBar.textContent = note || (pendingReq ? '上一笔扭蛋响应超时，已保留原请求编号，请点击核实结果（不会重复扣券）。' : '');
+    const defaultNote = pendingReq
+      ? '上一笔扭蛋响应超时，已保留原请求编号，请点击核实结果（绝不重复扣券或重耗免费次数）。'
+      : (loggedIn && freeRollAvailable
+        ? '12.25–12.31 每日免费扭蛋 1 次可用！额外抽取消耗 1 张永久扭蛋券。'
+        : (!festival?.active && festival?.gachaOpen
+          ? '庆典已结束，每日免费抽已取消；扭蛋屋常驻开放，可使用永久扭蛋券抽取。'
+          : ''));
+    statusBar.textContent = note || defaultNote;
 
     if (busy) {
       go.disabled = true;
@@ -218,9 +225,9 @@
     } else if (pendingReq && token()) {
       go.disabled = false;
       go.innerHTML = '核实上次扭蛋结果';
-    } else if (!festival?.active) {
+    } else if (!festival?.gachaOpen) {
       go.disabled = true;
-      go.innerHTML = '冬日庆典未开放';
+      go.innerHTML = festival?.active ? '奖池筹备中' : '冬日扭蛋屋未开放';
     } else if (!poolConfigured) {
       go.disabled = true;
       go.innerHTML = '奖池筹备中';
@@ -233,9 +240,14 @@
     } else if (!loggedIn) {
       go.disabled = true;
       go.innerHTML = '仅限已认证岛民';
+    } else if (freeRollAvailable) {
+      go.disabled = false;
+      go.innerHTML = '今日免费扭一扭 <small>每日免费 1 次</small>';
     } else if (tickets < 1) {
       go.disabled = true;
-      go.innerHTML = '扭蛋券不足 <small>签到获取</small>';
+      go.innerHTML = festival?.freeRollActive
+        ? '扭蛋券不足 <small>明日免费或签到领券</small>'
+        : '扭蛋券不足 <small>等待长期任务/活动发券</small>';
     } else {
       go.disabled = false;
       go.innerHTML = '转一转 <small>扭蛋券 × 1</small>';
@@ -276,11 +288,11 @@
     }).join('');
     showModal(
       '<h2>雪啾冬日扭蛋屋</h2><article>' +
-      '<p><b>01　投券</b>　点击「转一转」、投券口或摇杆，每次消耗 1 张永久扭蛋券。</p>' +
-      '<p><b>02　结算</b>　结果由服务器原子扣券并决定，入库后播放出蛋动画，刷新或跳过不改变结果、不重复扣券。</p>' +
+      '<p><b>01　抽取规则</b>　12.25–12.31 庆典期间每天可免费扭蛋 1 次，额外抽取每次消耗 1 张永久扭蛋券；活动结束后取消每日免费抽，扭蛋屋常驻开放，仍可使用永久扭蛋券抽取（保留长期任务换券与后台发券机制）。</p>' +
+      '<p><b>02　结算防重</b>　结果由服务器原子校验并入库，断连或刷新仅以原请求编号核实结果，绝不重复扣券或重复消耗每日免费次数。</p>' +
       '<p><b>03　当期概率与库存</b></p>' +
       (poolRows || '<p>奖池筹备中，待运营配置并发布后开放。</p>') +
-      '</article><p><a class="nav-pill" href="/winter-checkin.html">去七日签到领券 ↗</a></p>'
+      '</article><p><a class="nav-pill" href="/winter-checkin.html">去七日签到领金币与券 ↗</a></p>'
     );
   };
 
@@ -290,6 +302,8 @@
     pendingReveal = null;
     const product = catalog.find(p => p.id === result.id) || { id: result.id, name: festival?.pool?.find(x => x.id === result.id)?.name || result.id, rarity: '' };
     const qty = inventory.find(x => x.productId === result.id)?.quantity || 1;
+    const canAgain = freeRollAvailable || tickets > 0;
+    const costLabel = result.free ? '本次使用：今日免费扭蛋' : '本次消耗：扭蛋券 × 1';
     updateUI();
     [659, 830, 988, 1318].forEach((f, j) => setTimeout(() => tone(f, .5), j * 95));
     showModal(
@@ -297,10 +311,10 @@
       '<div class="hero"><img alt="' + esc(product.name) + '" src="' + esc(productArt(product)) + '"></div>' +
       '<h2>' + esc(product.name) + '</h2>' +
       (product.rarity ? '<p><span class="rarity-pill">' + esc(product.rarity) + '</span></p>' : '') +
-      '<p>当前持有 × ' + qty + '　·　剩余扭蛋券 ' + tickets + ' 张</p>' +
-      '<button class="red" type="button" id="again">' + (tickets > 0 ? '再扭一次' : '收进背包') + '</button>'
+      '<p>' + costLabel + '　·　当前持有 × ' + qty + '　·　剩余扭蛋券 ' + tickets + ' 张</p>' +
+      '<button class="red" type="button" id="again">' + (canAgain ? '再扭一次' : '收进背包') + '</button>'
     );
-    $('again').onclick = () => { modal.close(); if (tickets > 0) draw(); };
+    $('again').onclick = () => { modal.close(); if (canAgain) draw(); };
   }
 
   async function draw() {
@@ -310,8 +324,8 @@
 
     let pendingReq = readPendingRoll();
     if (!pendingReq) {
-      if (!festival?.active || !hasAvailablePool()) { updateUI('奖池尚未开放或库存已抽完'); return; }
-      if (tickets < 1) { updateUI('扭蛋券不足，可前往七日签到领取'); return; }
+      if (!festival?.gachaOpen || !hasAvailablePool()) { updateUI('奖池尚未开放或库存已抽完'); return; }
+      if (!freeRollAvailable && tickets < 1) { updateUI(festival?.freeRollActive ? '今日免费次数已用且扭蛋券不足，明日可免费再抽或前往签到领券' : '扭蛋券不足'); return; }
       pendingReq = { requestId: reqId(), revision: festival.revision, tokenPrefix: token().slice(0, 12), createdAt: Date.now() };
       savePendingRoll(pendingReq);
     }
@@ -338,7 +352,9 @@
       const waitMs = reduced.matches ? 250 : 1800;
       setTimeout(() => {
         busy = false;
-        updateUI(res.already ? '已核实上次抽取结果（未重复扣券），点击取物口揭晓奖品' : '出蛋啦！点击取物口或下方按钮揭晓奖品');
+        updateUI(res.already
+          ? '已核实上次抽取结果（未重复扣券/重耗免费次数），点击取物口揭晓奖品'
+          : (res.free ? '今日免费出蛋啦！点击取物口或下方按钮揭晓奖品' : '出蛋啦！点击取物口或下方按钮揭晓奖品'));
         tone(588, .4);
         setTimeout(() => tone(880, .5), 140);
       }, waitMs);
@@ -379,19 +395,26 @@
     catalog = cat.items || [];
     if (token()) {
       try {
-        const [tk, inv] = await Promise.all([api('winter/tickets', null, true), api('winter/inventory', null, true)]);
+        const [tk, inv, pass] = await Promise.all([
+          api('winter/tickets', null, true),
+          api('winter/inventory', null, true),
+          api('winter/passport', null, true).catch(() => ({ freeRollAvailable: false }))
+        ]);
         tickets = tk.balance || 0;
         inventory = inv.items || [];
+        freeRollAvailable = !!pass.freeRollAvailable;
         loggedIn = true;
       } catch (e) {
         loggedIn = false;
         tickets = 0;
+        freeRollAvailable = false;
         inventory = [];
         if (e.status !== 401 && e.status !== 403) throw e;
       }
     } else {
       loggedIn = false;
       tickets = 0;
+      freeRollAvailable = false;
       inventory = [];
     }
   }

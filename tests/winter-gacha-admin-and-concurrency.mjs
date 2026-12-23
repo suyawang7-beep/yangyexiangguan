@@ -116,32 +116,33 @@ test('admin ticket grants, ledger, empty-pool protection, stock cap, concurrency
   assert.equal(viewPool.pool[0].toy,'zhizhi');
   assert.equal(viewPool.pool[0].remaining,1);
 
-  // 6. 8 concurrent identical requestId rolls -> 1 ticket spent, 1 item won
+  // 6. 8 concurrent identical requestId rolls -> uses daily FREE roll once (balance stays 3), 1 item won
   const sameRoll=await Promise.all(Array.from({length:8},()=>api(base,'winter/roll',{requestId:'roll-same-001',revision:viewPool.revision},u1.token)));
   const firstWon=sameRoll[0].id;
-  assert(sameRoll.every(r=>r.id===firstWon));
-  assert.equal((await api(base,'winter/tickets',undefined,u1.token)).balance,2);
+  assert(sameRoll.every(r=>r.id===firstWon&&r.free===true));
+  assert.equal((await api(base,'winter/tickets',undefined,u1.token)).balance,3);
 
-  // 7. Now only 1 stock remains across the pool, while u1 still has 2 tickets.
-  // Fire 8 concurrent DISTINCT requestId rolls -> EXACTLY 1 must succeed and 7 must fail 409!
+  // 7. Now only 1 stock remains across the pool, daily free roll is used, while u1 has 3 tickets.
+  // Fire 8 concurrent DISTINCT requestId rolls -> EXACTLY 1 must succeed (consuming 1 ticket) and 7 must fail 409!
   const burst=await Promise.all(Array.from({length:8},(_,i)=>rawApi(base,'winter/roll',{requestId:'roll-burst-00'+i,revision:viewPool.revision},u1.token)));
   const wins=burst.filter(r=>r.status===200);
   const rejects=burst.filter(r=>r.status===409);
   assert.equal(wins.length,1,'must never oversell pool stock');
+  assert.equal(wins[0].json.free,false,'second roll same day must consume ticket');
   assert.equal(rejects.length,7);
   assert.notEqual(wins[0].json.id,firstWon,'second win must come from remaining stocked prize');
 
-  // Remaining ticket balance must be 1 (2 - 1), and a subsequent roll on exhausted pool must NOT deduct that ticket!
-  assert.equal((await api(base,'winter/tickets',undefined,u1.token)).balance,1);
+  // Remaining ticket balance must be 2 (3 - 1), and a subsequent roll on exhausted pool must NOT deduct any ticket!
+  assert.equal((await api(base,'winter/tickets',undefined,u1.token)).balance,2);
   await api(base,'winter/roll',{requestId:'roll-after-empty',revision:viewPool.revision},u1.token,409);
-  assert.equal((await api(base,'winter/tickets',undefined,u1.token)).balance,1);
+  assert.equal((await api(base,'winter/tickets',undefined,u1.token)).balance,2);
 
   // Verify admin ticket ledger & search endpoint
   const tkAdmin=await api(base,'admin/winter/tickets?q=一号',undefined,token);
   assert.equal(tkAdmin.users.length,1);
-  assert.equal(tkAdmin.users[0].balance,1);
+  assert.equal(tkAdmin.users[0].balance,2);
   assert(tkAdmin.ledger.rows.some(r=>r.source==='admin:grant-conc-001'&&r.delta===3));
-  assert.equal(tkAdmin.ledger.rows.filter(r=>r.source.startsWith('draw:')&&r.delta===-1).length,2);
+  assert.equal(tkAdmin.ledger.rows.filter(r=>r.source.startsWith('draw:')&&r.delta===-1).length,1);
 
   // 8. Verify Wishing Tree homeMode switch + my-wish + instant rollback to pearl
   const pearlHtml=await (await fetch(base+'/')).text();

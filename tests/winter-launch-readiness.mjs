@@ -51,11 +51,12 @@ function runGuard(dbPath, assetsDir, extra = []) {
   }
 }
 
-test('7-day Beijing check-in 2026-12-25..2026-12-31 yields exactly 500 coins + 3 tickets (including mixed normal checkins)', () => {
+test('7-day Beijing check-in 2026-12-25..2026-12-31 yields exactly 200 coins + 8 tickets (including mixed legacy checkins) and daily free gacha lifecycle', () => {
   const scratch = mkdtempSync(join(tmpdir(), 'buzhi-7day-'));
   try {
     const db = makeDb(join(scratch, 'island.sqlite'));
     db.prepare("INSERT INTO users VALUES('u1', '冬日验算岛民')").run();
+    db.prepare("INSERT INTO users VALUES('u2', '零券免费抽岛民')").run();
     const tx = makeTx(db);
     let clock = '2026-12-24T15:59:59.000Z';
     const now = () => clock;
@@ -73,28 +74,42 @@ test('7-day Beijing check-in 2026-12-25..2026-12-31 yields exactly 500 coins + 3
     const tickets = createTickets({ db, tx, now, verify, audit });
     const festival = createFestival({ db, now, tx, audit, verify, tickets, commerce, earn });
 
-    // Enable festival with default 2026-12-25..2026-12-31 rewards
-    const initial = festival.adminDetail().config;
-    festival.save({ ...initial, enabled: true, confirmed: true, revision: 0 });
+    // Publish 1 gacha item so we can also test daily free roll across all 7 days + post-event cancellation
+    commerce.saveProduct({
+      id: 'winter-2026-gacha-bird', expectedRevision: 0, name: '围巾肥啾冬日徽章', description: '正式形态',
+      series: '收藏', rarity: 'N', channels: ['gacha'], assets: {}, confirmed: true,
+    });
+    commerce.publishProduct({ id: 'winter-2026-gacha-bird', expectedRevision: 1, confirmed: true });
 
-    // Before Beijing 2026-12-25 00:00:00 -> rejected 409
+    // Enable festival with default 2026-12-25..2026-12-31 rewards (200 coins + 8 tickets)
+    const initial = festival.adminDetail().config;
+    festival.save({
+      ...initial,
+      enabled: true,
+      pool: [{ id: 'winter-2026-gacha-bird', weight: 10000, toy: 'bird', stock: null }],
+      confirmed: true,
+      revision: 0,
+    });
+
+    // Before Beijing 2026-12-25 00:00:00 -> stamp & roll both rejected 409
     assert.throws(() => festival.stamp('u1'), err => err.status === 409);
+    assert.throws(() => festival.roll('u2', { requestId: 'pre-open-001', revision: 1 }), err => err.status === 409);
 
     const schedule = [
-      { utc: '2026-12-24T16:00:00.000Z', bjDay: '2026-12-25', normalCheckinFirst: false, expCoins: 100, expTickets: 0 },
-      { utc: '2026-12-25T16:00:00.000Z', bjDay: '2026-12-26', normalCheckinFirst: true, expCoins: 0, expTickets: 1 },
-      { utc: '2026-12-26T20:00:00.000Z', bjDay: '2026-12-27', normalCheckinFirst: false, expCoins: 50, expTickets: 0 },
-      { utc: '2026-12-27T18:00:00.000Z', bjDay: '2026-12-28', normalCheckinFirst: false, expCoins: 50, expTickets: 1 },
-      { utc: '2026-12-28T17:00:00.000Z', bjDay: '2026-12-29', normalCheckinFirst: false, expCoins: 50, expTickets: 0 },
-      { utc: '2026-12-29T16:00:00.000Z', bjDay: '2026-12-30', normalCheckinFirst: false, expCoins: 50, expTickets: 1 },
-      { utc: '2026-12-31T15:59:59.000Z', bjDay: '2026-12-31', normalCheckinFirst: true, expCoins: 100, expTickets: 0 },
+      { utc: '2026-12-24T16:00:00.000Z', bjDay: '2026-12-25', normalCheckinFirst: false, expCoins: 20, expTickets: 3 },
+      { utc: '2026-12-25T16:00:00.000Z', bjDay: '2026-12-26', normalCheckinFirst: true, expCoins: 20, expTickets: 0 }, // 10 normal + 20 delta = 30
+      { utc: '2026-12-26T20:00:00.000Z', bjDay: '2026-12-27', normalCheckinFirst: false, expCoins: 20, expTickets: 2 },
+      { utc: '2026-12-27T18:00:00.000Z', bjDay: '2026-12-28', normalCheckinFirst: false, expCoins: 30, expTickets: 0 },
+      { utc: '2026-12-28T17:00:00.000Z', bjDay: '2026-12-29', normalCheckinFirst: false, expCoins: 30, expTickets: 0 },
+      { utc: '2026-12-29T16:00:00.000Z', bjDay: '2026-12-30', normalCheckinFirst: false, expCoins: 30, expTickets: 0 },
+      { utc: '2026-12-31T15:59:59.000Z', bjDay: '2026-12-31', normalCheckinFirst: true, expCoins: 30, expTickets: 3 }, // 10 normal + 30 delta = 40
     ];
 
     for (const day of schedule) {
       clock = day.utc;
       if (day.normalCheckinFirst) {
         db.prepare('INSERT INTO checkins(user_id,day) VALUES(?,?)').run('u1', day.bjDay);
-        earn('u1', 50, '签到 ' + day.bjDay);
+        earn('u1', 10, '签到 ' + day.bjDay);
       }
       const res = festival.stamp('u1');
       assert.equal(res.coins, day.expCoins, `${day.bjDay} stamp coins delta`);
@@ -104,28 +119,43 @@ test('7-day Beijing check-in 2026-12-25..2026-12-31 yields exactly 500 coins + 3
       // Duplicate stamp same day must be idempotent
       const dup = festival.stamp('u1');
       assert.equal(dup.already, true);
-      assert.equal(dup.coins, day.expCoins);
-      assert.equal(dup.tickets, day.expTickets);
+
+      // u2 (0 tickets) gets EXACTLY 1 daily free gacha roll per Beijing day; 2nd same-day roll fails 409
+      assert.equal(festival.passport('u2').freeRollAvailable, true);
+      const freeRes = festival.roll('u2', { requestId: `free-${day.bjDay}`, revision: 1 });
+      assert.equal(freeRes.free, true);
+      assert.equal(festival.passport('u2').freeRollAvailable, false);
+      assert.throws(() => festival.roll('u2', { requestId: `extra-${day.bjDay}`, revision: 1 }), err => err.status === 409);
     }
 
-    // After Beijing 2027-01-01 00:00:00 -> rejected 409
+    // After Beijing 2027-01-01 00:00:00 -> stamps rejected 409, daily free roll cancelled, permanent ticket roll stays open!
     clock = '2026-12-31T16:00:00.000Z';
     assert.throws(() => festival.stamp('u1'), err => err.status === 409);
+    assert.equal(festival.view().active, false);
+    assert.equal(festival.view().freeRollActive, false);
+    assert.equal(festival.view().gachaOpen, true);
+    assert.equal(festival.passport('u2').freeRollAvailable, false);
+    assert.throws(() => festival.roll('u2', { requestId: 'post-event-free-blocked', revision: 1 }), err => err.status === 409);
+
+    // u1 still holds 8 permanent tickets from 7-day checkin -> CAN still roll permanently after festival ends!
+    const postRoll = festival.roll('u1', { requestId: 'post-event-ticket-ok', revision: 1 });
+    assert.equal(postRoll.free, false);
+    assert.equal(tickets.balance('u1'), 7);
 
     const totalCoins = db.prepare('SELECT coalesce(sum(amount),0) AS n FROM ledger WHERE user_id=?').get('u1').n;
-    const totalTickets = tickets.balance('u1');
     const stampsCount = db.prepare('SELECT count(*) AS n FROM winter_stamps WHERE user_id=?').get('u1').n;
+    const u2FreeCount = db.prepare('SELECT count(*) AS n FROM winter_free_rolls WHERE user_id=?').get('u2').n;
     db.close();
 
     assert.equal(stampsCount, 7);
-    assert.equal(totalCoins, 500, '7-day cumulative coins (normal + winter delta) must equal 500');
-    assert.equal(totalTickets, 3, '7-day cumulative tickets must equal 3');
+    assert.equal(totalCoins, 200, '7-day cumulative coins (legacy + winter delta) must equal 200');
+    assert.equal(u2FreeCount, 7, 'u2 received exactly 7 daily free rolls across 12.25..12.31');
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
 });
 
-test('verify-winter-launch-config.mjs blocks test items, empty/zero-stock pools, and passes clean official config', () => {
+test('verify-winter-launch-config.mjs blocks test items, empty/zero-stock pools, missing tree art, and passes clean official config & template', () => {
   const scratch = mkdtempSync(join(tmpdir(), 'buzhi-launch-guard-'));
   try {
     const dbPath = join(scratch, 'island.sqlite');
@@ -183,25 +213,35 @@ test('verify-winter-launch-config.mjs blocks test items, empty/zero-stock pools,
     festival.save({
       ...baseCfg,
       enabled: true,
+      homeMode: 'pearl',
       pool: [{ id: 'winter-badge-01', weight: 10000, toy: 'bird', stock: 10 }],
       confirmed: true,
       revision: baseCfg.revision,
     });
 
-    // Case 3: Clean official-format config -> GO
+    // Case 3: Clean official-format config with pearl homeMode & 200 coins + 8 tickets -> GO
     const r3 = runGuard(dbPath, assetsDir, ['--require-enabled']);
     assert.equal(r3.code, 0, JSON.stringify(r3.report));
     assert.equal(r3.report.verdict, 'GO');
-    assert.equal(r3.report.summary.checkinTotalCoins, 500);
-    assert.equal(r3.report.summary.checkinTotalTickets, 3);
+    assert.equal(r3.report.summary.homeMode, 'pearl');
+    assert.equal(r3.report.summary.checkinTotalCoins, 200);
+    assert.equal(r3.report.summary.checkinTotalTickets, 8);
 
-    // Case 4: Pool stock exhausted -> NO-GO
-    const cfg3 = festival.adminDetail().config;
+    // Case 4: Switching homeMode to 'tree' without clean day/night art -> NO-GO
+    const cfgTree = festival.adminDetail().config;
+    festival.save({ ...cfgTree, homeMode: 'tree', confirmed: true, revision: cfgTree.revision });
+    const rTree = runGuard(dbPath, assetsDir, ['--require-enabled']);
+    assert.equal(rTree.code, 2);
+    assert.ok(rTree.report.blockers.some(b => b.includes('首页模式为 tree')));
+
+    // Case 5: Pool stock exhausted -> NO-GO
+    const cfgStock = festival.adminDetail().config;
     festival.save({
-      ...cfg3,
+      ...cfgStock,
+      homeMode: 'pearl',
       pool: [{ id: 'winter-badge-01', weight: 10000, toy: 'bird', stock: 1 }],
       confirmed: true,
-      revision: cfg3.revision,
+      revision: cfgStock.revision,
     });
     db.prepare("INSERT INTO users VALUES('u1','岛民')").run();
     db.prepare("INSERT INTO winter_rolls VALUES('u1','req-00000001','winter-badge-01',?)").run(now());
@@ -209,6 +249,15 @@ test('verify-winter-launch-config.mjs blocks test items, empty/zero-stock pools,
     assert.equal(r4.code, 2);
     assert.ok(r4.report.blockers.some(b => b.includes('剩余库存为 0')));
     db.close();
+
+    // Case 6: Official template passes sandbox end-to-end GO acceptance
+    const tplOut = JSON.parse(execFileSync(
+      process.execPath,
+      ['tools/validate-winter-template.mjs', '--template', 'docs/winter-2026/official-catalog-template.json', '--verify-in-sandbox'],
+      { cwd: ROOT, encoding: 'utf8' }
+    ));
+    assert.equal(tplOut.ok, true);
+    assert.equal(tplOut.guardReport.verdict, 'GO');
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

@@ -3,8 +3,17 @@ const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
 const integer=(v,max=100000)=>Number.isSafeInteger(v)&&v>=0&&v<=max;
 const local=iso=>new Date(Date.parse(iso)+28800000).toISOString().slice(0,10);
 export const TOY_KEYS=['bird','cat','lighthouse','tree','house','star','zhizhi','caicai','prince'];
+const DEFAULT_REWARDS=[
+ {coins:20,tickets:3},
+ {coins:30,tickets:0},
+ {coins:20,tickets:2},
+ {coins:30,tickets:0},
+ {coins:30,tickets:0},
+ {coins:30,tickets:0},
+ {coins:40,tickets:3}
+];
 const defaults={theme:"auto",homeMode:"pearl",dayMode:"auto",liveLabel:"",revision:0,enabled:false,fx:false,start:'2026-12-24T16:00:00.000Z',end:'2026-12-31T16:00:00.000Z',
- thresholds:[0,10,30,60],manual:0,rewards:[100,50,50,50,50,50,150].map((coins,i)=>({coins,tickets:i%2})),pool:[]};
+ thresholds:[0,10,30,60],manual:0,rewards:DEFAULT_REWARDS,pool:[]};
 
 function normalizePoolItem(p,catalog){
  if(!p||typeof p!=='object')fail(400,'奖池配置无效');
@@ -40,7 +49,8 @@ export function createFestival({db,now,tx,audit,verify,tickets,commerce,earn}){
  db.exec(`CREATE TABLE IF NOT EXISTS winter_settings(id INTEGER PRIMARY KEY,config TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS winter_wishes(id INTEGER PRIMARY KEY,user_id TEXT NOT NULL UNIQUE REFERENCES users(id),message TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS winter_stamps(user_id TEXT REFERENCES users(id),day TEXT,coins INTEGER,tickets INTEGER,created_at TEXT NOT NULL,PRIMARY KEY(user_id,day));
- CREATE TABLE IF NOT EXISTS winter_rolls(user_id TEXT REFERENCES users(id),request_id TEXT,product_id TEXT,created_at TEXT NOT NULL,PRIMARY KEY(user_id,request_id));`);
+ CREATE TABLE IF NOT EXISTS winter_rolls(user_id TEXT REFERENCES users(id),request_id TEXT,product_id TEXT,created_at TEXT NOT NULL,PRIMARY KEY(user_id,request_id));
+ CREATE TABLE IF NOT EXISTS winter_free_rolls(user_id TEXT NOT NULL REFERENCES users(id),day TEXT NOT NULL,request_id TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(user_id,day));`);
  const config=()=>{
   const stored=JSON.parse(db.prepare('SELECT config FROM winter_settings WHERE id=1').get()?.config||'null');
   return stored?{...defaults,...stored}:defaults;
@@ -62,13 +72,14 @@ export function createFestival({db,now,tx,audit,verify,tickets,commerce,earn}){
  }
  function status(){
   const c=config(),time=now(),active=c.enabled&&time>=c.start&&time<c.end;
+  const gachaOpen=c.enabled&&time>=c.start&&c.pool.length>0;
   const count=db.prepare("SELECT COUNT(*) n FROM winter_wishes WHERE state='approved'").get().n;
   const stage=c.manual||c.thresholds.filter(t=>count>=t).length;
   const theme=c.theme||"auto";
   const homeMode=c.homeMode||"pearl";
   const dayMode=c.dayMode||"auto";
   const liveLabel=c.liveLabel||"";
-  return {theme,homeMode,dayMode,liveLabel,pearl:theme==="pearl"||(theme==="auto"&&active),active,stage,count,fx:active&&c.fx,start:c.start,end:c.end,serverTime:time,revision:c.revision};
+  return {theme,homeMode,dayMode,liveLabel,pearl:theme==="pearl"||(theme==="auto"&&active),active,gachaOpen,freeRollActive:active,stage,count,fx:active&&c.fx,start:c.start,end:c.end,serverTime:time,revision:c.revision};
  }
  function check(){if(!status().active)fail(409,'冬日庆典尚未开放或已结束')}
  function save(b){return tx(()=>{
@@ -90,10 +101,12 @@ export function createFestival({db,now,tx,audit,verify,tickets,commerce,earn}){
   if(!r.changes)fail(409,'愿望已变更，请刷新');audit('winter.review',{id:b.id,state:b.state});return status()
  })}
  function view(){
-  const s=status();if(!s.active)return {theme:s.theme,homeMode:s.homeMode,dayMode:s.dayMode,liveLabel:s.liveLabel,pearl:s.pearl,active:false,serverTime:s.serverTime,start:s.start,end:s.end,fx:false};
-  const c=config(),products=commerce.catalog();
-  return {...s,wishes:db.prepare("SELECT message FROM winter_wishes WHERE state='approved' ORDER BY id DESC LIMIT 30").all(),
-    rewards:c.rewards,pool:enrichPool(c.pool,products)}
+  const s=status(),c=config(),products=commerce.catalog();
+  const poolVisible=c.enabled&&s.serverTime>=c.start;
+  const pool=poolVisible?enrichPool(c.pool,products):[];
+  if(!s.active)return {theme:s.theme,homeMode:s.homeMode,dayMode:s.dayMode,liveLabel:s.liveLabel,pearl:s.pearl,active:false,gachaOpen:poolVisible&&pool.length>0,freeRollActive:false,serverTime:s.serverTime,start:s.start,end:s.end,fx:false,revision:s.revision,pool};
+  return {...s,gachaOpen:pool.length>0,freeRollActive:true,wishes:db.prepare("SELECT message FROM winter_wishes WHERE state='approved' ORDER BY id DESC LIMIT 30").all(),
+    rewards:c.rewards,pool}
  }
  function adminDetail(){
   const c=config(),products=commerce.catalog();
@@ -117,9 +130,12 @@ export function createFestival({db,now,tx,audit,verify,tickets,commerce,earn}){
   const old=db.prepare('SELECT product_id FROM winter_rolls WHERE user_id=? AND request_id=?').get(uid,b.requestId);
   if(old){
    const bound=config().pool.find(p=>p.id===old.product_id)?.toy||null;
-   return {id:old.product_id,toy:bound,already:true};
+   const wasFree=!!db.prepare('SELECT 1 FROM winter_free_rolls WHERE user_id=? AND request_id=?').get(uid,b.requestId);
+   return {id:old.product_id,toy:bound,free:wasFree,already:true};
   }
-  check();const c=config();if(!c.pool.length||b.revision!==c.revision)fail(409,'奖池未启用或已更新，请刷新');
+  const c=config(),time=now();
+  if(!c.enabled||time<c.start)fail(409,'冬日扭蛋屋尚未开放');
+  if(!c.pool.length||b.revision!==c.revision)fail(409,'奖池未启用或已更新，请刷新');
   const items=commerce.catalog();if(!c.pool.every(p=>items.some(x=>x.id===p.id&&x.channels.includes('gacha'))))fail(409,'奖池维护中');
   const counts=drawnCounts();
   const eligible=c.pool.filter(p=>p.stock===null||p.stock===undefined||(counts.get(p.id)||0)<p.stock);
@@ -129,26 +145,33 @@ export function createFestival({db,now,tx,audit,verify,tickets,commerce,earn}){
   const picked=eligible.find(p=>(n-=p.weight)<0)||eligible[eligible.length-1];
   const {id}=picked;
   const source='draw:'+b.requestId;
-  tickets.change(uid,{source,delta:-1,reason:'冬日扭蛋'});
-  db.prepare('INSERT INTO winter_rolls VALUES(?,?,?,?)').run(uid,b.requestId,id,now());
-  db.prepare('INSERT INTO winter_inventory VALUES(?,?,1,?) ON CONFLICT(user_id,product_id) DO UPDATE SET quantity=quantity+1').run(uid,id,now());
-  db.prepare('INSERT INTO winter_movements(user_id,product_id,delta,source,created_at) VALUES(?,?,1,?,?)').run(uid,id,source,now());
-  return {id,toy:picked.toy||null}
+  const freeWindow=time>=c.start&&time<c.end;
+  let usedFree=false;
+  if(freeWindow){
+   const freeIns=db.prepare('INSERT OR IGNORE INTO winter_free_rolls(user_id,day,request_id,created_at) VALUES(?,?,?,?)').run(uid,local(time),b.requestId,time);
+   usedFree=freeIns.changes===1;
+  }
+  if(!usedFree)tickets.change(uid,{source,delta:-1,reason:'冬日扭蛋'});
+  db.prepare('INSERT INTO winter_rolls VALUES(?,?,?,?)').run(uid,b.requestId,id,time);
+  db.prepare('INSERT INTO winter_inventory VALUES(?,?,1,?) ON CONFLICT(user_id,product_id) DO UPDATE SET quantity=quantity+1').run(uid,id,time);
+  db.prepare('INSERT INTO winter_movements(user_id,product_id,delta,source,created_at) VALUES(?,?,1,?,?)').run(uid,id,source,time);
+  return {id,toy:picked.toy||null,free:usedFree}
  })}
  function page(kind,offset){
   if(!integer(offset,10000000))fail(400,'页码无效');
   const sql=kind==='wishes'?
    "SELECT id,message,state,created_at FROM winter_wishes ORDER BY state='pending' DESC,id DESC":
    `SELECT user_id,request_id,quantity,json_extract(result,'$.product.name') name,created_at,'商店' kind,json_extract(result,'$.totalTenths')/10.0 amount FROM winter_orders
-   UNION ALL SELECT user_id,request_id,1,coalesce(json_extract(p.published,'$.name'),r.product_id),created_at,'扭蛋',1 FROM winter_rolls r LEFT JOIN winter_products p ON r.product_id=p.id
+   UNION ALL SELECT r.user_id,r.request_id,1,coalesce(json_extract(p.published,'$.name'),r.product_id),r.created_at,CASE WHEN f.request_id IS NOT NULL THEN '扭蛋(免费)' ELSE '扭蛋' END,CASE WHEN f.request_id IS NOT NULL THEN 0 ELSE 1 END FROM winter_rolls r LEFT JOIN winter_products p ON r.product_id=p.id LEFT JOIN winter_free_rolls f ON f.user_id=r.user_id AND f.request_id=r.request_id
    UNION ALL SELECT user_id,day,1,coins||' 金币 / '||tickets||' 券',created_at,'签到',0 FROM winter_stamps ORDER BY created_at DESC,user_id,request_id`;
   const rows=db.prepare(sql+' LIMIT 51 OFFSET ?').all(offset);return {rows:rows.slice(0,50),more:rows.length>50};
  }
  function passport(uid){
   verify(uid);
-  const {start,end}=config();
-  const days=db.prepare("SELECT day FROM winter_stamps WHERE user_id=? AND day BETWEEN ? AND ? ORDER BY day").all(uid,local(start),local(new Date(Date.parse(end)-1).toISOString())).map(r=>r.day);
-  return {days,tickets:tickets.balance(uid)}
+  const s=status(),c=config(),today=local(s.serverTime);
+  const days=db.prepare("SELECT day FROM winter_stamps WHERE user_id=? AND day BETWEEN ? AND ? ORDER BY day").all(uid,local(c.start),local(new Date(Date.parse(c.end)-1).toISOString())).map(r=>r.day);
+  const freeRollUsedToday=!!db.prepare('SELECT 1 FROM winter_free_rolls WHERE user_id=? AND day=?').get(uid,today);
+  return {days,tickets:tickets.balance(uid),freeRollAvailable:s.active&&!freeRollUsedToday,freeRollUsedToday,gachaOpen:s.gachaOpen}
  }
  return {passport,config,status,view,adminDetail,save,submit,myWish,review,page,stamp,roll}
 }

@@ -110,23 +110,45 @@ test('commit-then-dropped-response for winter/roll and winter/shop/buy recovers 
   },token);
   const view=await api(base,'winter/festival',undefined,null);
 
-  // === CASE 1: winter/roll commits on server, response drops in transit ===
-  const rollReq={requestId:'roll-drop-exact-01',revision:view.revision};
+  // === CASE 1A: Daily free winter/roll commits on server, response drops in transit ===
+  const freeReq={requestId:'roll-drop-free-01',revision:view.revision};
   await assert.rejects(()=>fetch(proxyBase+'/api/winter/roll',{
    method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+u.token},
-   body:JSON.stringify(rollReq)
+   body:JSON.stringify(freeReq)
   }));
-  // Server DID commit 1 ticket debit & 1 inventory item
-  assert.equal((await api(base,'winter/tickets',undefined,u.token)).balance,1);
+  // Server committed FREE roll: balance stays 2, inventory = 1
+  assert.equal((await api(base,'winter/tickets',undefined,u.token)).balance,2);
   assert.equal((await api(base,'winter/inventory',undefined,u.token)).items[0].quantity,1);
 
-  // Client replays EXACT SAME requestId + revision -> receives idempotent original result, ZERO extra debit!
-  const recoveredRoll=await api(proxyBase,'winter/roll',rollReq,u.token);
-  assert.equal(recoveredRoll.id,'drop-item');
-  assert.equal(recoveredRoll.toy,'bird');
-  assert.equal(recoveredRoll.already,true);
-  assert.equal((await api(base,'winter/tickets',undefined,u.token)).balance,1);
+  // Client replays EXACT SAME requestId -> recovers original FREE roll without debiting ticket!
+  const recoveredFree=await api(proxyBase,'winter/roll',freeReq,u.token);
+  assert.equal(recoveredFree.id,'drop-item');
+  assert.equal(recoveredFree.free,true);
+  assert.equal(recoveredFree.already,true);
+  assert.equal((await api(base,'winter/tickets',undefined,u.token)).balance,2);
   assert.equal((await api(base,'winter/inventory',undefined,u.token)).items[0].quantity,1);
+
+  // === CASE 1B: 2nd roll (consumes 1 ticket) commits on server, response drops in transit ===
+  const p2=await startDropProxy(port,new Set(['/api/winter/roll']));
+  try{
+   const paidReq={requestId:'roll-drop-paid-02',revision:view.revision};
+   await assert.rejects(()=>fetch(p2.proxyBase+'/api/winter/roll',{
+    method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+u.token},
+    body:JSON.stringify(paidReq)
+   }));
+   // Server committed 1 ticket debit (2 -> 1) & inventory = 2
+   assert.equal((await api(base,'winter/tickets',undefined,u.token)).balance,1);
+   assert.equal((await api(base,'winter/inventory',undefined,u.token)).items[0].quantity,2);
+   // Replay recovers exact paid roll, ZERO extra debit!
+   const recoveredPaid=await api(p2.proxyBase,'winter/roll',paidReq,u.token);
+   assert.equal(recoveredPaid.id,'drop-item');
+   assert.equal(recoveredPaid.free,false);
+   assert.equal(recoveredPaid.already,true);
+   assert.equal((await api(base,'winter/tickets',undefined,u.token)).balance,1);
+   assert.equal((await api(base,'winter/inventory',undefined,u.token)).items[0].quantity,2);
+  }finally{
+   await new Promise(r=>p2.proxy.close(r));
+  }
 
   // === CASE 2: winter/shop/buy commits on server, response drops in transit ===
   const quote=await api(base,'winter/shop/quote',{offerId:'drop-offer',quantity:1},u.token);
@@ -135,16 +157,16 @@ test('commit-then-dropped-response for winter/roll and winter/shop/buy recovers 
    method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+u.token},
    body:JSON.stringify(buyPayload)
   }));
-  // Server DID commit 20 coins debit (50 -> 30) & +1 inventory (1 -> 2)
+  // Server DID commit 20 coins debit (50 -> 30) & +1 inventory (2 -> 3)
   assert.equal((await api(base,'me',undefined,u.token)).coins,30);
-  assert.equal((await api(base,'winter/inventory',undefined,u.token)).items[0].quantity,2);
+  assert.equal((await api(base,'winter/inventory',undefined,u.token)).items[0].quantity,3);
 
   // Client replays EXACT SAME requestId + original payload -> recovers exact order snapshot, ZERO double charge!
   const recoveredBuy=await api(proxyBase,'winter/shop/buy',buyPayload,u.token);
   assert.equal(recoveredBuy.requestId,'buy-drop-exact-01');
   assert.equal(recoveredBuy.coins,30);
   assert.equal((await api(base,'me',undefined,u.token)).coins,30);
-  assert.equal((await api(base,'winter/inventory',undefined,u.token)).items[0].quantity,2);
+  assert.equal((await api(base,'winter/inventory',undefined,u.token)).items[0].quantity,3);
 
   // Altered payload reusing same requestId MUST fail 409!
   await api(proxyBase,'winter/shop/buy',{...buyPayload,quantity:2},u.token,409);

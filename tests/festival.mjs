@@ -23,14 +23,36 @@ test('Beijing boundaries, moderation, reward, inventory and redemption replay',(
  m.review({id:1,from:'pending',state:'approved',message:'新年',confirmed:true});assert.equal(m.view().stage,2);
  m.review({id:1,from:'approved',state:'rejected',message:'新年',confirmed:true});assert.equal(m.view().count,0);
  m.submit('a',{message:'平安'});assert.throws(()=>m.review({id:1,from:'pending',state:'approved',message:'新年',confirmed:true}));
- assert.equal(m.stamp('a').coins,100);assert(m.stamp('a').already);
+ assert.equal(m.stamp('a').coins,20);assert.equal(tickets.balance('a'),3);assert(m.stamp('a').already);
  assert.deepEqual(m.passport('a').days,['2026-12-25']);
+ assert.equal(m.passport('a').freeRollAvailable,true);
+ // User b has 0 tickets: gets 1 daily free roll during 12.25-12.31, replay stays free, 2nd roll same day fails 409
+ const freeRoll={requestId:'free-12345',revision:1};
+ const bFirst=m.roll('b',freeRoll);
+ assert.equal(bFirst.id,'gift');assert.equal(bFirst.free,true);
+ const bReplay=m.roll('b',freeRoll);
+ assert.equal(bReplay.already,true);assert.equal(bReplay.free,true);
+ assert.equal(tickets.balance('b'),0);
+ assert.throws(()=>m.roll('b',{requestId:'free-second-1',revision:1}));
+ assert.equal(commerce.inventory('b')[0].quantity,1);
+ // Next Beijing day (12.26): user a stamps (+30 coins, 0 tickets), rolls once free + once with ticket
+ time='2026-12-25T16:00:00.000Z';
+ const day2=m.stamp('a');assert.equal(day2.coins,30);assert.equal(day2.tickets,0);assert.equal(tickets.balance('a'),3);
+ const aFree=m.roll('a',{requestId:'a-free-day2',revision:1});assert.equal(aFree.free,true);assert.equal(tickets.balance('a'),3);
  const roll={requestId:'test-12345',revision:1};
- assert.throws(()=>m.roll('a',roll));assert.equal(commerce.inventory('a').length,0);
- time='2026-12-25T16:00:00.000Z';m.stamp('a');assert.equal(tickets.balance('a'),1);
- assert.equal(m.roll('a',roll).id,'gift');assert(m.roll('a',roll).already);assert.equal(tickets.balance('a'),0);assert.equal(commerce.inventory('a')[0].quantity,1);
- assert.equal(m.page('records',0).rows.length,3);
- time=cfg.end;assert.equal(m.view().fx,false);assert.throws(()=>m.stamp('a'));db.close();
+ const aPaid=m.roll('a',roll);assert.equal(aPaid.id,'gift');assert.equal(aPaid.free,false);
+ assert(m.roll('a',roll).already);assert.equal(tickets.balance('a'),2);assert.equal(commerce.inventory('a')[0].quantity,2);
+ assert.equal(m.page('records',0).rows.length,5);
+ // After festival ends (2027-01-01 00:00 CST): stamps/fx/free-roll stop, permanent ticket gacha stays open!
+ time=cfg.end;
+ assert.equal(m.view().fx,false);assert.equal(m.view().active,false);assert.equal(m.view().freeRollActive,false);assert.equal(m.view().gachaOpen,true);
+ assert.throws(()=>m.stamp('a'));
+ // User b (0 tickets) cannot roll after festival ends (no free roll!)
+ assert.throws(()=>m.roll('b',{requestId:'after-end-b',revision:1}));
+ // User a (2 tickets) CAN still roll permanently using tickets!
+ const afterEnd=m.roll('a',{requestId:'after-end-a',revision:1});
+ assert.equal(afterEnd.id,'gift');assert.equal(afterEnd.free,false);assert.equal(tickets.balance('a'),1);
+ db.close();
 });
 
 test('theme overrides stay separate from the clock, reward access and effects',()=>{
@@ -58,6 +80,6 @@ test('theme overrides stay separate from the clock, reward access and effects',(
  clock=m.config().end;
  assert.equal(m.view().pearl,false);
  assert.equal(m.view().active,false);
- assert.deepEqual(m.passport('a'),{days:[],tickets:0});
+ assert.deepEqual(m.passport('a'),{days:[],tickets:0,freeRollAvailable:false,freeRollUsedToday:false,gachaOpen:false});
  db.close();
 });

@@ -8,15 +8,16 @@
 
 | 模块 | 状态 | 已完成与实测详情 | 剩余上线前置项 |
 |---|---|---|---|
-| **超时/丢响应幂等重放加固** | **实测通过** | `winter-gacha.js`、`winter-shop.js`、`winter-theme.js` 在发起扣券/扣币请求前持久化原 `requestId` 与完整请求参数至 `sessionStorage`；网络超时/断连后锁定新交易并转为「核实上次结果」，使用原参数幂等核实后方解锁。`tests/winter-dropped-response.mjs` 使用真实 TCP 故障注入代理验证“提交成功但响应丢失”场景 100% 幂等恢复、零二次扣款/扣券。 | 无代码遗留 |
-| **腾讯云发布、备份与隔离恢复演练** | **实测通过** | 从 `origin/main` 补齐并适配 `deploy/tencent/{backup-production.sh,restore-backup.py,inspect-production.sh,winter-deploy.py,winter-verify.py,README.md}`、`tools/prepare-release.mjs` 与 `tests/backup-restore.py`。`tests/winter-deploy-backup-drill.mjs` 在完全隔离临时目录走通“打包 → 停机一致性备份 → 离线校验恢复 → 原子切换与增量 10 表迁移 → 只读验收 → 关闭模块回滚”，原有业务表行与金币总额 100% 零变动。 | 等待用户明确授权后执行生产停机备份与发布 |
-| **正式商品/奖池上架卫士与七日 500 金币 + 3 券核验** | **代码门禁就绪（待运营录入正式数据）** | 新增只读上线门禁 `tools/verify-winter-launch-config.mjs`（自动拦截测试/占位商品、空商店、空奖池、未绑定摆件、零库存、缺失实图与签到数值偏差）；`tests/winter-launch-readiness.mjs` 逐日模拟北京时间 `2026-12-25`..`2026-12-31`（含与常驻 `/api/checkin` 混签及跨零点边界），实证七日累计精确等于 **500 金币 + 3 券**。 | **上线阻塞项**：需运营在生产后台上传正式纪念品实图、配置并发布正式商品/库存/价格与正式扭蛋奖池概率，并运行门禁脚本取得 `GO` |
-| **首页星愿之树 + 愿签热替换 + 日夜定时刷新** | **工程就绪（待补无字底图）** | `winter-tree.js`/`winter-tree.css` 已支持读取 `/api/assets-manifest` 的 `decor/winter-tree-tag.webp` 热替换透明愿签（后台上传即刻生效，并经自动化测试验证）；新增服务端时钟锚定的 60 秒定时刷新与 `visibilitychange` 同步，跨北京时间 `06:00`/`18:00` 自动切换日夜且自动感知热替换素材；后台 `homeMode='pearl'` 可零停服切回冬日贝母首页。 | 等待美术补充无字日/夜主背景与愿签透明图（未补齐前可用 `homeMode='pearl'` 应急上线） |
-| **冬日扭蛋屋 + 周边商店 + 七日签到 + 8 标签后台** | **开发、并发与双端截图实测完成** | 桌面（1440×900）与手机（390×844）全页面真机渲染验收通过；已修复实测发现的 `/winter-shop.html` 手机端横向溢出（`minmax(0,1fr)`）、「查看详情 >」按钮文字对比度与手机端票根预览图高度问题。 | 待运营配置正式商品与奖池 |
+| **最新经济规则（200 金币 + 8 券 & 每日免费扭蛋 + 活动后常驻用券）** | **代码与全量测试通过** | `server/winter/festival.mjs` 更新默认七日签到为 **200 金币 + 8 券**（`20+3 / 30 / 20+2 / 30 / 30 / 30 / 40+3`）；新增 `winter_free_rolls(user_id, day)` 表实现 12.25–12.31 每日免费扭蛋 1 次、额外抽消耗 1 券，活动结束后自动取消免费抽并保持扭蛋机常驻用券开放；同步补齐 `operations.mjs` 11 表导出、`maintenance.mjs` 外键级联、`index.mjs` 活跃账号保护与前后台文案。 | 无代码遗留 |
+| **正式商品与奖池配置模板（测试环境验收）** | **模板沙箱 `GO` 验收通过** | 整理 [docs/winter-2026/official-catalog-template.json](file:///home/antigravity/suyawang7-beep/yangyexiangguan-winter/docs/winter-2026/official-catalog-template.json)（13 款正式结构商品：9 款扭蛋摆件 1:1 绑定 + 4 大商店品类，权重总和 10000，默认 `homeMode: 'pearl'`）及验收器 [tools/validate-winter-template.mjs](file:///home/antigravity/suyawang7-beep/yangyexiangguan-winter/tools/validate-winter-template.mjs)，在隔离测试库走通真实上传→发布→配置→门禁 **`verdict: "GO"`**。 | **待运营确认最终定价、库存、概率与实图 WebP** 后录入正式环境 |
+| **超时/丢响应幂等重放加固** | **实测通过** | `winter-gacha.js`、`winter-shop.js`、`winter-theme.js` 在扣券/扣币前锁定原 `requestId` 与完整原参数；`tests/winter-dropped-response.mjs` 验证每日免费抽、付费券抽与商店兑换三类“提交成功但响应丢失”场景均 100% 幂等恢复、零双扣。 | 无代码遗留 |
+| **腾讯云发布、备份与隔离恢复演练** | **实测通过** | 补齐 `deploy/tencent/` 全部发布/备份/恢复/巡检/验收脚本与 `tools/prepare-release.mjs`；`tests/winter-deploy-backup-drill.mjs` 隔离演练 11 张 `winter_*` 增量建表与回滚，原有业务表行与金币总额 100% 零变化。 | 等待最终验收通过后另行确认生产维护窗口 |
+| **上线只读门禁 (`verify-winter-launch-config.mjs`)** | **实测通过** | 自动核验 11 张表、200 金币 + 8 券规则、零测试/占位商品、有效商店/奖池库存与摆件绑定、实图文件存在，并在缺少无字日/夜底图时阻断 `homeMode='tree'`（强制保留 `pearl` 回滚方案）。 | 上线前在生产库运行取得 `GO` |
+| **首页星愿之树 + `pearl` 回滚默认** | **工程就绪（默认保持 `pearl`）** | `winter-tree.js` 支持 `decor/winter-tree-tag.webp` 热替换与 60 秒服务端时钟日夜自动刷新；默认保持 `homeMode: 'pearl'` 回滚方案，待无字底图完整并通过双端验收后再切 `tree`。 | 待美术补充无字日/夜背景与愿签图并双端复验 |
 
 ## P1 模块完成状态
 
 | 模块 | 状态 | 说明 |
 |---|---|---|
-| **岛民事务所（`/office.html`）与个人空间（`/resident.html`）** | **已完成冬日视觉升级并双端验收通过** | 保留原 URL、业务逻辑、委托规则与常驻资产，`html.winter-on` 下自动切换冬日贝母玻璃风格，切回 `日常青绿` 即秒级回滚。 |
-| **自动化回归总览** | **全部通过** | 9 个 Node 测试套件共 **16/16 PASS** + `tests/backup-restore.py` PASS + 全部 JS/MJS/Python/Bash 语法校验通过。 |
+| **岛民事务所（`/office.html`）与个人空间（`/resident.html`）** | **已完成冬日视觉升级与双端验收** | 保留原 URL、原有委托逻辑与常驻资产；个人中心同步展示扭蛋券余额与「今日免费扭蛋可用」提示；切回 `日常青绿` 可秒级回滚。 |
+| **全站桌面 & 手机实测** | **双端通过** | 11 张桌面（1440×900）与手机（390×844）实测截图 0 破图、0 控制台报错，商店手机端横向溢出与按钮对比度已修复复测清零。 |

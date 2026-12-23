@@ -60,10 +60,11 @@
    ```bash
    python3 deploy/tencent/winter-verify.py --base-url http://127.0.0.1:14179 --revision <40位SHA> --winter-enabled 1
    ```
-3. 正式开活动前运行只读上架卫士脚本，确认**无测试商品、无空奖池、素材齐全、七日累计 500 金币 + 3 券**：
+3. 正式开活动前运行只读上架卫士脚本，确认**无测试商品、无空奖池、素材齐全、七日累计 200 金币 + 8 扭蛋券且未缺图切 `tree`**：
    ```bash
    node tools/verify-winter-launch-config.mjs --db /var/lib/buzhi-production/island.sqlite --assets /var/lib/buzhi-production/assets
    ```
+   （运营配置前可先在本地测试环境使用 `node tools/validate-winter-template.mjs --template docs/winter-2026/official-catalog-template.json --verify-in-sandbox` 预演模板并确认 `GO`。）
 
 ## 四、分级回滚方案
 

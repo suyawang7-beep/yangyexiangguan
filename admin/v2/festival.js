@@ -43,14 +43,14 @@ export async function mountFestival(ctx){
  ${[['auto','按北京时间自动（06:00–18:00 白天）'],['day','常亮白天'],['night','常亮夜晚']].map(([k,v])=>`<option value="${k}" ${k===(c.dayMode||'auto')?'selected':''}>${v}</option>`).join('')}
  </select></label>
  <label>今日直播文案（可选，最多 60 字）<input type="text" name="liveLabel" maxlength="60" placeholder="留空按 12.25–12.31 默认排期显示" value="${esc(c.liveLabel||'')}"></label>
- <h3>活动时间 · 北京时间</h3><label><input name="enabled" type="checkbox" ${c.enabled?'checked':''}> 开放冬日庆典（许愿、签到和扭蛋）</label>
+ <h3>活动时间 · 北京时间</h3><label><input name="enabled" type="checkbox" ${c.enabled?'checked':''}> 开放冬日庆典（许愿、签到、每日免费扭蛋与特效）</label>
  <div class="line">${['start','end'].map((k,i)=>`<label>${i?'结束（不含）':'开始'} <input required type="datetime-local" name="${k}" value="${cn(c[k]).replace(' ','T')}"></label>`).join('')}</div>
- <p>时间控制许愿、签到、扭蛋和主题。常驻商店独立按商品上架时间运行。</p>
+ <p>时间控制许愿、七日签到、跨年特效与每日免费扭蛋；活动结束后自动取消每日免费抽，扭蛋机与周边商店仍可常驻开放（消耗永久扭蛋券/金币）。</p>
  <label><input name="fx" type="checkbox" ${c.fx?'checked':''}> 跨年特效 · 透明冰晶星光</label><p>只在活动开放时显示。与主题设置独立。</p></div>
  <div data-pane="1"><h3>树木成长阶段</h3><label>生长方式 <select name="manual">${['按通过审核的愿望数自动生长',...stages].map((n,i)=>`<option value="${i}" ${i===c.manual?'selected':''}>${n}</option>`).join('')}</select></label><p>每个阶段所需的累计愿望数</p>
  ${stages.map((n,i)=>`<label>${n}　<input type="number" min="0" max="10000000" value="${c.thresholds[i]}" data-step required ${i?'':'readonly'}> 份</label>`).join('')}</div>
- <div data-pane="2"><h3>每日签到奖励</h3><p>与日常签到共用每日记录，已发奖励不追溯。默认 7 日每日合计 500 金币 + 3 券（非全勤额外奖）。</p><div id="rewards"></div></div>
- <div data-pane="3"><h3>扭蛋奖池、展示摆件与库存配置</h3><p>每次消耗 1 张扭蛋券，数字周边直接入库。可为每项奖品绑定展示摆件并设置奖池总库存上限（留空不限）；库存耗尽或空奖池自动禁止抽取且绝不扣券。</p><div id="prizes"></div><button type="button" id="add-prize">添加奖品</button> <strong id="total"></strong></div>
+ <div data-pane="2"><h3>每日签到奖励</h3><p>与日常签到共用每日记录，已发奖励不追溯。最新默认 7 日合计 200 金币 + 8 扭蛋券（第 1 天 20 金币+3 券，第 2/4/5/6 天每日 30 金币，第 3 天 20 金币+2 券，第 7 天 40 金币+3 券），可按日微调。</p><div id="rewards"></div></div>
+ <div data-pane="3"><h3>扭蛋奖池、展示摆件与库存配置</h3><p>12.25–12.31 每日免费抽 1 次，额外抽消耗 1 张永久扭蛋券；活动结束后取消每日免费抽，仍可常驻消耗扭蛋券抽取（保留长期任务换券与后台发券）。空奖池或零库存自动禁抽且绝不扣券/不扣免费次数。</p><div id="prizes"></div><button type="button" id="add-prize">添加奖品</button> <strong id="total"></strong></div>
  <button class="primary">确认并保存活动设置</button> <button id="reload" type="button">重新读取</button></form>
  <div data-pane="4"></div><div data-pane="5"></div><div data-pane="6"></div><div data-pane="7"></div>`;
 
@@ -128,7 +128,7 @@ export async function mountFestival(ctx){
       const button=document.createElement('button');button.textContent=label;button.onclick=async()=>{try{if(!await confirmAction(label+'这份愿望？'))return;
        const v=await api('review',{id:r.id,message:r.message,from:r.state,state,confirmed:true});$('.banner div').textContent=(v.active?'活动进行中':'未开放')+' · 已挂愿 '+v.count+' · '+stages[v.stage-1]+' · 版本 '+v.revision;await list(i,offset)
       }catch(e){feedback(e)}};el.append(button)}
-    }else el.insertAdjacentHTML('beforeend',`<p>${esc(r.kind)} · ${esc(r.name)} × ${r.quantity}　${r.amount?r.amount+(r.kind==='商店'?' 金币':' 券'):''}</p><small>${esc(r.user_id)} / ${esc(r.request_id)}</small>`);
+    }else el.insertAdjacentHTML('beforeend',`<p>${esc(r.kind)} · ${esc(r.name)} × ${r.quantity}　${r.kind==='扭蛋(免费)'?'每日免费':(r.amount?r.amount+(r.kind==='商店'?' 金币':' 券'):'')}</p><small>${esc(r.user_id)} / ${esc(r.request_id)}</small>`);
     area.append(el)}
    for(const [n,dir] of [['上一页',-1],['下一页',1]]){const btn=document.createElement('button');btn.textContent=n;btn.disabled=dir<0?!offset:!d.more;btn.onclick=()=>list(i,offset+50*dir);area.append(btn)}
   }catch(e){feedback(e)}

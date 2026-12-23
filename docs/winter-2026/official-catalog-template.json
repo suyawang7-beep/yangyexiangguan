@@ -1,0 +1,206 @@
+{
+  "_meta": {
+    "title": "不吱岛 · 2026 冬日庆典正式商品与奖池配置模板（测试环境验收版）",
+    "status": "template-for-operator-confirmation",
+    "warning": "本文件为运营上线配置标准模板与测试环境验收基线。正式上架前请由运营核对并替换最终售价(priceTenths，10=1金币)、库存(stock)、限购(perUserLimit)、概率权重(weight，总和=10000)与实图文件(souvenirAsset)。严禁把未经核对的模板直接导入生产库。",
+    "rules": {
+      "checkinWindowBeijing": "2026-12-25 00:00:00 ~ 2026-12-31 23:59:59",
+      "checkinTotals": "7日累计 200 金币 + 8 扭蛋券（第1天20金币+3券，第2/4/5/6天每日30金币，第3天20金币+2券，第7天40金币+3券）",
+      "gachaFreeRoll": "2026-12-25 ~ 2026-12-31 每日免费扭蛋 1 次，额外抽消耗 1 张永久扭蛋券；2027-01-01 起自动取消免费抽，扭蛋机常驻开放，继续支持永久扭蛋券抽取",
+      "homeModeDefault": "pearl（保留冬日贝母回滚方案，星愿之树无字素材补齐并通过双端验收后再切 tree）"
+    }
+  },
+  "festival": {
+    "theme": "auto",
+    "homeMode": "pearl",
+    "dayMode": "auto",
+    "liveLabel": "",
+    "enabled": true,
+    "fx": false,
+    "start": "2026-12-24T16:00:00.000Z",
+    "end": "2026-12-31T16:00:00.000Z",
+    "thresholds": [0, 10, 30, 60],
+    "manual": 0,
+    "rewards": [
+      { "day": "2026-12-25", "coins": 20, "tickets": 3 },
+      { "day": "2026-12-26", "coins": 30, "tickets": 0 },
+      { "day": "2026-12-27", "coins": 20, "tickets": 2 },
+      { "day": "2026-12-28", "coins": 30, "tickets": 0 },
+      { "day": "2026-12-29", "coins": 30, "tickets": 0 },
+      { "day": "2026-12-30", "coins": 30, "tickets": 0 },
+      { "day": "2026-12-31", "coins": 40, "tickets": 3 }
+    ]
+  },
+  "products": [
+    {
+      "id": "winter-2026-gacha-bird",
+      "name": "围巾肥啾冬日徽章",
+      "description": "2026 冬日庆典雪啾扭蛋屋限定收藏款（待运营确认最终文案）。",
+      "series": "winter-2026-收藏",
+      "rarity": "N",
+      "channels": ["gacha"],
+      "souvenirAsset": "assets/decor/winter-checkin-zhizhi.webp"
+    },
+    {
+      "id": "winter-2026-gacha-cat",
+      "name": "毛帽屁宝雪日挂件",
+      "description": "2026 冬日庆典雪啾扭蛋屋限定收藏款（待运营确认最终文案）。",
+      "series": "winter-2026-收藏",
+      "rarity": "N",
+      "channels": ["gacha"],
+      "souvenirAsset": "assets/decor/winter-checkin-caicai.webp"
+    },
+    {
+      "id": "winter-2026-gacha-lighthouse",
+      "name": "初雪灯塔纪念明信片",
+      "description": "2026 冬日庆典雪啾扭蛋屋限定收藏款（待运营确认最终文案）。",
+      "series": "winter-2026-收藏",
+      "rarity": "R",
+      "channels": ["gacha"],
+      "souvenirAsset": "assets/decor/winter-checkin-zhizhi.webp"
+    },
+    {
+      "id": "winter-2026-gacha-tree",
+      "name": "星愿之树亚克力立牌",
+      "description": "2026 冬日庆典雪啾扭蛋屋限定收藏款（待运营确认最终文案）。",
+      "series": "winter-2026-收藏",
+      "rarity": "R",
+      "channels": ["gacha"],
+      "souvenirAsset": "assets/decor/winter-checkin-caicai.webp"
+    },
+    {
+      "id": "winter-2026-gacha-house",
+      "name": "岛主小屋冬日色纸",
+      "description": "2026 冬日庆典雪啾扭蛋屋限定收藏款（待运营确认最终文案）。",
+      "series": "winter-2026-收藏",
+      "rarity": "R",
+      "channels": ["gacha"],
+      "souvenirAsset": "assets/decor/winter-checkin-zhizhi.webp"
+    },
+    {
+      "id": "winter-2026-gacha-star",
+      "name": "暖冬星星流沙麻将",
+      "description": "2026 冬日庆典雪啾扭蛋屋限定收藏款（待运营确认最终文案）。",
+      "series": "winter-2026-收藏",
+      "rarity": "SR",
+      "channels": ["gacha"],
+      "souvenirAsset": "assets/decor/winter-checkin-caicai.webp"
+    },
+    {
+      "id": "winter-2026-gacha-zhizhi",
+      "name": "雪日吱吱拍立得套组",
+      "description": "2026 冬日庆典雪啾扭蛋屋限定收藏款（待运营确认最终文案）。",
+      "series": "winter-2026-收藏",
+      "rarity": "SR",
+      "channels": ["gacha"],
+      "souvenirAsset": "assets/decor/winter-checkin-zhizhi.webp"
+    },
+    {
+      "id": "winter-2026-gacha-caicai",
+      "name": "雪日菜菜冬日钥匙扣",
+      "description": "2026 冬日庆典雪啾扭蛋屋限定收藏款（待运营确认最终文案）。",
+      "series": "winter-2026-收藏",
+      "rarity": "SSR",
+      "channels": ["gacha"],
+      "souvenirAsset": "assets/decor/winter-checkin-caicai.webp"
+    },
+    {
+      "id": "winter-2026-gacha-prince",
+      "name": "雪啾小王子隐藏珍藏摆件",
+      "description": "2026 冬日庆典雪啾扭蛋屋隐藏款（待运营确认最终文案）。",
+      "series": "winter-2026-收藏",
+      "rarity": "UR",
+      "channels": ["gacha"],
+      "souvenirAsset": "assets/decor/winter-checkin-zhizhi.webp"
+    },
+    {
+      "id": "winter-2026-shop-coin",
+      "name": "不吱岛冬日纪念币",
+      "description": "常驻周边池收藏品类（待运营替换最终实图、价格与库存）。",
+      "series": "收藏",
+      "rarity": "SR",
+      "channels": ["shop"],
+      "souvenirAsset": "assets/decor/winter-checkin-zhizhi.webp"
+    },
+    {
+      "id": "winter-2026-shop-badge",
+      "name": "冬日贝母光栅徽章",
+      "description": "常驻周边池收藏品类（待运营替换最终实图、价格与库存）。",
+      "series": "收藏",
+      "rarity": "SR",
+      "channels": ["shop"],
+      "souvenirAsset": "assets/decor/winter-checkin-caicai.webp"
+    },
+    {
+      "id": "winter-2026-shop-wallpaper",
+      "name": "冬日海湾数字壁纸套组",
+      "description": "常驻周边池数字品类（待运营替换最终实图、价格与库存）。",
+      "series": "数字",
+      "rarity": "R",
+      "channels": ["shop"],
+      "souvenirAsset": "assets/decor/winter-checkin-zhizhi.webp"
+    },
+    {
+      "id": "winter-2026-shop-avatar",
+      "name": "岛民冬日定制头像框",
+      "description": "常驻周边池定制品类（待运营替换最终实图、价格与库存）。",
+      "series": "定制",
+      "rarity": "SSR",
+      "channels": ["shop"],
+      "souvenirAsset": "assets/decor/winter-checkin-caicai.webp"
+    }
+  ],
+  "offers": [
+    {
+      "id": "offer-2026-shop-coin",
+      "productId": "winter-2026-shop-coin",
+      "priceTenths": 800,
+      "stock": 100,
+      "perUserLimit": 2,
+      "enabled": true,
+      "startsAt": null,
+      "endsAt": null
+    },
+    {
+      "id": "offer-2026-shop-badge",
+      "productId": "winter-2026-shop-badge",
+      "priceTenths": 600,
+      "stock": 120,
+      "perUserLimit": 2,
+      "enabled": true,
+      "startsAt": null,
+      "endsAt": null
+    },
+    {
+      "id": "offer-2026-shop-wallpaper",
+      "productId": "winter-2026-shop-wallpaper",
+      "priceTenths": 300,
+      "stock": 500,
+      "perUserLimit": 1,
+      "enabled": true,
+      "startsAt": null,
+      "endsAt": null
+    },
+    {
+      "id": "offer-2026-shop-avatar",
+      "productId": "winter-2026-shop-avatar",
+      "priceTenths": 1500,
+      "stock": 30,
+      "perUserLimit": 1,
+      "enabled": true,
+      "startsAt": null,
+      "endsAt": null
+    }
+  ],
+  "gachaPool": [
+    { "id": "winter-2026-gacha-bird", "weight": 1800, "toy": "bird", "stock": null },
+    { "id": "winter-2026-gacha-cat", "weight": 1800, "toy": "cat", "stock": null },
+    { "id": "winter-2026-gacha-lighthouse", "weight": 1400, "toy": "lighthouse", "stock": null },
+    { "id": "winter-2026-gacha-tree", "weight": 1300, "toy": "tree", "stock": null },
+    { "id": "winter-2026-gacha-house", "weight": 1200, "toy": "house", "stock": null },
+    { "id": "winter-2026-gacha-star", "weight": 1000, "toy": "star", "stock": 100 },
+    { "id": "winter-2026-gacha-zhizhi", "weight": 800, "toy": "zhizhi", "stock": 80 },
+    { "id": "winter-2026-gacha-caicai", "weight": 500, "toy": "caicai", "stock": 50 },
+    { "id": "winter-2026-gacha-prince", "weight": 200, "toy": "prince", "stock": 20 }
+  ]
+}

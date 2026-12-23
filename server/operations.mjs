@@ -86,7 +86,8 @@ export function createOperations(db,dbPath,audit){
     winterTicketLedger:hasTable('winter_ticket_ledger')?db.prepare('SELECT user_id,source,delta,reason,created_at FROM winter_ticket_ledger ORDER BY rowid').all():[],
     winterWishes:hasTable('winter_wishes')?db.prepare('SELECT id,user_id,message,state,created_at FROM winter_wishes ORDER BY id').all():[],
     winterStamps:hasTable('winter_stamps')?db.prepare('SELECT user_id,day,coins,tickets,created_at FROM winter_stamps ORDER BY created_at,user_id,day').all():[],
-    winterRolls:hasTable('winter_rolls')?db.prepare('SELECT user_id,request_id,product_id,created_at FROM winter_rolls ORDER BY created_at,user_id,request_id').all():[]
+    winterRolls:hasTable('winter_rolls')?db.prepare('SELECT user_id,request_id,product_id,created_at FROM winter_rolls ORDER BY created_at,user_id,request_id').all():[],
+    winterFreeRolls:hasTable('winter_free_rolls')?db.prepare('SELECT user_id,day,request_id,created_at FROM winter_free_rolls ORDER BY created_at,user_id,day').all():[]
    };
    const fusionMail=new Map(data.fusionMailRewards.map(r=>[r.mail_id,r.amount])),notes=new Map(data.mailRewardNotes.map(r=>[r.mail_id,r.reason]));
    data.islandMail=data.islandMail.map(row=>({...row,...(fusionMail.has(row.id)?{kind:'fusion',amount:fusionMail.get(row.id),item_name:''}:{}),...(notes.has(row.id)?{reason:notes.get(row.id)}:{})}));

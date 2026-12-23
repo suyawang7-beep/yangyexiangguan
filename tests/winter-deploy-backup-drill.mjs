@@ -247,7 +247,7 @@ test('Isolated Tencent backup, restore, release package, additive winter migrati
     assert.equal(postDb.prepare('SELECT count(*) AS n FROM checkins').get().n, preStats.checkins);
     const winterTableCount = postDb.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name LIKE 'winter_%'").get().n;
     postDb.close();
-    assert.equal(winterTableCount, 10, `Expected 10 additive winter_* tables, got ${winterTableCount}`);
+    assert.equal(winterTableCount, 11, `Expected 11 additive winter_* tables, got ${winterTableCount}`);
 
     // 8. Rollback drill: flip ENABLE_WINTER_COMMERCE=0 (no DB overwrite), verify legacy routes pass & winter tables preserved
     const port3 = port2 + 1;

@@ -6,7 +6,8 @@
  *  - Published shop offers are missing or sold out
  *  - Gacha pool is empty, weights != 10000, misses toy binding, references unpublished product, or has 0 remaining stock
  *  - Referenced souvenir asset files do not exist in ASSET_DIR (when --assets is provided)
- *  - 7-day check-in rewards do not sum to 500 coins + 3 tickets (approved economic rule)
+ *  - 7-day check-in rewards do not sum to 200 coins + 8 tickets (latest approved economic rule)
+ *  - homeMode === 'tree' while clean Wishing Tree day/night assets are missing from ASSET_DIR
  *
  * Strictly read-only: opens SQLite with { readOnly: true } and never modifies any file or table.
  */
@@ -16,7 +17,17 @@ import { DatabaseSync } from 'node:sqlite';
 
 const TEST_MARKER_RE = /(测试|合成|占位|示例|演练|demo|fixture|smoke|synthetic|placeholder|dummy|(^|[-_])test([-_]|$))/i;
 const TOY_KEYS = new Set(['bird', 'cat', 'lighthouse', 'tree', 'house', 'star', 'zhizhi', 'caicai', 'prince']);
-const DEFAULT_REWARDS = [100, 50, 50, 50, 50, 50, 150].map((coins, i) => ({ coins, tickets: i % 2 }));
+const DEFAULT_REWARDS = [
+  { coins: 20, tickets: 3 },
+  { coins: 30, tickets: 0 },
+  { coins: 20, tickets: 2 },
+  { coins: 30, tickets: 0 },
+  { coins: 30, tickets: 0 },
+  { coins: 30, tickets: 0 },
+  { coins: 40, tickets: 3 },
+];
+const EXPECTED_COINS = 200;
+const EXPECTED_TICKETS = 8;
 
 function parseArgs(argv) {
   const opts = { db: '', assets: '', requireEnabled: false };
@@ -50,7 +61,7 @@ try {
 
   const tables = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(r => r.name));
   const requiredTables = [
-    'winter_settings', 'winter_wishes', 'winter_stamps', 'winter_rolls',
+    'winter_settings', 'winter_wishes', 'winter_stamps', 'winter_rolls', 'winter_free_rolls',
     'winter_products', 'winter_offers', 'winter_inventory', 'winter_orders',
     'winter_movements', 'winter_ticket_ledger',
   ];
@@ -76,7 +87,17 @@ try {
   if (!rawSetting) warnings.push('winter_settings 尚未在后台保存，当前仅使用默认配置');
   if (opts.requireEnabled && !cfg.enabled) blockers.push('冬日庆典总开关 enabled 尚未开启');
 
-  // 1. Check 7-day window & 500 coins + 3 tickets economic rule
+  // 0. Check homeMode safety: do not switch to 'tree' without clean day/night art
+  const homeMode = cfg.homeMode || 'pearl';
+  if (homeMode === 'tree' && opts.assets) {
+    const missingTree = ['decor/winter-tree-day.webp', 'decor/winter-tree-night.webp']
+      .filter(rel => !existsSync(join(opts.assets, rel)));
+    if (missingTree.length) {
+      blockers.push(`首页模式为 tree，但缺少无字底图素材：${missingTree.join(', ')}（请先保持 homeMode='pearl' 回滚方案）`);
+    }
+  }
+
+  // 1. Check 7-day window & latest approved 200 coins + 8 tickets economic rule
   const startBj = bjDate(cfg.start);
   const endInclusiveBj = bjDate(new Date(Date.parse(cfg.end) - 1).toISOString());
   const days = 1 + (Date.parse(endInclusiveBj) - Date.parse(startBj)) / 86400000;
@@ -84,8 +105,8 @@ try {
   const totalCoins = rewards.reduce((s, r) => s + (r?.coins || 0), 0);
   const totalTickets = rewards.reduce((s, r) => s + (r?.tickets || 0), 0);
   if (rewards.length !== days) blockers.push(`签到天数 (${rewards.length}) 与活动日期天数 (${days}) 不一致`);
-  if (totalCoins !== 500 || totalTickets !== 3) {
-    blockers.push(`七日签到累计奖励为 ${totalCoins} 金币 + ${totalTickets} 券，与既定规则 500 金币 + 3 券不符`);
+  if (totalCoins !== EXPECTED_COINS || totalTickets !== EXPECTED_TICKETS) {
+    blockers.push(`七日签到累计奖励为 ${totalCoins} 金币 + ${totalTickets} 券，与最新核准规则 ${EXPECTED_COINS} 金币 + ${EXPECTED_TICKETS} 券不符`);
   }
 
   // 2. Inspect products & prohibit test/synthetic items in production
@@ -179,11 +200,12 @@ try {
     warnings,
     summary: {
       enabled: !!cfg.enabled,
-      homeMode: cfg.homeMode || 'pearl',
+      homeMode,
       windowBeijing: `${startBj} .. ${endInclusiveBj}`,
       days,
       checkinTotalCoins: totalCoins,
       checkinTotalTickets: totalTickets,
+      dailyFreeRollRule: '12.25-12.31 每日免费 1 次，活动结束后取消免费抽并保持常驻用券抽',
       publishedProducts: publishedProducts.size,
       activeShopOffers: activeOffers,
       gachaPoolEntries: pool.length,

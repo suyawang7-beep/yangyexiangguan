@@ -1,5 +1,20 @@
 # HANDOFF.md — 跨代理开发交接记录
 
+## 2026-12-23（第五批）· 最新经济规则落地、每日免费扭蛋与活动后常驻用券、官方配置模板沙箱 GO 验收
+
+### 1. 本批核心交付（分支 `antigravity/winter-sprint-20261223`）
+1. **最新七日签到规则（200 金币 + 8 扭蛋券）**：
+   - `server/winter/festival.mjs` 默认 `rewards` 更新为 `[20+3券, 30+0券, 20+2券, 30+0券, 30+0券, 30+0券, 40+3券]`（总计 200 金币 + 8 券），保留后台逐日可调。
+2. **每日免费扭蛋 1 次 + 活动结束后常驻用券抽**：
+   - `server/winter/festival.mjs` 新增 `winter_free_rolls(user_id, day, request_id, created_at)` 表（主键 `(user_id, day)` 原子防重）；12.25–12.31 期间每位已认证岛民每日首次扭蛋免费（`free: true`，不扣券），额外抽消耗 1 张永久扭蛋券；2027-01-01 00:00 起自动取消每日免费抽，但只要后台 `enabled = true` 且奖池非空/有库存，扭蛋机保持常驻用券开放。
+   - 同步更新 `server/operations.mjs`（11 表导出）、`server/maintenance.mjs`（访客级联清理）、`server/index.mjs`（清理保护）、`ui-preview/winter-gacha.js`、`ui-preview/winter-theme.js`、`admin/v2/festival.js`。
+3. **上线只读门禁升级与官方商品/奖池模板沙箱 `GO` 验收**：
+   - `tools/verify-winter-launch-config.mjs` 升级至校验 11 张表、200 金币 + 8 券规则，并新增「缺少无字日/夜底图时阻断 `homeMode='tree'`」护栏，保障默认 `pearl` 回滚安全。
+   - 新增 `docs/winter-2026/official-catalog-template.json`（13 款正式结构商品 + 4 商店品类 + 9 摆件扭蛋池）与 `tools/validate-winter-template.mjs`，沙箱实测全链路上传/发布/配置并取得门禁 **`verdict: "GO"`**。
+   - 保持未合并 `main`、未触碰生产服务器与生产数据库。
+
+---
+
 ## 2026-12-23（第四批）· 断连幂等加固、腾讯云部署/恢复演练、上架门禁与双端实机验收
 
 ### 1. 本批核心交付（分支 `antigravity/winter-sprint-20261223`）

@@ -123,31 +123,36 @@ test('winter operations export, guest FK-safe deletion, theme assets and full fe
 
   const rollRes=await api(base,'winter/roll',{requestId:'roll-safe-001',revision:view.revision},u.token);
   assert.equal(rollRes.id,'winter-pin');
+  assert.equal(rollRes.free,true);
   const rollReplay=await api(base,'winter/roll',{requestId:'roll-safe-001',revision:view.revision},u.token);
   assert.equal(rollReplay.already,true);
+  const rollPaid=await api(base,'winter/roll',{requestId:'roll-safe-002',revision:view.revision},u.token);
+  assert.equal(rollPaid.free,false);
 
   const quote=await api(base,'winter/shop/quote',{offerId:'offer-pin',quantity:1},u.token);
   await api(base,'winter/shop/buy',{...quote,requestId:'order-safe-001'},u.token);
 
-  // 5. Verify operations JSON export includes all 10 winter_* tables
+  // 5. Verify operations JSON export includes all 11 winter_* tables
   const exported=await api(base,'admin/export',undefined,token);
   assert.equal(exported.data.winterSettings.length,1);
   assert.equal(exported.data.winterProducts.length,1);
   assert.equal(exported.data.winterOffers.length,1);
   assert.equal(exported.data.winterInventory.length,1);
   assert.equal(exported.data.winterOrders.length,1);
-  assert.equal(exported.data.winterMovements.length,2);
+  assert.equal(exported.data.winterMovements.length,3);
   assert.equal(exported.data.winterTicketLedger.length,2);
   assert.equal(exported.data.winterWishes.length,1);
   assert.equal(exported.data.winterStamps.length,1);
-  assert.equal(exported.data.winterRolls.length,1);
+  assert.equal(exported.data.winterRolls.length,2);
+  assert.equal(exported.data.winterFreeRolls.length,1);
 
   // 6. Revoke membership so user becomes deletable as a guest, then preview & delete cleanly (no FK failure)
   await api(base,'admin/memberships/review',{userId:u.id,action:'revoke',confirmed:true,verificationCode:meAfterCheckin.membership.verificationCode,note:'synthetic cleanup test'},token);
   const preview=await api(base,'admin/visitors/preview-delete',{ids:[u.id]},token);
   assert.equal(preview.counts.winterWishes,1);
   assert.equal(preview.counts.winterStamps,1);
-  assert.equal(preview.counts.winterRolls,1);
+  assert.equal(preview.counts.winterRolls,2);
+  assert.equal(preview.counts.winterFreeRolls,1);
   assert.equal(preview.counts.winterInventory,1);
   assert.equal(preview.counts.winterOrders,1);
   assert.equal(preview.counts.winterTickets,2);
