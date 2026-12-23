@@ -1,4 +1,39 @@
 export const WINTER_ASSET_HELP = {
+  'decor/winter-tree-day.webp': {
+    label: '星愿之树 · 白天无字主背景',
+    pages: ['冬日庆典', '首页星愿之树'],
+    region: '桌面全画布白天场景（1672×941）',
+    recommendation: '1672×941 无字透明/干净背景 WebP（待美术补充，未上传时使用定稿整图或回退）',
+    description: '用于星愿之树白天主场景；替换后自动刷新缓存版本。'
+  },
+  'decor/winter-tree-night.webp': {
+    label: '星愿之树 · 夜晚无字主背景',
+    pages: ['冬日庆典', '首页星愿之树'],
+    region: '桌面全画布夜晚场景（1672×941）',
+    recommendation: '1672×941 无字干净背景 WebP（待美术补充）',
+    description: '用于星愿之树夜晚主场景；支持自动/手动日夜切换。'
+  },
+  'decor/winter-tree-mobile-day.webp': {
+    label: '星愿之树 · 手机竖版白天背景',
+    pages: ['冬日庆典', '首页星愿之树'],
+    region: '手机竖屏（<760px）白天场景',
+    recommendation: '780×1400 竖版无字 WebP（待美术补充）',
+    description: '可选手机专属背景；未上传时自动适配桌面原画。'
+  },
+  'decor/winter-tree-mobile-night.webp': {
+    label: '星愿之树 · 手机竖版夜晚背景',
+    pages: ['冬日庆典', '首页星愿之树'],
+    region: '手机竖屏（<760px）夜晚场景',
+    recommendation: '780×1400 竖版无字 WebP（待美术补充）',
+    description: '可选手机专属背景；未上传时自动适配桌面原画。'
+  },
+  'decor/winter-tree-tag.webp': {
+    label: '星愿之树 · 独立愿签素材',
+    pages: ['冬日庆典', '首页星愿之树'],
+    region: '树枝愿签挂点',
+    recommendation: '120×220 透明底 WebP（待美术补充）',
+    description: '可选独立愿签图；未上传时使用轻玻璃愿签样式。'
+  },
   'decor/winter-checkin-scene.webp': {
     label: '七日签到 · 日历底图',
     pages: ['冬日庆典', '七日签到'],
@@ -117,5 +152,19 @@ export const WINTER_ASSET_HELP = {
     region: '周边池底部海岸与肥啾柜台',
     recommendation: '1670×942 WebP',
     description: '可选覆盖图。未上传时使用随包默认冬日海岸场景。'
+  },
+  'decor/winter-office-sea.webp': {
+    label: '岛民事务所 · 冬日海湾远景',
+    pages: ['冬日庆典', '岛民事务所'],
+    region: '事务所全屏背景（1672×941）',
+    recommendation: '1672×941 WebP',
+    description: '冬日主题下岛民事务所背景图，未上传时使用随包默认图。'
+  },
+  'decor/winter-space-desk.webp': {
+    label: '岛民空间 · 临窗收藏桌背景',
+    pages: ['冬日庆典', '个人中心'],
+    region: '个人中心冬日全屏背景（1672×941）',
+    recommendation: '1672×941 WebP',
+    description: '冬日主题下个人中心背景图，未上传时使用随包默认图。'
   }
 };

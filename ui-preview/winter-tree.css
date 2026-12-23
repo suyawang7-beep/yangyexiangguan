@@ -1,0 +1,72 @@
+@font-face{font-family:'ZCOOL KuaiLe';src:url('/assets/winter-pool/fonts/title.ttf') format('truetype');font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;font:16px/1.5 'Buzhi Signature','Buzhi Rounded','PingFang SC','Microsoft YaHei',sans-serif;color:#223861;overflow-x:hidden}
+body[data-theme="day"]{background:linear-gradient(160deg,#c9e3fb 0%,#dce9fa 45%,#f4e4f2 78%,#b9d5f4 100%);color:#223861}
+body[data-theme="night"]{background:linear-gradient(165deg,#0f1e42 0%,#1f376b 48%,#2b4981 78%,#162a57 100%);color:#eef5ff}
+.tree-world{position:relative;min-height:100svh;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom))}
+.tree-backdrop{position:fixed;inset:0;z-index:0;background-position:center;background-size:cover;background-repeat:no-repeat;transition:opacity .45s ease}
+#tree-particles{position:fixed;inset:0;z-index:1;pointer-events:none}
+.tree-nav,.tree-stage{position:relative;z-index:2;width:min(1380px,100%);margin:0 auto}
+
+.tree-nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 18px;border-radius:36px;background:rgba(255,255,255,.72);border:1px solid #ffffffeb;box-shadow:0 10px 28px #2648781a;backdrop-filter:blur(14px);color:#223861}
+body[data-theme="night"] .tree-nav{background:rgba(235,244,255,.82)}
+.tree-brand{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:inherit;margin-right:auto}
+.tree-brand strong{display:block;font-size:18px;line-height:1.1}
+.tree-brand small{display:block;font-size:10px;letter-spacing:2px;color:#526e94}
+.tree-links{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.tree-links a{text-decoration:none;color:#27406b;font-size:15px;padding:4px 2px}
+.tree-links a[aria-current="page"]{border-bottom:2px solid #4d6ca8;font-weight:bold}
+.tree-user{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{border:1px solid #fff;border-radius:24px;padding:6px 13px;min-height:36px;background:rgba(255,255,255,.8);color:#233a63;text-decoration:none;font:inherit;font-size:14px;cursor:pointer;display:inline-flex;align-items:center}
+
+.tree-stage{flex:1;display:flex;flex-direction:column;justify-content:space-between;position:relative;padding:24px 8px 8px}
+.tree-info{max-width:340px;z-index:3}
+.tree-eyebrow{margin:0 0 4px;font-size:14px;letter-spacing:2px;opacity:.88}
+.tree-title{margin:0;font:400 clamp(34px,4vw,54px)/1.12 'ZCOOL KuaiLe','Buzhi Rounded',sans-serif;letter-spacing:2px}
+.tree-dates{margin:6px 0 10px;font-size:20px;font-weight:600;letter-spacing:1px}
+.tree-live{display:inline-block;margin:0;padding:6px 14px;border-radius:22px;background:rgba(255,255,255,.72);color:#243b64;border:1px solid #ffffffd9;font-size:14px}
+.tree-growth{margin:8px 0 0;font-size:14px;opacity:.88}
+
+.tree-sky-tools{position:absolute;top:24px;right:8px;display:flex;flex-direction:column;align-items:center;gap:10px;z-index:3}
+.celestial-btn{width:54px;height:54px;border-radius:50%;border:1.5px solid #ffffffea;background:radial-gradient(circle at 35% 35%,#fffdf5,#ffe9b5);color:#6c4e1f;font-size:24px;cursor:pointer;box-shadow:0 0 24px #fff7d6aa}
+body[data-theme="night"] .celestial-btn{background:radial-gradient(circle at 35% 35%,#ffffff,#d8e6ff);color:#2c4478;box-shadow:0 0 24px #d6e8ff88}
+.tool-btn{width:42px;height:42px;border-radius:50%;border:1px solid #ffffffdf;background:rgba(255,255,255,.78);color:#233a63;font:inherit;font-size:13px;cursor:pointer;display:grid;place-items:center}
+
+.tree-center{position:relative;width:min(960px,100%);min-height:330px;margin:10px auto;display:grid;place-items:center}
+.tree-fallback-art{width:min(560px,92%);opacity:.95}
+.tree-fallback-art svg{display:block;width:100%;height:auto}
+.tree-world.has-clean-bg .tree-fallback-art{display:none}
+.wish-tags{position:absolute;inset:0;pointer-events:none}
+.wish-tag{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);min-width:34px;min-height:46px;padding:4px 6px;border-radius:8px;border:1px solid #ffffffea;background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(244,232,248,.82));color:#314a76;font-size:12px;cursor:pointer;box-shadow:0 6px 16px #233c6a24;transition:transform .2s}
+.wish-tag:hover{transform:translate(-50%,-54%) scale(1.06)}
+
+.tree-actions{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:14px 0 18px}
+.cta-primary,.cta-secondary{min-height:48px;padding:11px 28px;border-radius:30px;font:inherit;font-size:17px;font-weight:600;cursor:pointer;border:1.5px solid #ffffffec;box-shadow:0 8px 22px #1c356224}
+.cta-primary{background:linear-gradient(115deg,#4d73b8,#7f6fb5);color:#fff}
+.cta-secondary{background:rgba(255,255,255,.86);color:#243b64}
+
+.tree-dock{width:min(660px,100%);margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);border-radius:34px;background:rgba(255,255,255,.78);border:1.5px solid #ffffffef;backdrop-filter:blur(14px);box-shadow:0 12px 30px #1f3b6a1e;overflow:hidden}
+.tree-dock a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px 8px;min-height:84px;text-decoration:none;color:#223861;font-size:15px;font-weight:600;position:relative}
+.tree-dock a+a:before{content:'';position:absolute;left:0;top:22%;bottom:22%;width:1px;background:#9cb4d666}
+.tree-dock svg{width:26px;height:26px;fill:none;stroke:#2c4a7c;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+.wt-dialog{width:min(440px,92vw);border:1.5px solid #fff;border-radius:24px;padding:22px;background:linear-gradient(160deg,#f6faff,#ffffff);color:#223861;box-shadow:0 24px 60px #12264d44}
+.wt-dialog::backdrop{background:#11224266;backdrop-filter:blur(5px)}
+.wt-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wt-dialog-head h2{margin:0;font-size:22px}
+#wt-modal-close{width:34px;height:34px;border-radius:50%;border:0;background:#e6effb;font-size:20px;cursor:pointer;color:#223861}
+#wt-wish-input{width:100%;padding:12px;border:1px solid #afc9e8;border-radius:14px;font:inherit;resize:vertical}
+.wt-counter{text-align:right;font-size:13px;color:#546f96;margin:4px 0 12px}
+
+@media(prefers-reduced-motion:reduce){#tree-particles{display:none}}
+@media(max-width:760px){
+  .tree-world{padding:10px 12px 18px}
+  .tree-nav{border-radius:22px;padding:10px 12px}
+  .tree-links{order:3;width:100%;gap:10px;font-size:13px}
+  .tree-stage{padding:14px 4px 6px}
+  .tree-sky-tools{top:10px;right:4px;flex-direction:row}
+  .celestial-btn{width:44px;height:44px;font-size:20px}
+  .tool-btn{width:36px;height:36px;font-size:12px}
+  .tree-center{min-height:240px}
+  .tree-dock a{min-height:70px;font-size:13px;padding:10px 4px}
+}

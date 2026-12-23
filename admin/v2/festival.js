@@ -1,7 +1,10 @@
 import {mountWinterManagement} from './winter-management.js';
-const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const cn=t=>new Date(Date.parse(t)+28800000).toISOString().slice(0,16).replace('T',' ');
 const stages=['幼苗','展枝','挂愿','繁星'];
+const TOYS=[['','自动匹配摆件'],['bird','01 围巾肥啾'],['cat','02 毛帽屁宝'],['lighthouse','03 初雪灯塔'],['tree','04 圣诞许愿树'],['house','05 岛主小屋'],['star','06 暖冬星星'],['zhizhi','07 雪日吱吱'],['caicai','08 雪日菜菜'],['prince','09 雪啾小王子']];
+const newReqId=()=>'adm-tk-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+
 export async function mountFestival(ctx){
  const {root,request,confirmAction,isCurrent}=ctx;
  const $=q=>root.querySelector(q),all=q=>Array.from(root.querySelectorAll(q));
@@ -10,7 +13,7 @@ export async function mountFestival(ctx){
  try{
  if(!(await api('status')).enabled){$('p').textContent='冬日模块未启用。服务端设置 ENABLE_WINTER_COMMERCE=1 后可管理，活动默认关闭。';return}
  const [s,cat]=await Promise.all([api('festival'),api('catalog')]);if(!isCurrent())return;
- const c=s.config;
+ const c=s.config,statsMap=new Map((s.poolStats||[]).map(x=>[x.id,x]));
  root.innerHTML=`<style>
  #winter-root{min-width:0;color:#111d38;overflow-wrap:anywhere}
  #winter-root .banner{border-radius:18px;padding:20px;color:#f8f5ee;background:radial-gradient(ellipse at 96% 110%,#afa7cf,transparent 59%),linear-gradient(120deg,#111d38,#354d7f);margin-bottom:14px}
@@ -24,78 +27,204 @@ export async function mountFestival(ctx){
  #winter-root label{display:block;margin:8px 0}#winter-root [hidden]{display:none!important}
  #winter-root article{padding:14px;background:#f4f7ff;border-radius:14px;margin-bottom:8px}
  #winter-root [role=status]{color:#79416a;min-height:1.5em}#winter-root .date{font-variant-numeric:tabular-nums}
+ #winter-root .pill{display:inline-block;padding:2px 8px;border-radius:12px;background:#e4edff;font-size:12px;color:#283f72}
  </style><div class="banner"><small>WINTER STARLIGHT　✧　不吱岛</small><h2>冬日庆典管理</h2>
- <div>${s.active?'活动进行中':c.enabled?'未在开放期':'活动关闭'}　·　已挂愿 ${s.count}　·　${stages[s.stage-1]}　·　版本 ${c.revision}</div></div>
+ <div>${s.active?'活动进行中':c.enabled?'未在开放期':'活动关闭'}　·　已挂愿 ${s.count}　·　${stages[s.stage-1]}　·　首页：${(c.homeMode||'pearl')==='tree'?'星愿之树':'冬日贝母'}　·　版本 ${c.revision}</div></div>
  <nav></nav><p role="status"></p>
  <form id="festival-form">
- <div data-pane="0"><h3>网站主题管理</h3>
+ <div data-pane="0"><h3>网站主题与首页模式</h3>
  <label>前台外观 <select name="theme">
  ${[['auto','跟随庆典时间'],['pearl','冬日贝母 · 常开'],['daily','日常青绿 · 常开']].map(([k,v])=>`<option value="${k}" ${k===(c.theme||'auto')?'selected':''}>${v}</option>`).join('')}
  </select></label><p>当前显示 · ${s.pearl?'冬日贝母':'日常青绿'}。跟随庆典时，活动结束自动恢复青绿。常开仅切换外观，不影响领奖或商品上架。</p>
+ <label>庆典首页模式 <select name="homeMode">
+ ${[['pearl','冬日贝母原首页（应急回滚默认）'],['tree','星愿之树冬日首页（需已备齐或验收无字底图）']].map(([k,v])=>`<option value="${k}" ${k===(c.homeMode||'pearl')?'selected':''}>${v}</option>`).join('')}
+ </select></label>
+ <label>星愿之树日夜切换 <select name="dayMode">
+ ${[['auto','按北京时间自动（06:00–18:00 白天）'],['day','常亮白天'],['night','常亮夜晚']].map(([k,v])=>`<option value="${k}" ${k===(c.dayMode||'auto')?'selected':''}>${v}</option>`).join('')}
+ </select></label>
+ <label>今日直播文案（可选，最多 60 字）<input type="text" name="liveLabel" maxlength="60" placeholder="留空按 12.25–12.31 默认排期显示" value="${esc(c.liveLabel||'')}"></label>
  <h3>活动时间 · 北京时间</h3><label><input name="enabled" type="checkbox" ${c.enabled?'checked':''}> 开放冬日庆典（许愿、签到和扭蛋）</label>
  <div class="line">${['start','end'].map((k,i)=>`<label>${i?'结束（不含）':'开始'} <input required type="datetime-local" name="${k}" value="${cn(c[k]).replace(' ','T')}"></label>`).join('')}</div>
  <p>时间控制许愿、签到、扭蛋和主题。常驻商店独立按商品上架时间运行。</p>
  <label><input name="fx" type="checkbox" ${c.fx?'checked':''}> 跨年特效 · 透明冰晶星光</label><p>只在活动开放时显示。与主题设置独立。</p></div>
  <div data-pane="1"><h3>树木成长阶段</h3><label>生长方式 <select name="manual">${['按通过审核的愿望数自动生长',...stages].map((n,i)=>`<option value="${i}" ${i===c.manual?'selected':''}>${n}</option>`).join('')}</select></label><p>每个阶段所需的累计愿望数</p>
  ${stages.map((n,i)=>`<label>${n}　<input type="number" min="0" max="10000000" value="${c.thresholds[i]}" data-step required ${i?'':'readonly'}> 份</label>`).join('')}</div>
- <div data-pane="2"><h3>每日签到奖励</h3><p>与日常签到共用每日记录，已发奖励不追溯。延长日期后请填写新增日的奖励。</p><div id="rewards"></div></div>
- <div data-pane="3"><h3>扭蛋概率</h3><p>每次消耗一张券，数字周边直接入库。选择已发布且支持扭蛋的商品。空奖池暂停抽取。</p><div id="prizes"></div><button type="button" id="add-prize">添加奖品</button> <strong id="total"></strong></div>
+ <div data-pane="2"><h3>每日签到奖励</h3><p>与日常签到共用每日记录，已发奖励不追溯。默认 7 日每日合计 500 金币 + 3 券（非全勤额外奖）。</p><div id="rewards"></div></div>
+ <div data-pane="3"><h3>扭蛋奖池、展示摆件与库存配置</h3><p>每次消耗 1 张扭蛋券，数字周边直接入库。可为每项奖品绑定展示摆件并设置奖池总库存上限（留空不限）；库存耗尽或空奖池自动禁止抽取且绝不扣券。</p><div id="prizes"></div><button type="button" id="add-prize">添加奖品</button> <strong id="total"></strong></div>
  <button class="primary">确认并保存活动设置</button> <button id="reload" type="button">重新读取</button></form>
- <div data-pane="4"></div><div data-pane="5"></div><div data-pane="6"></div>`;
+ <div data-pane="4"></div><div data-pane="5"></div><div data-pane="6"></div><div data-pane="7"></div>`;
+
  const form=$('form'),f=form.elements,msg=$('[role=status]');
  const feedback=e=>msg.textContent=e.message||e;
  const iso=v=>new Date(v+':00+08:00').toISOString();
  const map=new Map(c.rewards.map((r,i)=>[cn(c.start).slice(0,10),r]).map(([date,r],i)=>[new Date(Date.parse(date)+i*86400000).toISOString().slice(0,10),r]));
  function collect(){for(const el of all('[data-day]')){const [a,b]=el.querySelectorAll('input');map.set(el.dataset.day,{coins:a.valueAsNumber,tickets:b.valueAsNumber})}}
  function days(){
- collect();const el=$('#rewards');el.replaceChildren();
- if(!f.start.value||!f.end.value)return;
- const from=Date.parse(f.start.value.slice(0,10)),end=Date.parse(f.end.value+'Z');
- if(end<=Date.parse(f.start.value+'Z')||end-from>31*86400000){el.textContent='请设置有效的活动时间，最长 31 个自然日';return}
- for(let t=from;t<end;t+=86400000){
- const day=new Date(t).toISOString().slice(0,10),r=map.get(day)||{coins:0,tickets:0};
- el.insertAdjacentHTML('beforeend',`<div class="line" data-day="${day}"><strong class="date">${day}</strong><label>金币 <input type="number" required min="0" max="100000" value="${r.coins}"></label><label>扭蛋券 <input type="number" required min="0" max="100" value="${r.tickets}"></label></div>`)
- }}
+  collect();const el=$('#rewards');el.replaceChildren();
+  if(!f.start.value||!f.end.value)return;
+  const from=Date.parse(f.start.value.slice(0,10)),end=Date.parse(f.end.value+'Z');
+  if(end<=Date.parse(f.start.value+'Z')||end-from>31*86400000){el.textContent='请设置有效的活动时间，最长 31 个自然日';return}
+  for(let t=from;t<end;t+=86400000){
+   const day=new Date(t).toISOString().slice(0,10),r=map.get(day)||{coins:0,tickets:0};
+   el.insertAdjacentHTML('beforeend',`<div class="line" data-day="${day}"><strong class="date">${day}</strong><label>金币 <input type="number" required min="0" max="100000" value="${r.coins}"></label><label>扭蛋券 <input type="number" required min="0" max="100" value="${r.tickets}"></label></div>`)
+  }
+ }
  f.start.onchange=f.end.onchange=days;days();
- function pool(){return all('[data-prize]').map(el=>({id:el.querySelector('select').value,weight:Math.round(el.querySelector('input').valueAsNumber*100)}))}
+
+ function pool(){
+  return all('[data-prize]').map(el=>{
+   const id=el.querySelector('[data-pid]').value;
+   const weight=Math.round(el.querySelector('[data-wt]').valueAsNumber*100);
+   const toy=el.querySelector('[data-toy]').value||null;
+   const rawStock=el.querySelector('[data-stock]').value.trim();
+   const stock=rawStock===''?null:Number(rawStock);
+   return {id,weight,toy,stock};
+  });
+ }
  function total(){const sum=pool().reduce((a,r)=>a+r.weight,0);$('#total').textContent=pool().length?'合计 '+(sum/100).toFixed(2)+'%':'已暂停'}
  function prize(p){
- const row=document.createElement('div');row.className='line';row.dataset.prize='';
- const opts=cat.products.filter(r=>r.published?.channels.includes('gacha'));
- row.innerHTML=`<select aria-label="选择奖品" required><option value="">选择奖品</option>${opts.map(o=>`<option value="${esc(o.id)}" ${p?.id===o.id?'selected':''}>${esc(o.published.name)} · ${esc(o.id)}</option>`).join('')}</select><input type="number" aria-label="概率" min=".01" step=".01" max="100" required value="${p?p.weight/100:1}">% <button type="button">移除</button>`;
- row.querySelector('button').onclick=()=>{row.remove();total()};row.oninput=total;$('#prizes').append(row);total()
+  const row=document.createElement('div');row.className='line';row.dataset.prize='';
+  const opts=cat.products.filter(r=>r.published?.channels.includes('gacha'));
+  const st=p?statsMap.get(p.id):null;
+  const stockNote=st?`已抽 ${st.drawn}`+(st.stock!=null?` / 余 ${st.remaining}`:' / 不限'):'';
+  row.innerHTML=`<select data-pid aria-label="选择奖品" required><option value="">选择奖品</option>${opts.map(o=>`<option value="${esc(o.id)}" ${p?.id===o.id?'selected':''}>${esc(o.published.name)} · ${esc(o.id)}</option>`).join('')}</select>`+
+   `<input data-wt type="number" aria-label="概率" min=".01" step=".01" max="100" required value="${p?p.weight/100:1}">% `+
+   `<select data-toy aria-label="绑定展示摆件">${TOYS.map(([k,v])=>`<option value="${k}" ${(p?.toy||'')===k?'selected':''}>${v}</option>`).join('')}</select>`+
+   `<input data-stock type="number" aria-label="奖池库存上限" min="0" step="1" max="10000000" placeholder="库存不限" value="${p&&p.stock!=null?p.stock:''}">`+
+   (stockNote?`<span class="pill">${stockNote}</span>`:'')+
+   `<button type="button">移除</button>`;
+  row.querySelector('button').onclick=()=>{row.remove();total()};row.oninput=total;$('#prizes').append(row);total()
  }
  c.pool.forEach(prize);total();$('#add-prize').onclick=()=>prize();
  $('#reload').onclick=async()=>{if(await confirmAction('重新读取并放弃尚未保存的设置？')&&isCurrent())mountFestival(ctx)};
+
  form.noValidate=true;form.onsubmit=async e=>{
- e.preventDefault();try{
- if(!form.checkValidity())throw Error('请检查日期、成长、签到与奖品字段是否有效');
- collect();const body={theme:f.theme.value,revision:c.revision,enabled:f.enabled.checked,fx:f.fx.checked,start:iso(f.start.value),end:iso(f.end.value),manual:+f.manual.value,thresholds:all('[data-step]').map(x=>x.valueAsNumber),rewards:all('[data-day]').map(x=>map.get(x.dataset.day)),pool:pool(),confirmed:true};
- if(!await confirmAction('保存网站主题、活动时间、特效、成长、签到与扭蛋设置？开放期内立即生效。'))return;
- await api('festival',body);if(isCurrent()){await mountFestival(ctx);$('[role=status]').textContent='已保存，岛民端将在一分钟内同步。'}
- }catch(e){feedback(e)}};
+  e.preventDefault();try{
+   if(!form.checkValidity())throw Error('请检查日期、成长、签到与奖品字段是否有效');
+   collect();
+   const body={
+    theme:f.theme.value,homeMode:f.homeMode.value,dayMode:f.dayMode.value,liveLabel:f.liveLabel.value,
+    revision:c.revision,enabled:f.enabled.checked,fx:f.fx.checked,start:iso(f.start.value),end:iso(f.end.value),
+    manual:+f.manual.value,thresholds:all('[data-step]').map(x=>x.valueAsNumber),
+    rewards:all('[data-day]').map(x=>map.get(x.dataset.day)),pool:pool(),confirmed:true
+   };
+   if(!await confirmAction('保存网站主题、首页模式、活动时间、特效、成长、签到与扭蛋设置？开放期内立即生效。'))return;
+   await api('festival',body);if(isCurrent()){await mountFestival(ctx);$('[role=status]').textContent='已保存，岛民端将在一分钟内同步。'}
+  }catch(e){feedback(e)}
+ };
+
  let generation=0;
  async function list(i,offset=0){
- const seq=++generation,w=i===4,area=$('[data-pane="'+i+'"]');
- try{const d=await api((w?'wishes':'records')+'?offset='+offset);if(seq!==generation||!isCurrent())return;
- area.innerHTML=w?'<h3>许愿审核</h3><p>待审优先，仅通过的内容匿名展示。驳回后岛民可重写。</p>':'<h3>兑换记录</h3><p>商店订单、扭蛋与签到流水 · 北京时间</p>';
- if(!d.rows.length)area.insertAdjacentHTML('beforeend','<p>暂无记录</p>');
- for(const r of d.rows){
- const el=document.createElement('article');
- el.innerHTML=`<small>${esc(cn(r.created_at))}</small>`;
- if(w){
- el.insertAdjacentHTML('beforeend',`<p>${esc(r.message)}</p><strong>${({pending:'待审',approved:'已通过',rejected:'已驳回'})[r.state]}</strong> `);
- for(const [state,label] of [['approved','通过'],['rejected','驳回']])if(state!==r.state){
- const button=document.createElement('button');button.textContent=label;button.onclick=async()=>{try{if(!await confirmAction(label+'这份愿望？'))return;
- const v=await api('review',{id:r.id,message:r.message,from:r.state,state,confirmed:true});$('.banner div').textContent=(v.active?'活动进行中':'未开放')+' · 已挂愿 '+v.count+' · '+stages[v.stage-1]+' · 版本 '+v.revision;await list(i,offset)
- }catch(e){feedback(e)}};el.append(button)}
- }else el.insertAdjacentHTML('beforeend',`<p>${esc(r.kind)} · ${esc(r.name)} × ${r.quantity}　${r.amount?r.amount+(r.kind==='商店'?' 金币':' 券'):''}</p><small>${esc(r.user_id)} / ${esc(r.request_id)}</small>`);
- area.append(el)}
- for(const [n,dir] of [['上一页',-1],['下一页',1]]){const btn=document.createElement('button');btn.textContent=n;btn.disabled=dir<0?!offset:!d.more;btn.onclick=()=>list(i,offset+50*dir);area.append(btn)}
- }catch(e){feedback(e)}}
- let loaded=false;
- function show(i){msg.textContent='';all('nav button').forEach((el,j)=>el.setAttribute('aria-selected',i===j));all('[data-pane]').forEach(el=>el.hidden=+el.dataset.pane!==i);form.hidden=i>3;
- if(i===4||i===6)list(i);if(i===5&&!loaded){loaded=true;mountWinterManagement({...ctx,root:$('[data-pane="5"]')})}}
- ;['活动与特效','树木成长','签到奖励','扭蛋概率','许愿审核','商品库存','兑换记录'].forEach((label,i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>show(i);$('nav').append(b)});show(0)
+  const seq=++generation,w=i===4,area=$('[data-pane="'+i+'"]');
+  try{const d=await api((w?'wishes':'records')+'?offset='+offset);if(seq!==generation||!isCurrent())return;
+   area.innerHTML=w?'<h3>许愿审核</h3><p>待审优先，仅通过的内容匿名展示。驳回后岛民可重写。</p>':'<h3>兑换记录</h3><p>商店订单、扭蛋与签到流水 · 北京时间</p>';
+   if(!d.rows.length)area.insertAdjacentHTML('beforeend','<p>暂无记录</p>');
+   for(const r of d.rows){
+    const el=document.createElement('article');
+    el.innerHTML=`<small>${esc(cn(r.created_at))}</small>`;
+    if(w){
+     el.insertAdjacentHTML('beforeend',`<p>${esc(r.message)}</p><strong>${({pending:'待审',approved:'已通过',rejected:'已驳回'})[r.state]}</strong> `);
+     for(const [state,label] of [['approved','通过'],['rejected','驳回']])if(state!==r.state){
+      const button=document.createElement('button');button.textContent=label;button.onclick=async()=>{try{if(!await confirmAction(label+'这份愿望？'))return;
+       const v=await api('review',{id:r.id,message:r.message,from:r.state,state,confirmed:true});$('.banner div').textContent=(v.active?'活动进行中':'未开放')+' · 已挂愿 '+v.count+' · '+stages[v.stage-1]+' · 版本 '+v.revision;await list(i,offset)
+      }catch(e){feedback(e)}};el.append(button)}
+    }else el.insertAdjacentHTML('beforeend',`<p>${esc(r.kind)} · ${esc(r.name)} × ${r.quantity}　${r.amount?r.amount+(r.kind==='商店'?' 金币':' 券'):''}</p><small>${esc(r.user_id)} / ${esc(r.request_id)}</small>`);
+    area.append(el)}
+   for(const [n,dir] of [['上一页',-1],['下一页',1]]){const btn=document.createElement('button');btn.textContent=n;btn.disabled=dir<0?!offset:!d.more;btn.onclick=()=>list(i,offset+50*dir);area.append(btn)}
+  }catch(e){feedback(e)}
+ }
+
+ let ticketOffset=0,ticketQuery='',ticketFilterUid='';
+ async function mountTickets(){
+  const area=$('[data-pane="7"]');
+  area.innerHTML=`<h3>扭蛋券发放与账本管理</h3>
+  <p>手动发放直接写入永久扭蛋券账本并记录后台审计；相同请求编号重放自动幂等，不会重复发券。</p>
+  <form id="tk-grant-form">
+   <div class="line">
+    <label>岛民编号 <input name="userId" required placeholder="BZI-..."></label>
+    <label>发放张数 <input name="amount" type="number" min="1" max="1000" required value="1"></label>
+    <label>发放原因 <input name="reason" required maxlength="200" placeholder="例如：直播活动补发"></label>
+    <label>请求编号（幂等防重）<input name="requestId" required pattern="[-a-zA-Z0-9_]{8,80}" value="${newReqId()}"></label>
+   </div>
+   <button class="primary" type="submit">确认手动发放扭蛋券</button>
+   <button type="button" id="tk-new-id">生成新编号</button>
+  </form>
+  <h3>查询岛民扭蛋券余额</h3>
+  <form id="tk-search-form" class="line">
+   <input name="q" placeholder="输入昵称或 BZI 编号（留空看最近 30 位）" value="${esc(ticketQuery)}">
+   <button type="submit">查询余额</button>
+   <button type="button" id="tk-clear-filter">查看全部流水</button>
+  </form>
+  <div id="tk-users"></div>
+  <h3>扭蛋券发放与消耗账本</h3>
+  <div id="tk-ledger"></div>`;
+
+  const grantForm=$('#tk-grant-form');
+  $('#tk-new-id').onclick=()=>{grantForm.elements.requestId.value=newReqId()};
+  grantForm.onsubmit=async e=>{
+   e.preventDefault();
+   const gf=grantForm.elements;
+   const payload={userId:gf.userId.value.trim(),amount:Number(gf.amount.value),reason:gf.reason.value.trim(),requestId:gf.requestId.value.trim(),confirmed:true};
+   if(!await confirmAction(`确认向 ${payload.userId} 手动发放 ${payload.amount} 张扭蛋券？（原因：${payload.reason}）`))return;
+   try{
+    const res=await api('tickets/grant',payload);
+    msg.textContent=res.already?`幂等重放：该编号已发放过，当前余额 ${res.balance} 张。`:`发放成功：${payload.userId} +${res.delta} 张，当前余额 ${res.balance} 张。`;
+    gf.requestId.value=newReqId();
+    await loadTickets();
+   }catch(err){feedback(err)}
+  };
+  $('#tk-search-form').onsubmit=e=>{e.preventDefault();ticketQuery=e.target.elements.q.value.trim();ticketOffset=0;loadTickets()};
+  $('#tk-clear-filter').onclick=()=>{ticketFilterUid='';ticketOffset=0;loadTickets()};
+  await loadTickets();
+ }
+
+ async function loadTickets(){
+  const area=$('[data-pane="7"]');if(!area)return;
+  try{
+   const qs=new URLSearchParams({q:ticketQuery,offset:String(ticketOffset),...(ticketFilterUid?{userId:ticketFilterUid}:{})});
+   const d=await api('tickets?'+qs.toString());if(!isCurrent())return;
+   const uBox=$('#tk-users');uBox.replaceChildren();
+   for(const u of d.users){
+    const art=document.createElement('article');
+    art.innerHTML=`<strong>${esc(u.nickname)}</strong> <small>${esc(u.id)}</small> · 余额 <b>${u.balance}</b> 张 `;
+    const pick=document.createElement('button');pick.type='button';pick.textContent='填入发放';
+    pick.onclick=()=>{$('#tk-grant-form').elements.userId.value=u.id};
+    const flt=document.createElement('button');flt.type='button';flt.textContent='只看此人账本';
+    flt.onclick=()=>{ticketFilterUid=u.id;ticketOffset=0;loadTickets()};
+    art.append(pick,' ',flt);uBox.append(art);
+   }
+   if(!d.users.length)uBox.innerHTML='<p>未找到匹配岛民</p>';
+
+   const lBox=$('#tk-ledger');lBox.replaceChildren();
+   if(ticketFilterUid)lBox.insertAdjacentHTML('beforeend',`<p>当前筛选岛民：<code>${esc(ticketFilterUid)}</code></p>`);
+   for(const r of d.ledger.rows){
+    const art=document.createElement('article');
+    art.innerHTML=`<small>${esc(cn(r.created_at))}</small><p><b>${r.delta>0?'+'+r.delta:r.delta} 券</b> · ${esc(r.reason)} · ${esc(r.nickname||r.user_id)}</p><small>${esc(r.user_id)} / ${esc(r.source)}</small>`;
+    lBox.append(art);
+   }
+   if(!d.ledger.rows.length)lBox.insertAdjacentHTML('beforeend','<p>暂无扭蛋券流水</p>');
+   for(const [n,dir] of [['上一页',-1],['下一页',1]]){
+    const btn=document.createElement('button');btn.type='button';btn.textContent=n;
+    btn.disabled=dir<0?!ticketOffset:!d.ledger.more;
+    btn.onclick=()=>{ticketOffset+=50*dir;loadTickets()};
+    lBox.append(btn);
+   }
+  }catch(e){feedback(e)}
+ }
+
+ let shopLoaded=false,ticketsLoaded=false;
+ function show(i){
+  msg.textContent='';
+  all('nav button').forEach((el,j)=>el.setAttribute('aria-selected',i===j));
+  all('[data-pane]').forEach(el=>el.hidden=+el.dataset.pane!==i);
+  form.hidden=i>3;
+  if(i===4||i===6)list(i);
+  if(i===5&&!shopLoaded){shopLoaded=true;mountWinterManagement({...ctx,root:$('[data-pane="5"]')})}
+  if(i===7){if(!ticketsLoaded){ticketsLoaded=true;mountTickets()}else loadTickets()}
+ }
+ ;['活动与特效','树木成长','签到奖励','扭蛋奖池','许愿审核','商品库存','兑换记录','扭蛋券管理'].forEach((label,i)=>{
+  const b=document.createElement('button');b.textContent=label;b.onclick=()=>show(i);$('nav').append(b)
+ });
+ show(0);
  }catch(e){if(isCurrent())root.querySelector('[role=status]').textContent=e.message}
 }

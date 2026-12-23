@@ -66,3 +66,33 @@ body:has(.world[data-motion=off]) #pearl-snow{display:none}
 #w-days span.stamped{border:3px double #687cbb;transform:rotate(-4deg);color:#434a8d;background:#f2dce977}
 #w-shop img{display:block;width:100%;height:135px;object-fit:contain;margin-bottom:10px}
 #w-orb{width:104px;height:104px;border-radius:50%;margin:18px auto;background:linear-gradient(163deg,#fff8 46%,white 47% 52%,#c8b9e7 53%,#afc9e8);box-shadow:inset 5px 6px 12px white,0 7px 18px #37539528;text-align:center;font:36px/104px serif;color:#515b93}
+/* Winter Office (海湾委托) & Resident Space (临窗收藏桌) — reversible via theme switch */
+html.winter-on body[data-winter-page="office"]{
+ background:linear-gradient(180deg,rgba(235,245,255,.32),rgba(232,240,255,.46)),var(--winter-office-bg,url('/assets/decor/winter-office-sea.webp')) center/cover no-repeat fixed!important
+}
+html.winter-on body[data-winter-page="office"] :is(.office-welcome,.office-desk,.commission-slip,#editor){
+ background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(236,245,255,.68),rgba(244,234,252,.66))!important;
+ border:1.5px solid rgba(255,255,255,.92)!important;border-radius:26px!important;
+ box-shadow:inset 1px 2px 10px rgba(255,255,255,.85),0 14px 34px rgba(45,74,122,.14)!important;
+ backdrop-filter:blur(14px) saturate(112%);-webkit-backdrop-filter:blur(14px) saturate(112%)
+}
+html.winter-on body[data-winter-page="office"] #task-filters button[aria-pressed="true"],
+html.winter-on body[data-winter-page="office"] .workshop-entry{
+ background:linear-gradient(120deg,#6e83d4,#8f8bd8)!important;color:#fff!important;border-color:#ffffffd9!important
+}
+html.winter-on body[data-winter-page="resident"]{
+ background:linear-gradient(180deg,rgba(240,247,255,.26),rgba(236,242,255,.42)),var(--winter-space-bg,url('/assets/decor/winter-space-desk.webp')) center/cover no-repeat fixed!important
+}
+html.winter-on body[data-winter-page="resident"] :is(.resident-card,.resident-nav,#winter-resident-card){
+ background:linear-gradient(135deg,rgba(255,255,255,.82),rgba(238,246,255,.72),rgba(248,238,252,.7))!important;
+ border:1.5px solid rgba(255,255,255,.94)!important;
+ box-shadow:inset 1px 2px 10px rgba(255,255,255,.86),0 14px 34px rgba(45,74,122,.14)!important;
+ backdrop-filter:blur(14px) saturate(112%);-webkit-backdrop-filter:blur(14px) saturate(112%)
+}
+#winter-resident-card{margin:18px 0;padding:22px;border-radius:24px}
+#winter-resident-card .w-dock{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#winter-resident-card .w-dock a{border-radius:24px;padding:8px 14px;background:rgba(255,255,255,.86);border:1px solid #d5e2f7;color:#243b64;text-decoration:none;font-size:14px}
+@media(max-width:760px){
+ html.winter-on body[data-winter-page="office"],html.winter-on body[data-winter-page="resident"]{background-attachment:scroll!important}
+}
+

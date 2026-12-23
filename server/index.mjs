@@ -267,7 +267,7 @@ const requireCommissions=()=>{if(!commissions)throw error(404,'长期委托尚�
 const accountRecovery=createAccountRecovery(db,auditAdmin,tx);
 const messageBoard=createMessageBoard(db,auditAdmin,tx);
 const maintenance=createMaintenance(db,operations,auditAdmin,tx);
-const winterTickets=process.env.ENABLE_WINTER_COMMERCE==='1'?createTickets({db,now}):null;
+const winterTickets=process.env.ENABLE_WINTER_COMMERCE==='1'?createTickets({db,now,tx,audit:auditAdmin}):null;
 const winterCommerce=process.env.ENABLE_WINTER_COMMERCE==='1'?createCommerce({db,tx,now,verify:id=>membership.requireVerified(id),balanceTenths:id=>coinTenths(balance(id)),debit:(id,tenths,reason)=>earn(id,-tenths/10,reason),audit:auditAdmin,assetExists:url=>existsSync(resolve(ASSET_DIR,'souvenirs',url.split('/').pop()))}):null;
 const winterFestival=winterCommerce?createFestival({db,tx,now,verify:id=>membership.requireVerified(id),tickets:winterTickets,commerce:winterCommerce,earn,audit:auditAdmin}):null;
 function withWinter(html){
@@ -348,7 +348,7 @@ if(maintenanceState().enabled&&!path.startsWith('/admin')&&!path.startsWith('/ap
 }
 if(req.method==='GET'&&path==='/membership-client.js'){const body=readFileSync(new URL('../client/membership.js',import.meta.url),'utf8');res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(body)}
 const pageNames=new Set(['resident.html','index.html','passport.html','verify.html','office.html','checkin.html','draw.html','fusion.html','collection.html','mailbox.html','guide.html','islanders.html']);
-const winterPages=new Set(['winter-checkin.html','winter-gacha.html','winter-shop.html']);
+const winterPages=new Set(['winter-checkin.html','winter-gacha.html','winter-shop.html','winter-tree.html']);
 const previewRoot=fileURLToPath(new URL('../ui-preview/',import.meta.url)).replace(/[\\/]$/,'');
 const suffix=path==='/'?'index.html':path.startsWith('/ui-preview/')?path.slice('/ui-preview/'.length):path.slice(1);
 if((req.method==='GET'||req.method==='HEAD')&&['/studio','/studio/','/studio/index.html'].includes(path)){
@@ -363,6 +363,7 @@ if(req.method==='GET'&&/^\/weather\/(?:weather\.js|weather\.css|collectible-mate
 if(req.method==='GET'&&path.startsWith('/assets/weather-scenes/')){const body=weatherContent.file(path.split('/').pop());res.writeHead(200,{'content-type':'image/webp','cache-control':'public,max-age=31536000,immutable','x-content-type-options':'nosniff'});return res.end(body)}
 if(req.method==='GET'&&!path.startsWith('/api/')&&winterPages.has(suffix)){if(!winterCommerce)throw error(404,'冬日庆典模块尚未开放');const html=readFileSync(resolve(previewRoot,suffix),'utf8');res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(html);}
 if(req.method==='GET'&&!path.startsWith('/api/')&&pageNames.has(suffix)&&path!=='/legacy'){
+ if(suffix==='index.html'&&winterFestival&&winterFestival.status().homeMode==='tree'&&winterFestival.status().active){const treeHtml=readFileSync(resolve(previewRoot,'winter-tree.html'),'utf8');res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(treeHtml);}
  const html=readFileSync(resolve(previewRoot,longTermOperations&&suffix==='office.html'?'commissions.html':suffix),'utf8').replace('<head>','<head><script>window.__BUZHI_PRODUCTION__=true</script>').replace('</head>','<script src="/membership-client.js" defer></script></head>');
  res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});
  return res.end(withWinter(html));
@@ -391,12 +392,15 @@ if(path.startsWith('/api/winter/')||path.startsWith('/api/admin/winter/')){
  if(!winterCommerce)throw error(404,'冬日商店模块尚未开放');
  if(req.method==='POST'&&(!b||typeof b!=='object'||Array.isArray(b)))throw error(400,'请提交有效对象');
  const get=req.method==='GET',post=req.method==='POST';
- if(path==='/api/admin/winter/festival'&&get)data={...winterFestival.status(),config:winterFestival.config()};
+ if(path==='/api/admin/winter/festival'&&get)data=winterFestival.adminDetail();
+ else if(path==='/api/admin/winter/tickets'&&get)data={users:winterTickets.searchUsers(url.searchParams.get('q')||''),ledger:winterTickets.ledgerPage(Number(url.searchParams.get('offset')||0),url.searchParams.get('userId')||'')};
+ else if(path==='/api/admin/winter/tickets/grant'&&post)data=winterTickets.grantAdmin(b);
  else if(path==='/api/admin/winter/festival'&&post)data=winterFestival.save(b);
  else if(path==='/api/admin/winter/review'&&post)data=winterFestival.review(b);
  else if(get&&['/api/admin/winter/wishes','/api/admin/winter/records'].includes(path))data=winterFestival.page(path.split('/').pop(),Number(url.searchParams.get('offset')));
  else if(path==='/api/winter/festival'&&get)data=winterFestival.view();
  else if(path==='/api/winter/wish'&&post)data=winterFestival.submit(auth(req),b);
+ else if(path==='/api/winter/my-wish'&&get)data=winterFestival.myWish(auth(req));
  else if(path==='/api/winter/passport'&&get)data=winterFestival.passport(auth(req));
  else if(path==='/api/winter/stamp'&&post)data=winterFestival.stamp(auth(req));
  else if(path==='/api/winter/roll'&&post)data=winterFestival.roll(auth(req),b);

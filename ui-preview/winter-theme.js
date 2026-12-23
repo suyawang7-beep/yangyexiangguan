@@ -10,6 +10,17 @@
  const root=document.documentElement;
  const home=document.body.dataset.page==='home';
  const signin=document.body.dataset.page==='checkin';
+ const isOffice=/\/(?:office|commissions)\.html$/.test(location.pathname)||document.body.dataset.page==='office';
+ const isResident=/\/resident\.html$/.test(location.pathname);
+ if(isOffice)document.body.dataset.winterPage='office';
+ if(isResident)document.body.dataset.winterPage='resident';
+ if(isOffice||isResident){
+  fetch('/api/assets-manifest',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(m=>{
+   if(!m?.assets)return;
+   if(isOffice&&m.assets['decor/winter-office-sea.webp'])root.style.setProperty('--winter-office-bg','url("/assets/decor/winter-office-sea.webp?v='+(m.versions?.['decor/winter-office-sea.webp']||1)+'")');
+   if(isResident&&m.assets['decor/winter-space-desk.webp'])root.style.setProperty('--winter-space-bg','url("/assets/decor/winter-space-desk.webp?v='+(m.versions?.['decor/winter-space-desk.webp']||1)+'")');
+  }).catch(()=>{});
+ }
  const token=()=>sessionStorage.getItem('buzhi-online-token');
  function make(tag,label){const n=document.createElement(tag);n.textContent=label;return n}
  function skin(on){

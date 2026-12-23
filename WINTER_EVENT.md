@@ -1,46 +1,39 @@
 # WINTER_EVENT.md — 2026 冬日庆典规则与接口核对
 
-> 所有数值均区分**「代码当前默认配置（后台可改）」**与**「`docs/winter-2026/SPEC.md` 规划草案（待确认/待实现）」**，禁止未经用户确认擅自调整经济数值。
+> 所有数值均严格基于现行代码与运营已确认规则，禁止未经授权擅自修改。
 
-## 1. 时间窗口与时区规则
+## 1. 「500 金币 + 3 券」归属核实结论（已核代码 `server/winter/festival.mjs` 与 `SPEC.md`）
 
-- **活动目标周期**：北京时间 `2026-12-25 00:00:00` 至 `2027-01-01 00:00:00`（左闭右开，即 `12.25`–`12.31` 共 7 个自然日）。
-- **代码默认值（`server/winter/festival.mjs`）**：
-  - `start`: `2026-12-24T16:00:00.000Z`
-  - `end`: `2026-12-31T16:00:00.000Z`
-  - `enabled`: `false`（默认关闭，需后台手动启用并确认）
-  - `theme`: `'auto'`（`auto` 跟随活动时间窗 / `pearl` 常开 / `daily` 常开日常青绿）
-  - `fx`: `false`（跨年透明冰晶星光特效，仅 `active && fx` 时显示）
-- **常驻商店独立运行**：商品上架 `startsAt` / `endsAt`（左闭右开）独立于庆典总开关运行（注：当前前端入口随 `active` 隐藏，需补齐独立入口）。
+- **结论**：默认 `500 金币 + 3 券` 属于 **7 天每日签到奖励累计之和**，**不是**额外单独发放的「七日全勤奖」。
+- **逐日默认配置**（`server/winter/festival.mjs` 第 6 行，与 `docs/winter-2026/SPEC.md` 4.3 节一致，均可在 `/admin/v2/` 后台调整）：
+  - `12.25`（第 1 天）：100 金币 + 0 扭蛋券
+  - `12.26`（第 2 天）：50 金币 + 1 扭蛋券
+  - `12.27`（第 3 天）：50 金币 + 0 扭蛋券
+  - `12.28`（第 4 天）：50 金币 + 1 扭蛋券
+  - `12.29`（第 5 天）：50 金币 + 0 扭蛋券
+  - `12.30`（第 6 天）：50 金币 + 1 扭蛋券
+  - `12.31`（第 7 天）：150 金币 + 0 扭蛋券
+  - **7 天每日合计**：**500 金币 + 3 扭蛋券**（代码当前未启用额外全勤奖；如需追加全勤奖需另行确认规则与奖品）。
 
-## 2. 已实现核心规则（`server/winter/`）
+## 2. 12 月 25 日上线核心规则（均已实现并实测）
 
-1. **权限门槛**：所有写入及个人资产查询均要求已登录且已认证岛民（`membership.requireVerified(userId)`）。
-2. **许愿树**：
-   - 每位已认证岛民限挂 1 条愿望（1–100 字），默认进入 `pending` 待审；审核通过（`approved`）后匿名展示最新 30 条；被驳回（`rejected`）后允许重写并重新提交。
-   - 成长阶段 1–4（幼苗 / 展枝 / 挂愿 / 繁星），默认按审核通过数门槛 `[0, 10, 30, 60]` 自动计算，后台可手动锁定阶段 `1–4`。
-3. **七日签到（冬日登岛护照）**：
-   - 默认 7 日奖励：`[100, 50, 50, 50, 50, 50, 150]` 金币 + `[0, 1, 0, 1, 0, 1, 0]` 扭蛋券（合计 500 金币 + 3 券），后台可按自然日修改（最长 31 天）。
-   - 与原有每日签到 `checkins` 共用当日记录；若当日已领取普通签到金币（`'签到 '+day`），冬日签到仅补发差额 `max(0, r.coins - paid)`，不重复发币。
-   - 庆典激活期间调用 `POST /api/checkin` 会自动走 `winterFestival.stamp`，同时满足岛民事务所「每日登岛」委托证据。
-4. **冬日扭蛋机**：
-   - 当前实现为单抽：每次消耗 1 张永久扭蛋券（`winter_ticket_ledger`，`delta = -1`），按后台已发布奖池权重（整数之和必须严格等于 `10000` 即 `100.00%`）由服务端 `crypto.randomInt(10000)` 抽取，同事务写入 `winter_rolls`、`winter_inventory`、`winter_movements`。
-   - 强制校验 `requestId` 幂等与配置 `revision` 一致；空奖池自动暂停。
-5. **周边商店**：
-   - 先调用 `POST /api/winter/shop/quote` 获取带快照哈希的 `quoteId`，前端二次确认后再调用 `POST /api/winter/shop/buy`（携带 `requestId`）。
-   - 价格按整数 `0.1` 金币（`priceTenths`）保存并从原 `ledger` 原子扣减；强制校验总库存（`sold + qty <= stock`）、每人限购（`perUserLimit`）、上架时间窗及商品 `shop` 渠道。
-   - 同一 `requestId` 重试返回原订单快照；改参复用同一 `requestId` 返回 HTTP 409 冲突。
+1. **时间窗口与时区**：默认北京时间 `2026-12-25 00:00:00` 至 `2027-01-01 00:00:00`（左闭右开）；默认关闭（`enabled: false`），由后台手动开启。
+2. **首页星愿之树与回滚开关**：
+   - 后台支持 `homeMode: 'tree' | 'pearl'`（默认 `'pearl'` 作为应急回滚，一键切换 `'tree'` 启用星愿之树首页）及 `dayMode: 'auto' | 'day' | 'night'`（默认北京时间 `06:00–18:00` 白天 / `18:00–06:00` 夜晚，支持岛民右上角手动切换与恢复自动）。
+   - 已认证岛民限挂 1 条心愿（1–100 字），审核通过后匿名展示；可通过 `GET /api/winter/my-wish` 仅查看本人心愿及审核状态，驳回后允许重写。
+3. **扭蛋屋与扭蛋券账本**：
+   - 每次单抽消耗 1 张永久扭蛋券（`winter_ticket_ledger`，`delta = -1`），服务端 `BEGIN IMMEDIATE` 事务内原子校验活动、版本、库存并按权重抽取。
+   - **空奖池 / 库存耗尽保护**：奖池为空或全部奖品剩余库存归零时，严格返回 HTTP 409 禁止抽取，**绝不扣除扭蛋券**。
+   - **摆件绑定与库存上限**：每项奖品可绑定 9 款展示摆件之一（`bird`–`prince`）并配置独立总库存上限（留空 = 不限库存）。
+   - **管理员手动发放扭蛋券**：`POST /api/admin/winter/tickets/grant`（二次确认 + `requestId` 跨用户全局幂等防重 + `admin_audit` 审计），配合 `GET /api/admin/winter/tickets` 提供岛民余额查询与完整发放/消耗账本分页查询。
+4. **常驻周边商店**：
+   - `/winter-shop.html` 永久可访问（独立于庆典开关）；先报价（`quoteId` 快照防改价）后确认原子购买（`ledger` 按 `0.1` 金币扣减、库存/限购校验、`requestId` 幂等）。
+5. **岛民事务所与个人中心**：
+   - 保持原地址 `/office.html`（`commissions.html`）与 `/resident.html`、原有委托及奖励规则不变；仅在 `html.winter-on` 下启用冬日海湾/临窗收藏桌视觉，后台切回 `日常青绿` 即可一键回滚；`/resident.html` 永久挂载「冬日周边与庆典资产」卡片。
 
-## 3. `SPEC.md` 规划中尚未实现、待运营裁定的规则
+## 3. 已明确暂缓（P2 / 二期范围）
 
-以下规则仅在历史设计稿 `docs/winter-2026/SPEC.md`（位于 `codex/winter-commerce-backend-20261215`）中规划，**尚未在当前代码落地**，需用户明确 12/25 是否必做：
-- 扭蛋十连抽、50/500 金币抽与券+金币混付（优先扣券）
-- 首抽保 SR、10 抽保 SR、50 抽保 SSR 保底计数
-- 重复周边按稀有度回收金币（N=5/R=10/SR=20/SSR=50/UR=100）及最后一件默认锁定
-- 七日签到「2 次免费补签」、每日额外物品/礼盒奖励、累计 3/5/7 天里程碑奖励
-- 管理员后台或岛民信箱发放扭蛋券
-
-## 4. 现行冬日 API 一览（仅 `ENABLE_WINTER_COMMERCE=1` 启用）
-
-- **公开/岛民接口**：`GET /api/winter/festival`、`POST /api/winter/wish`、`GET /api/winter/passport`、`POST /api/winter/stamp`、`POST /api/winter/roll`、`GET /api/winter/catalog`、`GET /api/winter/shop/offers`、`POST /api/winter/shop/quote`、`POST /api/winter/shop/buy`、`GET /api/winter/inventory`、`GET /api/winter/tickets`、`GET /api/winter/orders`
-- **管理员接口**：`GET /api/admin/winter/status`、`GET|POST /api/admin/winter/festival`、`POST /api/admin/winter/review`、`GET /api/admin/winter/wishes`、`GET /api/admin/winter/records`、`GET /api/admin/winter/catalog`、`POST /api/admin/winter/products/{draft,publish}`、`POST /api/admin/winter/offers/{draft,publish}`
+- 扭蛋金币抽、十连抽、首抽/10/50 抽保底、重复周边回收
+- 七日签到 2 次补签、每日额外礼盒/物品、累计 3/5/7 天奖励
+- 岛民事务所新增 16 项冬日委托
+- 信箱发放扭蛋券（优先以已完成的后台直发 `POST /api/admin/winter/tickets/grant` 保障上线）

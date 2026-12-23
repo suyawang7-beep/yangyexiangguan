@@ -67,7 +67,12 @@
     return '<div class="ball"><img class="toy" alt="" src="' + toyUrls[idx] + '"></div>';
   }
 
-  function toyIndexForProduct(productId) {
+  function toyIndexForProduct(productId, explicitToy = null) {
+    const bound = explicitToy || festival?.pool?.find(x => x.id === productId)?.toy;
+    if (bound) {
+      const idx = TOY_KEYS.indexOf(bound);
+      if (idx >= 0) return idx;
+    }
     let h = 0;
     for (const ch of String(productId || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     return h % toyUrls.length;
@@ -172,9 +177,15 @@
     requestAnimationFrame(renderTank);
   }
 
+  function hasAvailablePool() {
+    if (!festival?.active || !Array.isArray(festival.pool) || !festival.pool.length) return false;
+    return festival.pool.some(p => p.remaining === null || p.remaining === undefined || p.remaining > 0);
+  }
+
   function updateUI(note = '') {
     const ready = !!pendingReveal && !busy;
-    const poolReady = !!(festival?.active && Array.isArray(festival.pool) && festival.pool.length > 0);
+    const poolConfigured = !!(festival?.active && Array.isArray(festival.pool) && festival.pool.length > 0);
+    const poolStockOk = hasAvailablePool();
     $('count').textContent = loggedIn ? String(tickets) : '—';
     statusBar.textContent = note;
 
@@ -187,9 +198,12 @@
     } else if (!festival?.active) {
       go.disabled = true;
       go.innerHTML = '冬日庆典未开放';
-    } else if (!poolReady) {
+    } else if (!poolConfigured) {
       go.disabled = true;
       go.innerHTML = '奖池筹备中';
+    } else if (!poolStockOk) {
+      go.disabled = true;
+      go.innerHTML = '奖池库存已抽完';
     } else if (!token()) {
       go.disabled = false;
       go.innerHTML = '请先登录岛民账号';
@@ -204,7 +218,7 @@
       go.innerHTML = '转一转 <small>扭蛋券 × 1</small>';
     }
 
-    out.innerHTML = ready ? ballMarkup(toyIndexForProduct(pendingReveal.id)) : '';
+    out.innerHTML = ready ? ballMarkup(toyIndexForProduct(pendingReveal.id, pendingReveal.toy)) : '';
     out.classList.toggle('lit', ready);
   }
 
@@ -232,12 +246,16 @@
   };
 
   $('help').onclick = $('tickets').onclick = () => {
-    const poolRows = (festival?.pool || []).map(p => '<p><b>' + esc(p.name) + '</b>　' + (p.weight / 100).toFixed(2) + '%</p>').join('');
+    const poolRows = (festival?.pool || []).map(p => {
+      const stockText = p.remaining === null || p.remaining === undefined ? '不限' : '余 ' + p.remaining + ' / ' + p.stock;
+      const toyText = p.toy ? ' · ' + (TOY_LABELS[TOY_KEYS.indexOf(p.toy)] || p.toy) : '';
+      return '<p><b>' + esc(p.name) + '</b>　' + (p.weight / 100).toFixed(2) + '%　<small>(' + stockText + toyText + ')</small></p>';
+    }).join('');
     showModal(
       '<h2>雪啾冬日扭蛋屋</h2><article>' +
       '<p><b>01　投券</b>　点击「转一转」、投券口或摇杆，每次消耗 1 张永久扭蛋券。</p>' +
       '<p><b>02　结算</b>　结果由服务器原子扣券并决定，入库后播放出蛋动画，刷新或跳过不改变结果、不重复扣券。</p>' +
-      '<p><b>03　当期概率</b></p>' +
+      '<p><b>03　当期概率与库存</b></p>' +
       (poolRows || '<p>奖池筹备中，待运营配置并发布后开放。</p>') +
       '</article><p><a class="nav-pill" href="/winter-checkin.html">去七日签到领券 ↗</a></p>'
     );
