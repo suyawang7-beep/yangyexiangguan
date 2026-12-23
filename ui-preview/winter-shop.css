@@ -1,81 +1,244 @@
 @font-face{font-family:'ZCOOL KuaiLe';src:url('/assets/winter-pool/fonts/title.ttf') format('truetype');font-display:swap}
 @font-face{font-family:'LXGW Marker Gothic';src:url('/assets/winter-pool/fonts/mark.ttf') format('truetype');font-display:swap}
 *{box-sizing:border-box}
+
+/* 日常青绿常驻主题（冬日主题关闭时自动恢复） */
 body.buzhi-pool{
+  --pool-bg-color:#d5efed;
+  --pool-bg-default:url('/assets/winter-pool/coast.png');
+  --pool-bg-layer:var(--pool-coast,var(--pool-bg-default));
+  --pool-bg-pos:center bottom;
+  --pool-bg-size:min(100%,1800px) auto;
+  --pool-ink:#315753;
+  --pool-title:#355b59;
+  --pool-sub:#466966;
+  --pool-muted:#4f7a74;
+  --pool-num:#517f79;
+  --pool-name:#2f524f;
+  --pool-sep:#8ab4b066;
+  --pool-back-bg:#ffffffcc;
+  --pool-back-stroke:#476d6a;
+  --pool-link-bg:#ffffffbf;
+  --pool-link-hover:#ffffffeb;
+  --pool-sidebar-bg:rgba(255,255,255,.68);
+  --pool-sidebar-bd:#ffffffea;
+  --pool-banner-bg:#ffffffb8;
+  --pool-banner-bd:#ffffff;
+  --pool-banner-ink:#3f6562;
+  --pool-cat-ink:#3b615d;
+  --pool-cat-active-bg:#bfe3dc;
+  --pool-cat-active-ink:#234945;
+  --pool-card-bg:rgba(255,255,255,.46);
+  --pool-card-hover:rgba(255,255,255,.64);
+  --pool-card-bd:#ffffffd9;
+  --pool-card-selected-bd:#65b5a6;
+  --pool-card-selected-ring:#65b5a6;
+  --pool-ribbon-bg:#65b5a6;
+  --pool-pager-bg:#ffffffcc;
+  --pool-pager-active-bg:#558e83;
+  --pool-ticket-bg:#f7f8f5f2;
+  --pool-ticket-bd:#ffffff;
+  --pool-ticket-notch:#d5efed;
+  --pool-ticket-dash:#b9d2cf;
+  --pool-ticket-stamp-bd:#9cb8b588;
+  --pool-ticket-stamp-ink:#7ca09c99;
+  --pool-ticket-sub:#557c78;
+  --pool-btn-bg:#487f75;
+  --pool-dialog-bg:linear-gradient(160deg,#f5fbfa,#ffffff);
+  --pool-dialog-ink:#2d514e;
+  --pool-dialog-backdrop:#214e4a52;
+  --pool-close-bg:#e6f3f1;
+  --pool-pill-bg:#e5f3f0;
+  --pool-pill-ink:#325c57;
+  --pool-desc-bg:#ffffff;
+  --pool-desc-bd:#dceceb;
+  --pool-desc-ink:#416864;
+  --pool-qty-bg:#eef8f6;
+  --pool-input-bd:#a8cfca;
+  --pool-status-ink:#3b5e5a;
+  --pool-spark:#e8b75b;
+  --pool-shadow-sm:0 4px 12px #366a6718;
+  --pool-shadow-nav:0 4px 12px #366a6712;
+  --pool-shadow-side:0 10px 26px #427c7914;
+  --pool-shadow-card:0 9px 18px #427c7914;
+  --pool-shadow-selected:0 0 0 1.5px var(--pool-card-selected-ring),0 10px 22px #3c7f741c;
+  --pool-shadow-ticket:0 12px 28px #3f76731a;
+  --pool-shadow-btn:0 6px 16px #3a756b26;
+  --pool-shadow-dialog:0 24px 60px #214e4a38;
+  --beacon-halo:#e7f5f7;
+  --beacon-sea:#b7dce1;
+  --beacon-hill:#e9f5f8;
+  --beacon-stroke:#7c9fa6;
+  --beacon-band:#99c1c6;
+  --beacon-roof:#6f979e;
+  --beacon-star:#f5c96e;
+
   margin:0;min-height:100svh;
-  font:400 18px/1.45 'Buzhi Signature','Buzhi Hand','Buzhi Rounded','PingFang SC','Microsoft YaHei',sans-serif;
-  color:#315753;letter-spacing:.6px;
-  background:#d5efed var(--pool-coast,url('/assets/winter-pool/coast.png')) center bottom/min(100%,1800px) auto no-repeat fixed;
+  font:400 18px/1.45 'Buzhi Signature','LXGW WenKai','Buzhi Hand','Buzhi Rounded','PingFang SC','Microsoft YaHei',sans-serif;
+  color:var(--pool-ink);letter-spacing:.6px;
+  background-color:var(--pool-bg-color);
+  background-image:var(--pool-bg-layer);
+  background-position:var(--pool-bg-pos);
+  background-size:var(--pool-bg-size);
+  background-repeat:no-repeat;
+  background-attachment:fixed;
+  transition:background-color .35s ease,color .35s ease;
 }
+
+/* 冬日贝母主题：冰蓝 · 奶油白 · 淡紫（低饱和、通透呼吸感，保留商品名与商品图原色） */
+body.buzhi-pool.winter-pearl{
+  --pool-bg-color:#edf3fc;
+  --pool-bg-default:url('/assets/decor/winter-office-sea.webp');
+  --pool-bg-layer:
+    linear-gradient(162deg,rgba(252,250,247,.76) 0%,rgba(235,245,255,.62) 45%,rgba(243,237,253,.68) 76%,rgba(250,247,243,.78) 100%),
+    var(--pool-coast,var(--pool-bg-default));
+  --pool-bg-pos:center center,center bottom;
+  --pool-bg-size:cover,cover;
+  --pool-ink:#2f4468;
+  --pool-title:#2a416b;
+  --pool-sub:#5d7399;
+  --pool-muted:#5f749b;
+  --pool-num:#778cb5;
+  --pool-name:#283c61;
+  --pool-sep:#b5c5e388;
+  --pool-back-bg:rgba(255,254,251,.84);
+  --pool-back-stroke:#4d6796;
+  --pool-link-bg:rgba(255,254,251,.80);
+  --pool-link-hover:rgba(255,255,255,.96);
+  --pool-sidebar-bg:linear-gradient(155deg,rgba(255,253,250,.86) 0%,rgba(242,248,255,.80) 56%,rgba(247,242,254,.84) 100%);
+  --pool-sidebar-bd:#fffffff2;
+  --pool-banner-bg:rgba(255,254,251,.84);
+  --pool-banner-bd:#ffffffec;
+  --pool-banner-ink:#425b85;
+  --pool-cat-ink:#415982;
+  --pool-cat-active-bg:linear-gradient(125deg,#dcebfc 0%,#ebe2f9 100%);
+  --pool-cat-active-ink:#263d69;
+  --pool-card-bg:linear-gradient(155deg,rgba(255,254,252,.84) 0%,rgba(244,250,255,.76) 58%,rgba(248,243,254,.80) 100%);
+  --pool-card-hover:linear-gradient(155deg,rgba(255,255,255,.94) 0%,rgba(243,249,255,.90) 58%,rgba(249,244,255,.92) 100%);
+  --pool-card-bd:#fffffff0;
+  --pool-card-selected-bd:#92aad9;
+  --pool-card-selected-ring:#9ca8dc;
+  --pool-ribbon-bg:linear-gradient(180deg,#87a5db 0%,#a795d2 100%);
+  --pool-pager-bg:rgba(255,254,251,.86);
+  --pool-pager-active-bg:linear-gradient(135deg,#6f8ec8 0%,#9b8bc8 100%);
+  --pool-ticket-bg:linear-gradient(168deg,rgba(255,253,249,.94) 0%,rgba(246,250,255,.92) 56%,rgba(249,244,253,.93) 100%);
+  --pool-ticket-bd:#fffffff5;
+  --pool-ticket-notch:#e9f1fb;
+  --pool-ticket-dash:#cbd6ec;
+  --pool-ticket-stamp-bd:#a2b0d48a;
+  --pool-ticket-stamp-ink:#7c8eb8aa;
+  --pool-ticket-sub:#596f96;
+  --pool-btn-bg:linear-gradient(118deg,#6f8ec8 0%,#9789c7 100%);
+  --pool-dialog-bg:linear-gradient(160deg,#fffdfa 0%,#f4f9ff 58%,#f8f3fd 100%);
+  --pool-dialog-ink:#2c4166;
+  --pool-dialog-backdrop:#27385948;
+  --pool-close-bg:#edf2fb;
+  --pool-pill-bg:#edf3fc;
+  --pool-pill-ink:#3c5482;
+  --pool-desc-bg:#fffefcf2;
+  --pool-desc-bd:#dfe7f6;
+  --pool-desc-ink:#425a82;
+  --pool-qty-bg:#f2f6fd;
+  --pool-input-bd:#bfd0eb;
+  --pool-status-ink:#425a84;
+  --pool-spark:#dfb972;
+  --pool-shadow-sm:0 4px 14px rgba(84,108,162,.10);
+  --pool-shadow-nav:0 4px 14px rgba(88,110,164,.09);
+  --pool-shadow-side:0 12px 30px rgba(90,112,168,.11);
+  --pool-shadow-card:0 10px 22px rgba(92,112,168,.10);
+  --pool-shadow-selected:0 0 0 1.5px var(--pool-card-selected-ring),0 12px 26px rgba(124,132,196,.18);
+  --pool-shadow-ticket:0 14px 32px rgba(90,110,168,.12);
+  --pool-shadow-btn:0 8px 20px rgba(112,126,186,.26);
+  --pool-shadow-dialog:0 24px 60px rgba(38,54,94,.22);
+  --beacon-halo:#eef4fd;
+  --beacon-sea:#c7daf4;
+  --beacon-hill:#eef4fc;
+  --beacon-stroke:#7b93be;
+  --beacon-band:#b3c4e6;
+  --beacon-roof:#788fc0;
+  --beacon-star:#e8c476;
+}
+
 .buzhi-pool button,.buzhi-pool a{font:inherit;letter-spacing:inherit;color:inherit}
 .pool-shell{max-width:1540px;margin:0 auto;padding:18px 28px 170px;min-height:100svh}
 .pool-head{display:flex;align-items:center;gap:16px;margin-bottom:20px;flex-wrap:wrap}
-.back-btn{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#ffffffcc;border:1.5px solid #fff;box-shadow:0 4px 12px #366a6718;text-decoration:none}
-.back-btn svg{width:22px;height:22px;fill:none;stroke:#476d6a;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.head-sep{width:1.5px;height:28px;background:#8ab4b066}
+.back-btn{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--pool-back-bg);border:1.5px solid #fff;box-shadow:var(--pool-shadow-sm);text-decoration:none;transition:.18s}
+.back-btn:hover{background:var(--pool-link-hover)}
+.back-btn svg{width:22px;height:22px;fill:none;stroke:var(--pool-back-stroke);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.head-sep{width:1.5px;height:28px;background:var(--pool-sep)}
 .title-wrap{display:flex;align-items:center;gap:12px;margin-right:auto}
 .mini-beacon{width:54px;height:38px;flex-shrink:0}
-.pool-title{margin:0;font:400 38px/1.15 'ZCOOL KuaiLe','Buzhi Rounded',sans-serif;letter-spacing:2px;color:#355b59}
-.pool-subtitle{margin:2px 0 0;font-size:13px;letter-spacing:4px;color:#466966;text-align:center}
-.spark{color:#e8b75b;font-size:14px}
+.beacon-halo{fill:var(--beacon-halo)}
+.beacon-sea{fill:var(--beacon-sea)}
+.beacon-hill{fill:var(--beacon-hill)}
+.beacon-tower{stroke:var(--beacon-stroke)}
+.beacon-band{fill:var(--beacon-band)}
+.beacon-roof{fill:var(--beacon-roof)}
+.beacon-star{fill:var(--beacon-star)}
+.pool-title{margin:0;font:400 38px/1.15 'ZCOOL KuaiLe','Buzhi Rounded',sans-serif;letter-spacing:2px;color:var(--pool-title)}
+.pool-subtitle{margin:2px 0 0;font-size:13px;letter-spacing:4px;color:var(--pool-sub);text-align:center}
+.spark{color:var(--pool-spark);font-size:14px}
 .head-links{display:flex;gap:8px;flex-wrap:wrap}
-.head-links a{text-decoration:none;background:#ffffffbf;border:1.5px solid #fff;border-radius:30px;padding:8px 16px;font-size:15px;min-height:42px;display:inline-flex;align-items:center;box-shadow:0 4px 12px #366a6712}
+.head-links a{text-decoration:none;background:var(--pool-link-bg);border:1.5px solid #fff;border-radius:30px;padding:8px 16px;font-size:15px;min-height:42px;display:inline-flex;align-items:center;box-shadow:var(--pool-shadow-nav);backdrop-filter:blur(10px);transition:.18s}
+.head-links a:hover{background:var(--pool-link-hover);transform:translateY(-1px)}
 
 .pool-layout{display:grid;grid-template-columns:168px minmax(0,1fr) 320px;gap:28px;align-items:start}
 
-.pool-sidebar{background:rgba(255,255,255,.68);border:1.5px solid #ffffffea;border-radius:30px;padding:18px 12px 20px;box-shadow:0 10px 26px #427c7914;backdrop-filter:blur(10px);text-align:center}
-.beacon-medallion{width:96px;height:96px;margin:-44px auto 12px;border-radius:50%;filter:drop-shadow(0 6px 12px #3f767322)}
+.pool-sidebar{background:var(--pool-sidebar-bg);border:1.5px solid var(--pool-sidebar-bd);border-radius:30px;padding:18px 12px 20px;box-shadow:var(--pool-shadow-side);backdrop-filter:blur(12px);text-align:center}
+.beacon-medallion{width:96px;height:96px;margin:-44px auto 12px;border-radius:50%;filter:drop-shadow(0 6px 14px rgba(96,118,166,.16))}
 .beacon-medallion svg{width:100%;height:100%}
 .cat-list{display:flex;flex-direction:column;gap:8px}
-.cat-btn{border:0;border-radius:24px;padding:10px 14px;min-height:46px;background:transparent;cursor:pointer;display:flex;align-items:center;gap:10px;justify-content:center;font-size:19px;color:#3b615d;transition:.18s}
-.cat-btn[aria-selected="true"]{background:#bfe3dc;color:#234945;font-weight:bold;box-shadow:inset 0 0 0 1px #ffffffb5}
+.cat-btn{border:0;border-radius:24px;padding:10px 14px;min-height:46px;background:transparent;cursor:pointer;display:flex;align-items:center;gap:10px;justify-content:center;font-size:19px;color:var(--pool-cat-ink);transition:.18s}
+.cat-btn[aria-selected="true"]{background:var(--pool-cat-active-bg);color:var(--pool-cat-active-ink);font-weight:bold;box-shadow:inset 0 0 0 1px #ffffffc9}
 .cat-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 
-.pool-banner{margin:0 0 12px;padding:8px 16px;border-radius:16px;background:#ffffffb8;border:1px solid #fff;font-size:14px;color:#3f6562;display:inline-block}
+.pool-banner{margin:0 0 12px;padding:8px 16px;border-radius:16px;background:var(--pool-banner-bg);border:1px solid var(--pool-banner-bd);font-size:14px;color:var(--pool-banner-ink);display:inline-block;backdrop-filter:blur(8px);box-shadow:var(--pool-shadow-nav)}
 .pool-banner:empty{display:none}
 .pool-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
-.item-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 12px 18px;min-height:242px;background:rgba(255,255,255,.46);border:1.5px solid #ffffffd9;border-radius:28px;box-shadow:0 9px 18px #427c7914;backdrop-filter:blur(9px);cursor:pointer;text-align:center;transition:.18s}
-.item-card:hover{transform:translateY(-2px);background:rgba(255,255,255,.64)}
-.item-card[aria-pressed="true"]{border-color:#65b5a6;box-shadow:0 0 0 1.5px #65b5a6,0 10px 22px #3c7f741c}
-.item-number{align-self:flex-start;font-size:17px;color:#517f79;line-height:1}
-.item-check{position:absolute;top:-1px;right:14px;width:24px;height:30px;background:#65b5a6;color:#fff;border-radius:0 0 6px 6px;display:none;place-items:center;font-size:14px;font-weight:bold;clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+.item-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 12px 18px;min-height:242px;background:var(--pool-card-bg);border:1.5px solid var(--pool-card-bd);border-radius:28px;box-shadow:var(--pool-shadow-card);backdrop-filter:blur(11px);cursor:pointer;text-align:center;transition:.18s}
+.item-card:hover{transform:translateY(-2px);background:var(--pool-card-hover)}
+.item-card[aria-pressed="true"]{border-color:var(--pool-card-selected-bd);box-shadow:var(--pool-shadow-selected)}
+.item-number{align-self:flex-start;font-size:17px;color:var(--pool-num);line-height:1}
+.item-check{position:absolute;top:-1px;right:14px;width:24px;height:30px;background:var(--pool-ribbon-bg);color:#fff;border-radius:0 0 6px 6px;display:none;place-items:center;font-size:14px;font-weight:bold;clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
 .item-card[aria-pressed="true"] .item-check{display:grid}
 .item-art{width:100%;height:132px;display:grid;place-items:center;margin:4px 0}
+/* 商品原图严格保留真实原色，不施加滤镜 */
+.item-art img,.ticket-art img,.d-art img{filter:none;mix-blend-mode:normal}
 .item-art img{max-width:86%;max-height:126px;object-fit:contain}
-.item-name{margin:4px 0 0;font:400 22px/1.25 'LXGW Marker Gothic','Buzhi Rounded',sans-serif;color:#2f524f;overflow-wrap:anywhere}
-.item-tag{font-size:12px;color:#4f7a74;margin-top:4px}
+.item-name{margin:4px 0 0;font:400 22px/1.25 'LXGW Marker Gothic','Buzhi Rounded',sans-serif;color:var(--pool-name);overflow-wrap:anywhere}
+.item-tag{font-size:12px;color:var(--pool-muted);margin-top:4px}
 
 .pool-pager{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:26px}
-.pool-pager button{min-width:38px;height:38px;border-radius:50%;border:1px solid #fff;background:#ffffffcc;cursor:pointer;font-size:15px;display:grid;place-items:center}
-.buzhi-pool .pool-pager button[aria-current="page"]{background:#558e83;color:#fff;font-weight:bold}
+.pool-pager button{min-width:38px;height:38px;border-radius:50%;border:1px solid #fff;background:var(--pool-pager-bg);cursor:pointer;font-size:15px;display:grid;place-items:center;box-shadow:var(--pool-shadow-nav)}
+.buzhi-pool .pool-pager button[aria-current="page"]{background:var(--pool-pager-active-bg);color:#fff;font-weight:bold}
 .pool-pager button:disabled{opacity:.42;cursor:default}
 
 .ticket-panel{position:sticky;top:24px;min-width:0}
-.ticket-card{position:relative;background:#f7f8f5f2;border:1.5px solid #fff;border-radius:16px;padding:28px 22px 26px;box-shadow:0 12px 28px #3f76731a;text-align:center}
-.ticket-card:before,.ticket-card:after{content:'';position:absolute;top:58%;width:22px;height:22px;border-radius:50%;background:#d5efed}
+.ticket-card{position:relative;background:var(--pool-ticket-bg);border:1.5px solid var(--pool-ticket-bd);border-radius:16px;padding:28px 22px 26px;box-shadow:var(--pool-shadow-ticket);backdrop-filter:blur(12px);text-align:center}
+.ticket-card:before,.ticket-card:after{content:'';position:absolute;top:58%;width:22px;height:22px;border-radius:50%;background:var(--pool-ticket-notch)}
 .ticket-card:before{left:-12px}
 .ticket-card:after{right:-12px}
-.ticket-stamp{position:absolute;top:14px;right:14px;border:1.5px dashed #9cb8b588;color:#7ca09c99;border-radius:50%;width:52px;height:52px;display:grid;place-items:center;font-size:10px;letter-spacing:1px;transform:rotate(-12deg)}
+.ticket-stamp{position:absolute;top:14px;right:14px;border:1.5px dashed var(--pool-ticket-stamp-bd);color:var(--pool-ticket-stamp-ink);border-radius:50%;width:52px;height:52px;display:grid;place-items:center;font-size:10px;letter-spacing:1px;transform:rotate(-12deg)}
 .ticket-art{height:186px;display:grid;place-items:center;margin:10px 0 16px}
 .ticket-art img{max-width:190px;max-height:176px;object-fit:contain}
-.ticket-divider{border-top:1.5px dashed #b9d2cf;margin:10px 0 18px}
+.ticket-divider{border-top:1.5px dashed var(--pool-ticket-dash);margin:10px 0 18px}
 .ticket-card .item-name{font-size:28px;margin:0 0 8px}
-.ticket-sub{margin:0 0 18px;font-size:14px;color:#557c78;min-height:22px}
-.buzhi-pool .detail-button{border:0;background:#487f75;color:#fff;font-size:20px;font-weight:600;letter-spacing:2px;border-radius:50px;padding:12px 26px;min-height:48px;width:100%;cursor:pointer;box-shadow:0 6px 16px #3a756b26}
-.buzhi-pool .detail-button:hover{filter:brightness(1.06)}
+.ticket-sub{margin:0 0 18px;font-size:14px;color:var(--pool-ticket-sub);min-height:22px}
+.buzhi-pool .detail-button{border:0;background:var(--pool-btn-bg);color:#fff;font-size:20px;font-weight:600;letter-spacing:2px;border-radius:50px;padding:12px 26px;min-height:48px;width:100%;cursor:pointer;box-shadow:var(--pool-shadow-btn);transition:.18s}
+.buzhi-pool .detail-button:hover{filter:brightness(1.05)}
 
-.pool-dialog{width:min(460px,92vw);max-height:88dvh;overflow:auto;border:2px solid #fff;border-radius:26px;padding:26px 22px;background:linear-gradient(160deg,#f5fbfa,#ffffff);color:#2d514e;box-shadow:0 24px 60px #214e4a38}
-.pool-dialog::backdrop{background:#214e4a52;backdrop-filter:blur(5px)}
-.dialog-x{position:absolute;top:12px;right:14px;width:36px;height:36px;border-radius:50%;border:0;background:#e6f3f1;font-size:22px;cursor:pointer;color:#315753}
+.pool-dialog{width:min(460px,92vw);max-height:88dvh;overflow:auto;border:2px solid #fff;border-radius:26px;padding:26px 22px;background:var(--pool-dialog-bg);color:var(--pool-dialog-ink);box-shadow:var(--pool-shadow-dialog)}
+.pool-dialog::backdrop{background:var(--pool-dialog-backdrop);backdrop-filter:blur(5px)}
+.dialog-x{position:absolute;top:12px;right:14px;width:36px;height:36px;border-radius:50%;border:0;background:var(--pool-close-bg);font-size:22px;cursor:pointer;color:var(--pool-ink)}
 .d-art{height:180px;display:grid;place-items:center;margin:6px 0 12px}
 .d-art img{max-width:180px;max-height:175px;object-fit:contain}
 .d-meta{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0 12px}
-.d-pill{padding:3px 11px;border-radius:20px;background:#e5f3f0;font-size:13px;color:#325c57}
-.d-desc{font-size:15px;line-height:1.65;color:#416864;margin:10px 0;text-align:left;background:#fff;padding:12px 14px;border-radius:14px;border:1px solid #dceceb}
+.d-pill{padding:3px 11px;border-radius:20px;background:var(--pool-pill-bg);font-size:13px;color:var(--pool-pill-ink)}
+.d-desc{font-size:15px;line-height:1.65;color:var(--pool-desc-ink);margin:10px 0;text-align:left;background:var(--pool-desc-bg);padding:12px 14px;border-radius:14px;border:1px solid var(--pool-desc-bd)}
 .d-buy{margin-top:14px;display:flex;flex-direction:column;gap:10px}
-.d-qty{display:flex;align-items:center;justify-content:space-between;background:#eef8f6;padding:8px 14px;border-radius:14px;font-size:15px}
-.d-qty input{width:76px;padding:6px 8px;border:1px solid #a8cfca;border-radius:10px;font:inherit;text-align:center}
-.d-status{font-size:14px;color:#3b5e5a;min-height:22px;margin:4px 0 0}
+.d-qty{display:flex;align-items:center;justify-content:space-between;background:var(--pool-qty-bg);padding:8px 14px;border-radius:14px;font-size:15px}
+.d-qty input{width:76px;padding:6px 8px;border:1px solid var(--pool-input-bd);border-radius:10px;font:inherit;text-align:center;background:#fff;color:var(--pool-ink)}
+.d-status{font-size:14px;color:var(--pool-status-ink);min-height:22px;margin:4px 0 0}
 
 @media(max-width:1180px){
   .pool-layout{grid-template-columns:150px minmax(0,1fr) 268px;gap:18px}
@@ -83,14 +246,16 @@ body.buzhi-pool{
 }
 @media(max-width:860px){
   body.buzhi-pool{background-attachment:scroll;background-size:cover;overflow-x:clip}
+  body.buzhi-pool.winter-pearl{background-size:cover,cover}
   .pool-shell{padding:14px 14px 150px;overflow-x:clip}
   .pool-title{font-size:27px}
   .pool-layout{grid-template-columns:minmax(0,1fr);gap:16px}
-  .pool-sidebar,.pool-main,.ticket-panel{min-width:0;max-width:100%}
+  .pool-sidebar,.pool-stage,.ticket-panel{min-width:0;max-width:100%}
   .pool-sidebar{padding:10px;border-radius:22px}
   .beacon-medallion{display:none}
-  .cat-list{flex-direction:row;overflow-x:auto;justify-content:flex-start;max-width:100%;scrollbar-width:none}
-  .cat-btn{font-size:16px;padding:8px 14px;white-space:nowrap;flex-shrink:0}
+  .cat-list{flex-direction:row;overflow-x:auto;justify-content:space-between;gap:4px;max-width:100%;scrollbar-width:none}
+  .cat-btn{font-size:15px;padding:7px 10px;gap:5px;white-space:nowrap;flex-shrink:0}
+  .cat-btn svg{width:17px;height:17px}
   .pool-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .item-card{min-height:198px;border-radius:22px;padding:12px 10px 14px}
   .item-art{height:100px}

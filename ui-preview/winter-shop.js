@@ -376,7 +376,20 @@
       if (m.assets?.['decor/winter-pool-coast.webp']) {
         const url = '/assets/decor/winter-pool-coast.webp?v=' + (m.versions?.['decor/winter-pool-coast.webp'] || 1);
         document.documentElement.style.setProperty('--pool-coast', 'url("' + url + '")');
+      } else {
+        document.documentElement.style.removeProperty('--pool-coast');
       }
+    } catch {}
+  }
+
+  async function syncWinterTheme() {
+    try {
+      const fest = await api('winter/festival');
+      const isPearl = !!fest?.pearl;
+      document.body.classList.toggle('winter-pearl', isPearl);
+      document.documentElement.classList.toggle('winter-on', isPearl);
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', isPearl ? '#edf3fc' : '#d5efed');
     } catch {}
   }
 
@@ -425,7 +438,7 @@
       liveMode = false;
       $('banner').textContent = '周边池图鉴预览 · 正式商品上架筹备中（上架后自动切换实时兑换）';
       items = (Array.isArray(poolRes) ? poolRes : []).map(entry => {
-        const art = '/assets/winter-pool/' + entry.icon;
+        const art = '/assets/winter-pool/' + String(entry.icon || '').replace(/^assets\//, '');
         return {
           key: 'pool-' + entry.id,
           productId: null,
@@ -443,8 +456,12 @@
     }
   }
 
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) syncWinterTheme();
+  });
+
   (async () => {
-    await loadCoastOverride();
+    await Promise.all([loadCoastOverride(), syncWinterTheme()]);
     try {
       await loadData();
       renderAll();
