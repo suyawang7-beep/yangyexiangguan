@@ -76,7 +76,17 @@ export function createOperations(db,dbPath,audit){
     assetLayouts:db.prepare('SELECT name,settings,updated_at FROM asset_layouts ORDER BY name').all(),
     ocProfiles:db.prepare('SELECT id,name,description,sort_order,hidden,updated_at FROM oc_profiles ORDER BY sort_order,id').all(),
     cardProfiles:db.prepare('SELECT card_id,name,story,oc_id,updated_at FROM card_profiles ORDER BY card_id').all(),
-    islandMessages:db.prepare('SELECT id,user_id,body,anonymous,reply,created_at,replied_at,hidden FROM island_messages ORDER BY id').all()
+    islandMessages:db.prepare('SELECT id,user_id,body,anonymous,reply,created_at,replied_at,hidden FROM island_messages ORDER BY id').all(),
+    winterSettings:hasTable('winter_settings')?db.prepare('SELECT id,config FROM winter_settings ORDER BY id').all():[],
+    winterProducts:hasTable('winter_products')?db.prepare('SELECT id,draft,published,revision,updated_at FROM winter_products ORDER BY id').all():[],
+    winterOffers:hasTable('winter_offers')?db.prepare('SELECT id,product_id,draft,published,revision,sold,updated_at FROM winter_offers ORDER BY id').all():[],
+    winterInventory:hasTable('winter_inventory')?db.prepare('SELECT user_id,product_id,quantity,first_at FROM winter_inventory ORDER BY user_id,product_id').all():[],
+    winterOrders:hasTable('winter_orders')?db.prepare('SELECT user_id,request_id,offer_id,quantity,result,created_at FROM winter_orders ORDER BY rowid').all():[],
+    winterMovements:hasTable('winter_movements')?db.prepare('SELECT id,user_id,product_id,delta,source,created_at FROM winter_movements ORDER BY id').all():[],
+    winterTicketLedger:hasTable('winter_ticket_ledger')?db.prepare('SELECT user_id,source,delta,reason,created_at FROM winter_ticket_ledger ORDER BY rowid').all():[],
+    winterWishes:hasTable('winter_wishes')?db.prepare('SELECT id,user_id,message,state,created_at FROM winter_wishes ORDER BY id').all():[],
+    winterStamps:hasTable('winter_stamps')?db.prepare('SELECT user_id,day,coins,tickets,created_at FROM winter_stamps ORDER BY created_at,user_id,day').all():[],
+    winterRolls:hasTable('winter_rolls')?db.prepare('SELECT user_id,request_id,product_id,created_at FROM winter_rolls ORDER BY created_at,user_id,request_id').all():[]
    };
    const fusionMail=new Map(data.fusionMailRewards.map(r=>[r.mail_id,r.amount])),notes=new Map(data.mailRewardNotes.map(r=>[r.mail_id,r.reason]));
    data.islandMail=data.islandMail.map(row=>({...row,...(fusionMail.has(row.id)?{kind:'fusion',amount:fusionMail.get(row.id),item_name:''}:{}),...(notes.has(row.id)?{reason:notes.get(row.id)}:{})}));

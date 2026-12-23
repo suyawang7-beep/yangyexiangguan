@@ -296,7 +296,7 @@ function cleanupCandidates(){
  AND NOT EXISTS(SELECT 1 FROM bonuses b WHERE b.user_id=u.id)
  AND NOT EXISTS(SELECT 1 FROM codes c WHERE c.redeemed_by=u.id)
  AND NOT EXISTS(SELECT 1 FROM tasks t WHERE t.user_id=u.id AND t.task_id<>'report')
- AND NOT EXISTS(SELECT 1 FROM ledger l WHERE l.user_id=u.id AND (l.amount<>50 OR l.reason<>'首次登岛通行证奖励'))
+ AND NOT EXISTS(SELECT 1 FROM ledger l WHERE l.user_id=u.id AND (l.amount<>50 OR l.reason<>'首次登岛通行证奖励'))`+['winter_wishes','winter_stamps','winter_rolls','winter_inventory','winter_orders','winter_movements','winter_ticket_ledger'].filter(t=>db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t)).map(t=>` AND NOT EXISTS(SELECT 1 FROM ${t} w WHERE w.user_id=u.id)`).join('')+`
  ORDER BY u.created_at LIMIT 500`).all(cutoff)
 }
 function cleanupPreview(){

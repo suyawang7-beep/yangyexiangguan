@@ -1,0 +1,156 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {verifyAccount} from './helpers/membership.cjs';
+
+async function startServer(folder,port,token,extraEnv={}){
+ const base='http://127.0.0.1:'+port;
+ const server=spawn(process.execPath,['server/index.mjs'],{
+  env:{...process.env,HOST:'127.0.0.1',PORT:String(port),DB_PATH:join(folder,'db.sqlite'),ASSET_DIR:join(folder,'assets'),ADMIN_TOKEN:token,...extraEnv},
+  stdio:'ignore'
+ });
+ for(let i=0;i<100;i++){
+  try{if((await fetch(base+'/health')).ok)return {server,base}}catch{}
+  await new Promise(r=>setTimeout(r,50));
+ }
+ server.kill();
+ throw Error('server startup failed');
+}
+
+async function stopServer(server){
+ if(server&&server.exitCode===null){
+  const done=new Promise(r=>server.once('exit',r));
+  server.kill();
+  await done;
+ }
+}
+
+async function api(base,path,body,auth,status=200){
+ const r=await fetch(base+'/api/'+path,{
+  method:body!==undefined?'POST':'GET',
+  headers:{...(body!==undefined?{'content-type':'application/json'}:{}),...(auth?{authorization:'Bearer '+auth}:{})},
+  ...(body!==undefined?{body:JSON.stringify(body)}:{})
+ });
+ const json=await r.json();
+ assert.equal(r.status,status,`${path}: ${JSON.stringify(json)}`);
+ return json;
+}
+
+test('winter operations export, guest FK-safe deletion, theme assets and full festival HTTP flow',async()=>{
+ const folder=mkdtempSync(join(tmpdir(),'winter-safety-'));
+ const port=60700+Math.floor(Math.random()*500);
+ const token='winter-safety-admin-'+'z'.repeat(32);
+ let server;
+ try{
+  const started=await startServer(folder,port,token,{ENABLE_WINTER_COMMERCE:'1',LONG_TERM_OPERATIONS:'1'});
+  server=started.server;
+  const {base}=started;
+
+  // 1. Verify Winter Pearl static assets and HTML injection
+  const homeHtml=await (await fetch(base+'/')).text();
+  assert(homeHtml.includes('/winter-theme.css?v=pearl1'));
+  assert(homeHtml.includes('/winter-theme.js?v=pearl1'));
+  assert.equal((await fetch(base+'/assets/winter-duo.png')).status,200);
+  assert.equal((await fetch(base+'/assets/pearl-flake.svg')).status,200);
+
+  // 2. Register & verify synthetic user
+  const u=await api(base,'register',{nickname:'Winter safety',password:'winter-safe-pass-20261223'},null);
+  await verifyAccount(base,token,u);
+
+  // 3. Publish gacha & shop product, offer, and open festival around current serverTime
+  await api(base,'admin/winter/products/draft',{id:'winter-pin',expectedRevision:0,name:'贝母徽章',description:'合成测试',series:'winter-2026',rarity:'SR',channels:['shop','gacha'],assets:{},confirmed:true},token);
+  await api(base,'admin/winter/products/publish',{id:'winter-pin',expectedRevision:1,confirmed:true},token);
+  await api(base,'admin/winter/offers/draft',{id:'offer-pin',expectedRevision:0,productId:'winter-pin',priceTenths:100,stock:5,perUserLimit:2,enabled:true,startsAt:null,endsAt:null,confirmed:true},token);
+  await api(base,'admin/winter/offers/publish',{id:'offer-pin',expectedRevision:1,confirmed:true},token);
+
+  const fest=await api(base,'admin/winter/festival',undefined,token);
+  const nowMs=Date.parse(fest.serverTime);
+  const bjToday=new Date(nowMs+28800000).toISOString().slice(0,10);
+  const startIso=new Date(bjToday+'T00:00:00+08:00').toISOString();
+  const endIso=new Date(Date.parse(startIso)+7*86400000).toISOString();
+  const rewards=[100,50,50,50,50,50,150].map((coins,i)=>({coins,tickets:i===0?2:i%2}));
+  await api(base,'admin/winter/festival',{
+   theme:'pearl',enabled:true,fx:true,start:startIso,end:endIso,
+   thresholds:[0,1,2,3],manual:0,rewards,pool:[{id:'winter-pin',weight:10000}],
+   revision:fest.revision,confirmed:true
+  },token);
+
+  // 4. Exercise wish, checkin/stamp dedup, gacha roll, and shop purchase
+  await api(base,'winter/wish',{message:'祝2026冬日庆典顺利上线'},u.token);
+  const stampRes=await api(base,'winter/stamp',{},u.token);
+  assert.equal(stampRes.coins,100);
+  assert.equal(stampRes.tickets,2);
+  // Repeating via /api/checkin must remain idempotent and not double-credit
+  const meAfterCheckin=await api(base,'checkin',{},u.token);
+  assert.equal(meAfterCheckin.coins,150);
+
+  const view=await api(base,'winter/festival',undefined,null);
+  assert.equal(view.active,true);
+  assert.equal(view.pearl,true);
+
+  const rollRes=await api(base,'winter/roll',{requestId:'roll-safe-001',revision:view.revision},u.token);
+  assert.equal(rollRes.id,'winter-pin');
+  const rollReplay=await api(base,'winter/roll',{requestId:'roll-safe-001',revision:view.revision},u.token);
+  assert.equal(rollReplay.already,true);
+
+  const quote=await api(base,'winter/shop/quote',{offerId:'offer-pin',quantity:1},u.token);
+  await api(base,'winter/shop/buy',{...quote,requestId:'order-safe-001'},u.token);
+
+  // 5. Verify operations JSON export includes all 10 winter_* tables
+  const exported=await api(base,'admin/export',undefined,token);
+  assert.equal(exported.data.winterSettings.length,1);
+  assert.equal(exported.data.winterProducts.length,1);
+  assert.equal(exported.data.winterOffers.length,1);
+  assert.equal(exported.data.winterInventory.length,1);
+  assert.equal(exported.data.winterOrders.length,1);
+  assert.equal(exported.data.winterMovements.length,2);
+  assert.equal(exported.data.winterTicketLedger.length,2);
+  assert.equal(exported.data.winterWishes.length,1);
+  assert.equal(exported.data.winterStamps.length,1);
+  assert.equal(exported.data.winterRolls.length,1);
+
+  // 6. Revoke membership so user becomes deletable as a guest, then preview & delete cleanly (no FK failure)
+  await api(base,'admin/memberships/review',{userId:u.id,action:'revoke',confirmed:true,verificationCode:meAfterCheckin.membership.verificationCode,note:'synthetic cleanup test'},token);
+  const preview=await api(base,'admin/visitors/preview-delete',{ids:[u.id]},token);
+  assert.equal(preview.counts.winterWishes,1);
+  assert.equal(preview.counts.winterStamps,1);
+  assert.equal(preview.counts.winterRolls,1);
+  assert.equal(preview.counts.winterInventory,1);
+  assert.equal(preview.counts.winterOrders,1);
+  assert.equal(preview.counts.winterTickets,2);
+
+  const del=await api(base,'admin/visitors/delete',{token:preview.token,confirm:'确认删除所选游客'},token);
+  assert.equal(del.deleted,1);
+ }finally{
+  await stopServer(server);
+  rmSync(folder,{recursive:true,force:true});
+ }
+});
+
+test('export and guest deletion remain compatible when ENABLE_WINTER_COMMERCE is off',async()=>{
+ const folder=mkdtempSync(join(tmpdir(),'winter-off-safety-'));
+ const port=61300+Math.floor(Math.random()*500);
+ const token='winter-off-admin-'+'y'.repeat(32);
+ let server;
+ try{
+  const started=await startServer(folder,port,token,{ENABLE_WINTER_COMMERCE:'0'});
+  server=started.server;
+  const {base}=started;
+
+  const u=await api(base,'register',{nickname:'Normal visitor',password:'normal-safe-pass-20261223'},null);
+  const exported=await api(base,'admin/export',undefined,token);
+  assert.deepEqual(exported.data.winterOrders,[]);
+  assert.deepEqual(exported.data.winterWishes,[]);
+
+  const preview=await api(base,'admin/visitors/preview-delete',{ids:[u.id],unAppliedOnly:true},token);
+  assert.equal(preview.counts.winterOrders,0);
+  const del=await api(base,'admin/visitors/delete',{token:preview.token,confirm:'确认删除所选游客'},token);
+  assert.equal(del.deleted,1);
+ }finally{
+  await stopServer(server);
+  rmSync(folder,{recursive:true,force:true});
+ }
+});

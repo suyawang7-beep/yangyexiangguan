@@ -81,7 +81,7 @@
    btn.onclick=()=>act(async()=>{
     const q=await call('shop/quote',{offerId:o.id,quantity:1});
     if(!current()||!el('winter-panel').open||!confirm('确认用 '+q.totalTenths/10+' 金币兑换「'+p.name+'」× 1？'))return '已取消';
-    const r=await call('shop/buy',{...q,requestId:crypto.randomUUID()});
+    const r=await call('shop/buy',{...q,requestId:reqId()});
     wallet(r.coins);return '已兑换 '+p.name+'，余额 '+r.coins+' 金币。'
    });shelf.append(row)
   }
@@ -90,6 +90,11 @@
    const r=await call('inventory',null,true);if(!current())return;
    shelf.append(make('h3','我的周边'),make('p',r.items.map(x=>(goods.items.find(g=>g.id===x.productId)?.name||x.productId)+' × '+x.quantity).join('、')||'还没有收藏'))
   }
+ }
+ function reqId(){
+  if(globalThis.crypto?.randomUUID)return crypto.randomUUID();
+  if(globalThis.crypto?.getRandomValues){const b=new Uint8Array(16);crypto.getRandomValues(b);return 'w-'+[...b].map(x=>x.toString(16).padStart(2,'0')).join('')}
+  return 'w-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12)
  }
  function wallet(coins){document.querySelectorAll('[data-balance]').forEach(n=>n.textContent=coins)}
  async function act(work){
@@ -123,7 +128,7 @@
   });
   el('w-roll').onclick=()=>act(async()=>{
    const {pool,revision}=live;
-   const r=await call('roll',{requestId:crypto.randomUUID(),revision});
+   const r=await call('roll',{requestId:reqId(),revision});
    return '获得了 '+(pool.find(p=>p.id===r.id)?.name||r.id)
   })
  }
