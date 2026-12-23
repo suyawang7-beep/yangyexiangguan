@@ -184,6 +184,7 @@
       $('wt-modal-msg').textContent = '心愿已提交，等待岛主审核后匿名挂上树。';
       $('wt-wish-form').hidden = true;
       burst();
+      window.WTSpark?.burst();
       await loadFestival();
     } catch (err) {
       $('wt-modal-msg').textContent = err.message;
@@ -315,6 +316,7 @@
     const stage = festival.stage || 1;
     renderFallbackTree(stage);
     renderWishes();
+    window.WTSpark?.setWishes((festival.wishes || []).map(w => w.message));
     const dayKey = bjDay(festival.serverTime);
     const scheduleText = festival.liveLabel || LIVE_SCHEDULE[dayKey] || '冬日庆典进行中';
     $('wt-live').textContent = '今日直播 · ' + scheduleText;

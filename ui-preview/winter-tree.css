@@ -95,3 +95,14 @@ body[data-theme="day"] .tree-world.has-clean-bg .tree-title,body[data-theme="day
   .cta-primary,.cta-secondary{min-height:42px;padding:9px 20px;font-size:15px}
   .tree-dock a{min-height:68px;font-size:13px;padding:8px 4px}
 }
+
+/* 粒子星愿模式 */
+#tree-spark{position:fixed;inset:0;z-index:1;pointer-events:none;display:none}
+body.spark-on #tree-spark{display:block}
+body.spark-on .tree-backdrop{filter:brightness(.42) saturate(.9)}
+body.spark-on .tree-backdrop::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(40,50,110,.35),rgba(10,14,40,.7))}
+body.spark-on .tree-fallback-art,body.spark-on .wish-tags{opacity:0;pointer-events:none}
+body.spark-on .tree-info,body.spark-on .tree-title{color:#f4f8ff}
+.spark-btn{width:auto;border-radius:21px;padding:0 12px;white-space:nowrap}
+@media(max-width:760px){.spark-btn{width:36px;padding:0;font-size:15px;height:36px;border-radius:50%}}
+.spark-btn.is-on{background:#233a63;color:#fff}
