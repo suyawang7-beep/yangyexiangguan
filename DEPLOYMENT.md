@@ -46,14 +46,16 @@
 
 - **轻回滚（首选，保数据）**：
   - 若仅需撤销冬日视觉或关闭冬日玩法：优先在 `/admin/v2/` →「冬日庆典管理」将主题切为 `日常青绿 · 常开` 并关闭活动总开关（无需停服）。
+  - 若仅需将 `/guide.html` 3D 登岛导览回滚为原版平面导览：在 `/etc/buzhi-production.env` 设置 `GUIDE_MODE=legacy` 并重启 `buzhi-production.service`（即时透明回退至 `ui-preview/guide-legacy.html`，用户亦可随时直接访问 `/guide-legacy.html` 或 `/guide.html?fallback=1`）。
   - 若需代码回滚：停服，将 `/opt/buzhi-production/current` 切回上一版本目录并还原 `RAILWAY_GIT_COMMIT_SHA`（必要时移除 `ENABLE_WINTER_COMMERCE=1`），重启服务。新增 `winter_*` 表可保留，旧代码不读取它们，已产生的订单/库存/签到/券余额不丢失。
 - **重回滚（恢复数据库，仅极端故障且需二次明确批准）**：
   - 停服，将当前 `island.sqlite` 及 `-wal`/`-shm` 整体移至隔离目录留证，再从停服前校验通过的备份恢复主库与素材及 `buzhi-production` 属主权限。严禁在服务运行时覆盖数据库或手动删除 WAL 文件。
 
 ## 5. 已补齐并演练通过的部署与门禁脚本
 
-本分支已补齐并完成全链路隔离演练（`tests/backup-restore.py` + `tests/winter-deploy-backup-drill.mjs` 均已通过，**未触碰生产**）：
-- `tools/prepare-release.mjs`：打包运行时 6 大目录/文件（拒绝 `.env`、`.sqlite`、`node_modules`、`data`），输出 `buzhi-winter.tar.gz`、`manifest.json` 与 `SHA256SUMS`。
+本分支已补齐并完成全链路隔离演练（`tests/backup-restore.py` + `tests/winter-deploy-backup-drill.mjs` + `tests/guide3d.mjs` 均已通过，**未触碰生产**）：
+- `tools/prepare-release.mjs`：打包运行时 6 大目录/文件（自动包含 `ui-preview/guide3d/` 与 `ui-preview/guide-legacy.html`，白名单放行静态元数据 `ui-preview/guide3d/data/islands.json`，同时严格拒绝 `.env`、`.sqlite`、`node_modules` 与其他 `data/` 运行数据目录），输出 `buzhi-winter.tar.gz`、`manifest.json` 与 `SHA256SUMS`。
+- `/guide3d/` 静态托管（无需另起服务）：由现有 `server/index.mjs` 直接提供 `GET`/`HEAD` 访问与精确 MIME（`.glb` -> `model/gltf-binary`、`.wasm` -> `application/wasm`、`.jpg` -> `image/jpeg`、`.png` -> `image/png`、`.js` -> `text/javascript; charset=utf-8`）及强缓存（模型/贴图/WASM `max-age=86400`，脚本/元数据 `max-age=300`）。
 - `deploy/tencent/inspect-production.sh`：生产只读巡检（含 `winter_*` 表计数与 `ENABLE_WINTER_COMMERCE` 状态）。
 - `deploy/tencent/backup-production.sh`：强制 `--approved-production` 且校验服务已停机后，使用 SQLite Backup API 备份并校验 `PRAGMA integrity_check` / `foreign_key_check` / `SHA256SUMS`。
 - `deploy/tencent/restore-backup.py`：隔离目录解压恢复与路径穿越拦截，逐表比对 schema 与全量行数据。

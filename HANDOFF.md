@@ -1,5 +1,22 @@
 # HANDOFF.md — 跨代理开发交接记录
 
+## 2026-12-23（第六批）· 3D 主岛登岛导览接入、/guide3d/ 独立托管、加载与降级优化、双端实测与全量回归
+
+### 1. 本批核心交付（分支 `antigravity/winter-sprint-20261223`）
+1. **3D 主岛资源独立接入 `/guide3d/`（未改模型、未覆写首页、未另起服务）**：
+   - 将 Windows 打包的 `buzhi-main-island-part1-model.zip` 与 `buzhi-main-island-part2-project.zip` 反斜杠路径规范为 Linux POSIX 路径，仅拷贝 15 个纯运行文件至 `ui-preview/guide3d/`（剥离未使用的 4.19 MB 高度图缓存与独立开发服务脚本）。
+   - `server/index.mjs` 新增 `/guide3d/*` `GET`/`HEAD` 静态路由、路径穿越防护、精确 MIME（`.glb` / `.wasm` / `.jpg` / `.png` / `.js` / `.css` / `.json`）与分层 `Cache-Control`；`tools/prepare-release.mjs` 精确白名单放行 `ui-preview/guide3d/data/islands.json`。
+   - 原版 `/guide.html` 完整保留为 `ui-preview/guide-legacy.html`，并支持环境变量 `GUIDE_MODE=legacy` 瞬时回滚。
+2. **主岛建筑交互映射与加载/降级优化**：
+   - `ui-preview/guide3d/src/landmarks.js`：将主岛 11 处核心地标及全部 59 栋可点击建筑映射至真实站点功能入口（支持按冬日活动开关动态展示 `/winter-gacha.html`、`/winter-checkin.html` 与 `/winter-shop.html` 回退）。
+   - `ui-preview/guide3d/src/guide-ui.{js,css}` & `ui-preview/guide.html`：提供液态玻璃顶部控制栏（`← 返回首页`、`↺ 复位视角`、`⚡ 省电画质`、`🗺 平面备用导览`）、6.5 MB 模型下载进度条与秒切平面导览入口、底部 11 地标快捷定位栏、建筑简介与直达浮卡，以及 `?fallback=1` / WebGL 异常自动切换的轻量平面导览。
+   - `ui-preview/guide3d/src/main.js`：修复原包绝对路径 `/assets/textures/rock_diffuse.jpg` 兼容问题，加入手机竖屏构图自动后退、双端低帧率自动降级、软件 WebGL 像素预算与空闲帧率节流、后台标签页暂停及 `webglcontextlost` 优雅降级。
+3. **测试与双端验收**：
+   - 新增 `tests/guide3d.mjs`（2/2 PASS），全量 `node --test tests/*.mjs` **18/18 PASS**、`python3 tests/backup-restore.py` PASS、`validate-winter-template.mjs` 沙箱门禁 **`verdict: "GO"`**。
+   - 桌面（1440×900）与手机（390×844）完成加载、拖动旋转、缩放、建筑点击/聚焦、信息卡直达跳转（`/office.html`、`/draw.html`、`/passport.html`）及平面备用导览实测。
+
+---
+
 ## 2026-12-23（第五批）· 最新经济规则落地、每日免费扭蛋与活动后常驻用券、官方配置模板沙箱 GO 验收
 
 ### 1. 本批核心交付（分支 `antigravity/winter-sprint-20261223`）

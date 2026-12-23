@@ -1,2 +1,93 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#dceff9"><link rel="icon" href="assets/island-mark.svg" type="image/svg+xml"><title>登岛导览 · 不吱岛</title><link rel="stylesheet" href="styles.css?v=20261018-arcana1"><link rel="stylesheet" href="glass-surfaces.css?v=20261019-liquid-site1"><link rel="stylesheet" href="guide.css?v=20261020-guide-align2"><script src="app.js?v=20261020-guide-align2" defer></script><script src="official-card.js"></script><link rel="stylesheet" href="/explore-nav.css?v=20261106-release1"><script defer src="/explore-nav.js?v=20261106-release1"></script></head><body data-page="guide"><div id="app"><p>海风正在带路…</p></div><noscript>请开启 JavaScript，以查看互动预览。</noscript></body></html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#bfe6f2">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="/assets/island-mark.svg" type="image/svg+xml">
+<title>3D 登岛导览 · 不吱岛</title>
+<link rel="stylesheet" href="/assets/fonts/signature.css">
+<link rel="stylesheet" href="/guide3d/src/guide-ui.css?v=20261223-1">
+<link rel="modulepreload" href="/guide3d/vendor/three/build/three.module.js">
+</head>
+<body data-page="guide">
+<div id="guide3d-stage" aria-label="不吱岛 3D 主岛地图"></div>
+
+<header class="g3d-topbar" aria-label="3D 登岛导览控制栏">
+  <div class="g3d-group">
+    <a class="g3d-btn" href="/">← 返回首页</a>
+    <span class="g3d-title-pill"><strong>不吱岛 · 3D 主岛导览</strong>拖拽旋转 · 缩放 · 点击建筑直达</span>
+  </div>
+  <div class="g3d-group">
+    <button class="g3d-btn" id="g3d-reset" type="button">↺ 复位视角</button>
+    <button class="g3d-btn" id="g3d-quality" type="button" aria-pressed="false">⚡ 省电画质</button>
+    <a class="g3d-btn" id="g3d-open-fallback" href="/guide-legacy.html">🗺 平面备用导览</a>
+  </div>
+</header>
+
+<section class="g3d-loading" id="g3d-loading" role="status" aria-live="polite">
+  <div class="g3d-load-card">
+    <h1>正在驶向不吱主岛…</h1>
+    <p class="g3d-load-stage" id="g3d-load-stage">正在初始化 3D 场景…</p>
+    <div class="g3d-bar" aria-hidden="true"><div class="g3d-bar-fill" id="g3d-bar-fill"></div></div>
+    <p class="g3d-bar-meta" id="g3d-bar-meta">5%</p>
+    <p class="g3d-load-tips">拖拽旋转视角 · 滚轮/双指缩放 · 点击岛上建筑直达功能入口</p>
+    <a class="g3d-load-fallback" href="/guide-legacy.html">网速较慢或设备卡顿？切换轻量平面导览 ↗</a>
+  </div>
+</section>
+
+<aside class="g3d-card" id="g3d-card" hidden aria-live="polite" aria-label="选中建筑信息">
+  <div class="g3d-card-head">
+    <div>
+      <span class="g3d-badge" id="g3d-badge">主岛地标</span>
+      <h2 id="g3d-card-title">—</h2>
+    </div>
+    <button class="g3d-close" id="g3d-card-close" type="button" aria-label="关闭信息卡片">×</button>
+  </div>
+  <p id="g3d-card-desc"></p>
+  <div class="g3d-card-actions" id="g3d-card-actions"></div>
+</aside>
+
+<div class="g3d-dock-wrap">
+  <nav class="g3d-dock" id="g3d-dock" aria-label="主岛核心地标直达"></nav>
+</div>
+
+<section class="g3d-fallback" id="g3d-fallback" hidden aria-label="轻量备用导览">
+  <div class="g3d-fb-inner">
+    <div class="g3d-fb-head">
+      <h1>不吱岛 · 轻量备用导览</h1>
+      <div class="g3d-group">
+        <a class="g3d-btn" href="/">← 返回首页</a>
+        <a class="g3d-btn" href="/guide.html">重试 3D 地图</a>
+        <a class="g3d-btn" href="/guide-legacy.html">原版平面导览 ↗</a>
+      </div>
+    </div>
+    <p class="g3d-fb-notice" id="g3d-fb-notice">当前已切换为轻量备用导览，点选以下任意地标即可直接前往。</p>
+    <div class="g3d-fb-grid" id="g3d-fb-grid"></div>
+  </div>
+</section>
+
+<noscript>
+  <div style="padding:24px;font-family:sans-serif">
+    <h1>不吱岛 · 登岛导览</h1>
+    <p>3D 主岛地图需要启用 JavaScript。你也可以直接访问 <a href="/">返回首页</a> 或 <a href="/guide-legacy.html">原版平面导览</a>。</p>
+  </div>
+</noscript>
+
+<script>
+  window.__MAIN_ONLY__ = true;
+  window.__GUIDE3D_BASE__ = '/guide3d';
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "/guide3d/vendor/three/build/three.module.js",
+    "three/addons/": "/guide3d/vendor/three/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="/guide3d/src/guide-ui.js?v=20261223-2"></script>
+<script type="module" src="/guide3d/src/main.js?v=20261223-2"></script>
+</body>
+</html>

@@ -32,3 +32,10 @@
 - **周边池**：`ui-preview/assets/winter-pool/{coast.png, catalog.json, icons/01.png..24.png, fonts/title.ttf, fonts/mark.ttf, fonts/*-OFL.txt}`（正文复用站内分片霞鹜文楷 `signature.css`）
 - **岛民空间辅助素材**：`ui-preview/assets/winter-space/{photo.png, bird.png, blue.webp, pink.webp, back.webp}`
 - **冬日贝母主题**：`ui-preview/assets/winter-duo.png`（2.05 MB，建议上线前压制 WebP）、`ui-preview/assets/pearl-flake.svg`
+- **3D 登岛导览（`/guide3d/`，静态托管，未改动原模型）**：
+  - `ui-preview/guide3d/assets/archipelago_v2.glb`（6.53 MB，`model/gltf-binary`，`Cache-Control: public, max-age=86400`）
+  - `ui-preview/guide3d/assets/textures/{rock_diffuse.jpg, rock_normal.jpg, shore.png}`
+  - `ui-preview/guide3d/data/islands.json`（主岛 59 栋建筑坐标与聚焦元数据）
+  - `ui-preview/guide3d/vendor/three/...`（自托管 Three.js 模块与 `draco_decoder.wasm`，无外链 CDN）
+  - `ui-preview/guide3d/src/{main.js, dynamics.js, landmarks.js, guide-ui.js, guide-ui.css}`
+  - 原版平面导览回滚文件：`ui-preview/guide-legacy.html`（已从原 `ui-preview/guide.html` 完整保留）

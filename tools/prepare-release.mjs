@@ -6,6 +6,7 @@ import { join } from 'node:path';
 
 const RUNTIME_ROOTS = ['index.html', 'admin', 'ui-preview', 'assets', 'server', 'client'];
 const FORBIDDEN = /(^|\/)(\.env[^/]*|node_modules|data|backups|test-results)(\/|$)|\.sqlite(?:-|$)|\.pem$|\.key$/i;
+const ALLOWED_STATIC_DATA = new Set(['ui-preview/guide3d/data/islands.json']);
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const files = [];
@@ -18,7 +19,9 @@ function walk(target) {
   }
   const normalized = target.replaceAll('\\', '/');
   if (normalized === 'server/.env.example') return;
-  if (FORBIDDEN.test(normalized)) throw new Error('Private runtime file refused: ' + normalized);
+  if (!ALLOWED_STATIC_DATA.has(normalized) && FORBIDDEN.test(normalized)) {
+    throw new Error('Private runtime file refused: ' + normalized);
+  }
   files.push({ path: normalized, sha256: hash(readFileSync(target)), size: info.size });
 }
 

@@ -1,0 +1,1844 @@
+{
+  "version": 2,
+  "sea": {
+    "level": 0.0,
+    "deep_color": "#166a96",
+    "mid_color": "#2fb4c4",
+    "shallow_color": "#8fe6da",
+    "foam_color": "#f7fffb",
+    "size": 1600
+  },
+  "camera": {
+    "default": {
+      "position": [
+        30,
+        380,
+        140
+      ],
+      "target": [
+        6,
+        5,
+        -18
+      ],
+      "fov": 30,
+      "near": 1.0,
+      "far": 4000
+    },
+    "panorama_distance": 420,
+    "min_distance": 14,
+    "max_distance": 720,
+    "min_polar": 12,
+    "max_polar": 78
+  },
+  "islands": [
+    {
+      "id": "island_01_main",
+      "name": "主岛",
+      "role": "main",
+      "position": [
+        0,
+        0
+      ],
+      "rotation": 0,
+      "bbox_min": [
+        -126.71880340576172,
+        -7.9720001220703125,
+        -123.76325988769531
+      ],
+      "bbox_max": [
+        130.41322326660156,
+        57.914466857910156,
+        97.90228271484375
+      ],
+      "focus": {
+        "target": [
+          0.0,
+          10,
+          -5.7584
+        ],
+        "distance": 130.272,
+        "pick_radius": 71.97999999999999
+      },
+      "buildings": [
+        {
+          "name": "harbor_arcade",
+          "type": "arcade",
+          "position": [
+            2.8792,
+            4.2,
+            34.550399999999996
+          ],
+          "rotation": 0,
+          "size": [
+            21.0,
+            5.6,
+            5.8
+          ]
+        },
+        {
+          "name": "harbor_pavilion",
+          "type": "pavilion_dome",
+          "position": [
+            23.0336,
+            4.1,
+            44.6276
+          ],
+          "rotation": -8,
+          "size": [
+            6.2,
+            5.4,
+            6.2
+          ]
+        },
+        {
+          "name": "lighthouse",
+          "type": "lighthouse",
+          "position": [
+            -91.5,
+            4.5,
+            37.0
+          ],
+          "rotation": 0,
+          "size": [
+            4.4,
+            16.0,
+            4.4
+          ]
+        },
+        {
+          "name": "plaza_fountain",
+          "type": "fountain",
+          "position": [
+            2.8792,
+            3.2,
+            46.0672
+          ],
+          "rotation": 0,
+          "size": [
+            6.0,
+            4.2,
+            6.0
+          ]
+        },
+        {
+          "name": "stall_west",
+          "type": "market_stall",
+          "position": [
+            -10.797,
+            3.2,
+            41.748400000000004
+          ],
+          "rotation": 15,
+          "size": [
+            2.8,
+            2.9,
+            2.4
+          ]
+        },
+        {
+          "name": "stall_east",
+          "type": "market_stall",
+          "position": [
+            15.1158,
+            3.2,
+            43.188
+          ],
+          "rotation": -20,
+          "size": [
+            2.8,
+            2.9,
+            2.4
+          ]
+        },
+        {
+          "name": "stall_south",
+          "type": "market_stall",
+          "position": [
+            10.077199999999998,
+            3.2,
+            54.7048
+          ],
+          "rotation": 165,
+          "size": [
+            2.8,
+            2.9,
+            2.4
+          ]
+        },
+        {
+          "name": "stall_sw",
+          "type": "market_stall",
+          "position": [
+            -8.637599999999999,
+            3.2,
+            53.2652
+          ],
+          "rotation": 195,
+          "size": [
+            2.8,
+            2.9,
+            2.4
+          ]
+        },
+        {
+          "name": "plaza_villa_west",
+          "type": "villa",
+          "position": [
+            -16.25,
+            3.2,
+            58.25
+          ],
+          "rotation": 22.0,
+          "size": [
+            5.2,
+            4.6,
+            4.4
+          ]
+        },
+        {
+          "name": "plaza_villa_east",
+          "type": "villa",
+          "position": [
+            26.95,
+            6.2,
+            53.95
+          ],
+          "rotation": -27.0,
+          "size": [
+            5.0,
+            4.4,
+            4.2
+          ]
+        },
+        {
+          "name": "quay_house_west",
+          "type": "villa",
+          "position": [
+            -33.1108,
+            7.0,
+            50.385999999999996
+          ],
+          "rotation": 20,
+          "size": [
+            5.8,
+            4.8,
+            4.6
+          ]
+        },
+        {
+          "name": "quay_house_east",
+          "type": "villa",
+          "position": [
+            29.0,
+            3.4,
+            49.0
+          ],
+          "rotation": -30,
+          "size": [
+            5.4,
+            4.6,
+            4.4
+          ]
+        },
+        {
+          "name": "east_village_a",
+          "type": "villa",
+          "position": [
+            31.5,
+            8.8,
+            38.5
+          ],
+          "rotation": -55,
+          "size": [
+            5.2,
+            4.5,
+            4.4
+          ]
+        },
+        {
+          "name": "east_village_b",
+          "type": "villa",
+          "position": [
+            36.5,
+            2.9,
+            44.5
+          ],
+          "rotation": -70,
+          "size": [
+            4.8,
+            4.2,
+            4.0
+          ]
+        },
+        {
+          "name": "east_village_c",
+          "type": "villa",
+          "position": [
+            33.1108,
+            15.3,
+            25.9128
+          ],
+          "rotation": -40,
+          "size": [
+            4.6,
+            4.2,
+            3.8
+          ]
+        },
+        {
+          "name": "lighthouse_cottage",
+          "type": "villa",
+          "position": [
+            -84.0,
+            3.7,
+            42.0
+          ],
+          "rotation": 10,
+          "size": [
+            4.6,
+            4.0,
+            4.0
+          ]
+        },
+        {
+          "name": "harbor_steps",
+          "type": "water_steps",
+          "position": [
+            2.8792,
+            1.5,
+            66.2216
+          ],
+          "rotation": 0,
+          "size": [
+            6.4,
+            0.0,
+            5.0
+          ]
+        },
+        {
+          "name": "harbor_house",
+          "type": "villa",
+          "position": [
+            11.5168,
+            4.2,
+            38.86919999999999
+          ],
+          "rotation": 5,
+          "size": [
+            4.8,
+            4.2,
+            4.0
+          ]
+        },
+        {
+          "name": "harbor_house_2",
+          "type": "villa",
+          "position": [
+            -5.7584,
+            4.2,
+            37.42959999999999
+          ],
+          "rotation": -8,
+          "size": [
+            4.6,
+            4.0,
+            3.8
+          ]
+        },
+        {
+          "name": "south_house_w",
+          "type": "villa",
+          "position": [
+            -30.0,
+            2.6,
+            60.0
+          ],
+          "rotation": 8,
+          "size": [
+            5.4,
+            4.6,
+            4.4
+          ]
+        },
+        {
+          "name": "south_house_e",
+          "type": "villa",
+          "position": [
+            28.32,
+            11.0,
+            61.36
+          ],
+          "rotation": -10,
+          "size": [
+            5.2,
+            4.4,
+            4.2
+          ]
+        },
+        {
+          "name": "south_house_ww",
+          "type": "villa",
+          "position": [
+            -40.12,
+            4.6,
+            51.919999999999995
+          ],
+          "rotation": 20,
+          "size": [
+            4.8,
+            4.2,
+            4.0
+          ]
+        },
+        {
+          "name": "south_house_ee",
+          "type": "villa",
+          "position": [
+            44.0,
+            11.7,
+            57.0
+          ],
+          "rotation": -22,
+          "size": [
+            4.8,
+            4.2,
+            4.0
+          ]
+        },
+        {
+          "name": "south_house_nw",
+          "type": "villa",
+          "position": [
+            -47.199999999999996,
+            10.3,
+            37.76
+          ],
+          "rotation": 12,
+          "size": [
+            5.0,
+            4.4,
+            4.2
+          ]
+        },
+        {
+          "name": "south_house_ne",
+          "type": "villa",
+          "position": [
+            46.0,
+            3.4,
+            31.0
+          ],
+          "rotation": -15,
+          "size": [
+            5.0,
+            4.4,
+            4.2
+          ]
+        },
+        {
+          "name": "south_house_sw",
+          "type": "villa",
+          "position": [
+            -34.1,
+            9.4,
+            28.3
+          ],
+          "rotation": 18,
+          "size": [
+            4.8,
+            4.2,
+            4.0
+          ]
+        },
+        {
+          "name": "south_house_se",
+          "type": "villa",
+          "position": [
+            40.0,
+            3.4,
+            31.0
+          ],
+          "rotation": -20,
+          "size": [
+            4.8,
+            4.2,
+            4.0
+          ]
+        },
+        {
+          "name": "beach_house_w",
+          "type": "villa",
+          "position": [
+            -24.0,
+            4.9,
+            54.0
+          ],
+          "rotation": 8,
+          "size": [
+            5.0,
+            4.2,
+            4.0
+          ]
+        },
+        {
+          "name": "beach_house_e",
+          "type": "villa",
+          "position": [
+            21.24,
+            5.9,
+            66.08
+          ],
+          "rotation": -8,
+          "size": [
+            5.0,
+            4.2,
+            4.0
+          ]
+        },
+        {
+          "name": "east_beach_villa",
+          "type": "villa",
+          "position": [
+            51.919999999999995,
+            8.9,
+            61.36
+          ],
+          "rotation": -18,
+          "size": [
+            5.0,
+            4.2,
+            4.0
+          ]
+        },
+        {
+          "name": "east_beach_villa_2",
+          "type": "villa",
+          "position": [
+            56.64,
+            15.3,
+            44.839999999999996
+          ],
+          "rotation": -28,
+          "size": [
+            4.8,
+            4.0,
+            3.8
+          ]
+        },
+        {
+          "name": "west_beach_villa",
+          "type": "villa",
+          "position": [
+            -78.0,
+            2.5,
+            48.0
+          ],
+          "rotation": 24,
+          "size": [
+            4.8,
+            4.0,
+            3.8
+          ]
+        },
+        {
+          "name": "harbor_row_w",
+          "type": "villa",
+          "position": [
+            -9.44,
+            3.1,
+            59.0
+          ],
+          "rotation": 4,
+          "size": [
+            5.0,
+            4.4,
+            4.2
+          ]
+        },
+        {
+          "name": "harbor_row_e",
+          "type": "villa",
+          "position": [
+            9.44,
+            3.1,
+            59.0
+          ],
+          "rotation": -6,
+          "size": [
+            5.0,
+            4.4,
+            4.2
+          ]
+        },
+        {
+          "name": "harbor_row_ww",
+          "type": "villa",
+          "position": [
+            -36.0,
+            4.0,
+            56.0
+          ],
+          "rotation": 16,
+          "size": [
+            4.6,
+            4.0,
+            3.8
+          ]
+        },
+        {
+          "name": "harbor_row_ee",
+          "type": "villa",
+          "position": [
+            35.4,
+            11.6,
+            68.44
+          ],
+          "rotation": -18,
+          "size": [
+            4.6,
+            4.0,
+            3.8
+          ]
+        },
+        {
+          "name": "south_stall_w",
+          "type": "market_stall",
+          "position": [
+            -22.5,
+            2.9,
+            62.0
+          ],
+          "rotation": 18.0,
+          "size": [
+            2.8,
+            2.9,
+            2.4
+          ]
+        },
+        {
+          "name": "south_stall_e",
+          "type": "market_stall",
+          "position": [
+            16.0,
+            5.6,
+            65.0
+          ],
+          "rotation": -16,
+          "size": [
+            2.8,
+            2.9,
+            2.4
+          ]
+        },
+        {
+          "name": "south_stall_c",
+          "type": "market_stall",
+          "position": [
+            6.0,
+            2.8,
+            62.0
+          ],
+          "rotation": 0,
+          "size": [
+            2.8,
+            2.9,
+            2.4
+          ]
+        },
+        {
+          "name": "beach_pavilion",
+          "type": "pavilion_dome",
+          "position": [
+            62.0,
+            6.0,
+            68.0
+          ],
+          "rotation": -12,
+          "size": [
+            5.2,
+            4.6,
+            5.2
+          ]
+        },
+        {
+          "name": "quay_west",
+          "type": "quay_wall",
+          "position": [
+            -18.88,
+            0.5,
+            74.33999999999999
+          ],
+          "rotation": 0,
+          "size": [
+            26.0,
+            1.2,
+            2.0
+          ]
+        },
+        {
+          "name": "quay_east",
+          "type": "quay_wall",
+          "position": [
+            31.3,
+            0.5,
+            89.3
+          ],
+          "rotation": 0,
+          "size": [
+            22.0,
+            1.2,
+            2.0
+          ]
+        },
+        {
+          "name": "harbor_warehouse_w",
+          "type": "warehouse",
+          "position": [
+            -49.559999999999995,
+            4.6,
+            54.279999999999994
+          ],
+          "rotation": 4,
+          "size": [
+            7.0,
+            4.6,
+            4.8
+          ]
+        },
+        {
+          "name": "harbor_warehouse_e",
+          "type": "warehouse",
+          "position": [
+            49.559999999999995,
+            15.4,
+            51.919999999999995
+          ],
+          "rotation": -8,
+          "size": [
+            6.6,
+            4.4,
+            4.6
+          ]
+        },
+        {
+          "name": "lamp_plaza_w",
+          "type": "lamp_post",
+          "position": [
+            -11.799999999999999,
+            3.1,
+            54.279999999999994
+          ],
+          "rotation": 0,
+          "size": [
+            0.6,
+            3.9,
+            0.6
+          ]
+        },
+        {
+          "name": "lamp_plaza_e",
+          "type": "lamp_post",
+          "position": [
+            11.799999999999999,
+            3.1,
+            54.279999999999994
+          ],
+          "rotation": 0,
+          "size": [
+            0.6,
+            3.9,
+            0.6
+          ]
+        },
+        {
+          "name": "lamp_quay_w",
+          "type": "lamp_post",
+          "position": [
+            -4.0,
+            2.9,
+            59.5
+          ],
+          "rotation": 0,
+          "size": [
+            0.6,
+            3.9,
+            0.6
+          ]
+        },
+        {
+          "name": "lamp_quay_e",
+          "type": "lamp_post",
+          "position": [
+            9.44,
+            3.1,
+            70.8
+          ],
+          "rotation": 0,
+          "size": [
+            0.6,
+            3.9,
+            0.6
+          ]
+        },
+        {
+          "name": "lamp_east",
+          "type": "lamp_post",
+          "position": [
+            30.0,
+            3.1,
+            47.0
+          ],
+          "rotation": 0,
+          "size": [
+            0.6,
+            3.9,
+            0.6
+          ]
+        },
+        {
+          "name": "umbrella_a",
+          "type": "beach_umbrella",
+          "position": [
+            52.4,
+            2.4,
+            79.1
+          ],
+          "rotation": 10,
+          "size": [
+            2.6,
+            2.4,
+            2.6
+          ]
+        },
+        {
+          "name": "umbrella_b",
+          "type": "beach_umbrella",
+          "position": [
+            48.1,
+            2.1,
+            81.3
+          ],
+          "rotation": -15,
+          "size": [
+            2.6,
+            2.4,
+            2.6
+          ]
+        },
+        {
+          "name": "umbrella_c",
+          "type": "beach_umbrella",
+          "position": [
+            17.5,
+            2.2,
+            74.3
+          ],
+          "rotation": 30,
+          "size": [
+            2.6,
+            2.4,
+            2.6
+          ]
+        },
+        {
+          "name": "umbrella_d",
+          "type": "beach_umbrella",
+          "position": [
+            -4.3,
+            0.6,
+            63.7
+          ],
+          "rotation": -25,
+          "size": [
+            2.6,
+            2.4,
+            2.6
+          ]
+        },
+        {
+          "name": "meadow_cottage_a",
+          "type": "villa",
+          "position": [
+            56.64,
+            10.6,
+            -4.72
+          ],
+          "rotation": 12,
+          "size": [
+            4.2,
+            3.8,
+            3.6
+          ]
+        },
+        {
+          "name": "meadow_cottage_b",
+          "type": "villa",
+          "position": [
+            51.919999999999995,
+            12.4,
+            -21.24
+          ],
+          "rotation": -14,
+          "size": [
+            4.0,
+            3.6,
+            3.4
+          ]
+        },
+        {
+          "name": "glasshouse",
+          "type": "glasshouse",
+          "position": [
+            28.0,
+            15.2,
+            12.0
+          ],
+          "rotation": 4,
+          "size": [
+            8.4,
+            5.6,
+            12.0
+          ]
+        },
+        {
+          "name": "upper_cottage_a",
+          "type": "villa",
+          "position": [
+            20.0,
+            27.6,
+            -25.0
+          ],
+          "rotation": -8,
+          "size": [
+            4.8,
+            4.0,
+            4.0
+          ]
+        },
+        {
+          "name": "upper_cottage_b",
+          "type": "villa",
+          "position": [
+            47.0,
+            13.0,
+            -13.0
+          ],
+          "rotation": 10,
+          "size": [
+            4.8,
+            4.0,
+            4.0
+          ]
+        },
+        {
+          "name": "west_gazebo",
+          "type": "side_gazebo",
+          "position": [
+            -16.0,
+            5.0,
+            34.0
+          ],
+          "rotation": 0,
+          "size": [
+            6.2,
+            4.6,
+            6.2
+          ]
+        },
+        {
+          "name": "west_slope_cottage",
+          "type": "villa",
+          "position": [
+            -31.0,
+            9.84,
+            19.0
+          ],
+          "rotation": 8.0,
+          "size": [
+            4.6,
+            3.9,
+            3.8
+          ]
+        }
+      ],
+      "docks": [
+        {
+          "name": "主码头",
+          "position": [
+            2.8792,
+            1.05,
+            79.17799999999998
+          ],
+          "rotation": 0,
+          "size": [
+            4.248,
+            20.06
+          ],
+          "boat": true
+        },
+        {
+          "name": "东侧木码头",
+          "position": [
+            86.0,
+            1.05,
+            73.0
+          ],
+          "rotation": 50.0,
+          "size": [
+            3.3,
+            11.8
+          ],
+          "boat": true
+        },
+        {
+          "name": "港池小码头",
+          "position": [
+            -11.0,
+            1.05,
+            63.0
+          ],
+          "rotation": -10.0,
+          "size": [
+            2.2,
+            7.0
+          ],
+          "boat": true
+        }
+      ]
+    },
+    {
+      "id": "island_02_stone_bridge",
+      "name": "左上石桥岛",
+      "role": "stone_bridge",
+      "position": [
+        -170,
+        -80
+      ],
+      "rotation": -18,
+      "bbox_min": [
+        -209.21121215820312,
+        -8.0,
+        -116.91778564453125
+      ],
+      "bbox_max": [
+        -129.04080200195312,
+        25.290000915527344,
+        -46.35396957397461
+      ],
+      "focus": {
+        "target": [
+          -169.69098300562504,
+          7,
+          -79.04894348370485
+        ],
+        "distance": 58,
+        "pick_radius": 31
+      },
+      "buildings": [
+        {
+          "name": "double_arch_bridge",
+          "type": "stone_bridge",
+          "position": [
+            -168.12189250058,
+            7.2,
+            -77.45584744548948
+          ],
+          "rotation": -18,
+          "size": [
+            17.0,
+            4.0,
+            3.8
+          ]
+        },
+        {
+          "name": "bridge_gatehouse",
+          "type": "villa",
+          "position": [
+            -178.51149758031576,
+            15.0,
+            -83.54322013714629
+          ],
+          "rotation": -10,
+          "size": [
+            6.0,
+            5.0,
+            4.6
+          ]
+        },
+        {
+          "name": "west_hill_house",
+          "type": "villa",
+          "position": [
+            -183.64781375567742,
+            8.0,
+            -73.46263205178548
+          ],
+          "rotation": -3,
+          "size": [
+            5.2,
+            4.4,
+            4.2
+          ]
+        },
+        {
+          "name": "east_hill_house",
+          "type": "villa",
+          "position": [
+            -157.30324276061774,
+            8.8,
+            -86.22835095383957
+          ],
+          "rotation": -36,
+          "size": [
+            5.0,
+            4.4,
+            4.2
+          ]
+        },
+        {
+          "name": "cliff_pavilion",
+          "type": "pavilion_dome",
+          "position": [
+            -154.83110680561816,
+            5.6,
+            -78.61989882347834
+          ],
+          "rotation": -28,
+          "size": [
+            3.8,
+            4.0,
+            3.8
+          ]
+        },
+        {
+          "name": "cliff_cloister",
+          "type": "cloister_arc",
+          "position": [
+            -165.50572334655857,
+            9.2,
+            -88.8205145746907
+          ],
+          "rotation": -18,
+          "size": [
+            10.0,
+            3.8,
+            2.8
+          ]
+        }
+      ],
+      "docks": [
+        {
+          "name": "石桥岛木码头",
+          "position": [
+            -172.0941572979528,
+            1.05,
+            -54.08447366516684
+          ],
+          "rotation": -12,
+          "size": [
+            2.8,
+            11.0
+          ],
+          "boat": true
+        },
+        {
+          "name": "东岸小码头",
+          "position": [
+            -150.0998297573127,
+            1.05,
+            -77.00279725209268
+          ],
+          "rotation": -86,
+          "size": [
+            2.2,
+            6.5
+          ],
+          "boat": false
+        }
+      ]
+    },
+    {
+      "id": "island_03_twin_houses",
+      "name": "上方双屋岛",
+      "role": "twin_houses",
+      "position": [
+        0,
+        -175
+      ],
+      "rotation": 10,
+      "bbox_min": [
+        -29.522171020507812,
+        -8.0,
+        -204.08628845214844
+      ],
+      "bbox_max": [
+        29.863128662109375,
+        21.29029083251953,
+        -147.08775329589844
+      ],
+      "focus": {
+        "target": [
+          -0.8111595753452777,
+          8,
+          -176.15845593067914
+        ],
+        "distance": 52,
+        "pick_radius": 27
+      },
+      "buildings": [
+        {
+          "name": "upper_villa",
+          "type": "villa",
+          "position": [
+            -7.183869313429943,
+            7.4,
+            -180.32841643338426
+          ],
+          "rotation": 16,
+          "size": [
+            6.6,
+            5.6,
+            4.8
+          ]
+        },
+        {
+          "name": "lower_villa",
+          "type": "villa",
+          "position": [
+            4.866957452071666,
+            3.8,
+            -168.04926441592517
+          ],
+          "rotation": 2,
+          "size": [
+            5.8,
+            4.8,
+            4.6
+          ]
+        },
+        {
+          "name": "twin_steps",
+          "type": "stair_run",
+          "position": [
+            -1.1584559306791384,
+            3.8,
+            -174.18884042465473
+          ],
+          "rotation": 42,
+          "size": [
+            2.8,
+            0.0,
+            6.0
+          ]
+        },
+        {
+          "name": "twin_water_steps",
+          "type": "water_steps",
+          "position": [
+            -0.9824035143133998,
+            1.4,
+            -157.9109718434586
+          ],
+          "rotation": 10,
+          "size": [
+            3.4,
+            0.0,
+            4.0
+          ]
+        }
+      ],
+      "docks": [
+        {
+          "name": "双屋岛木码头",
+          "position": [
+            -1.676996224981121,
+            1.05,
+            -153.97174083140976
+          ],
+          "rotation": 10,
+          "size": [
+            2.8,
+            11.0
+          ],
+          "boat": true
+        }
+      ]
+    },
+    {
+      "id": "island_04_hill_settlement",
+      "name": "右上山丘聚落岛",
+      "role": "hill_settlement",
+      "position": [
+        165,
+        -70
+      ],
+      "rotation": -8,
+      "bbox_min": [
+        129.2942657470703,
+        -8.0,
+        -107.03135681152344
+      ],
+      "bbox_max": [
+        202.74166870117188,
+        33.59000015258789,
+        -33.78870391845703
+      ],
+      "focus": {
+        "target": [
+          165.0,
+          12,
+          -70.0
+        ],
+        "distance": 62,
+        "pick_radius": 34
+      },
+      "buildings": [
+        {
+          "name": "hill_clock_tower",
+          "type": "clock_tower",
+          "position": [
+            161.05498408705483,
+            15.5,
+            -76.5143571783108
+          ],
+          "rotation": -8,
+          "size": [
+            5.0,
+            18.0,
+            5.0
+          ]
+        },
+        {
+          "name": "upper_hall",
+          "type": "tier_building",
+          "position": [
+            167.69245800430457,
+            11.0,
+            -72.39805544036334
+          ],
+          "rotation": -16,
+          "size": [
+            8.0,
+            6.6,
+            5.4
+          ]
+        },
+        {
+          "name": "astrolabe_pavilion",
+          "type": "astro_pavilion",
+          "position": [
+            173.47883695377283,
+            11.0,
+            -67.15231253271425
+          ],
+          "rotation": 10,
+          "size": [
+            4.4,
+            4.2,
+            4.4
+          ]
+        },
+        {
+          "name": "lower_market",
+          "type": "market_hall",
+          "position": [
+            166.2525579086406,
+            7.0,
+            -61.08758738132587
+          ],
+          "rotation": -6,
+          "size": [
+            9.0,
+            4.8,
+            5.0
+          ]
+        },
+        {
+          "name": "mid_hill_house",
+          "type": "villa",
+          "position": [
+            158.34646972072915,
+            9.2,
+            -67.0452521557964
+          ],
+          "rotation": 10,
+          "size": [
+            5.0,
+            4.2,
+            4.0
+          ]
+        },
+        {
+          "name": "east_terrace_house",
+          "type": "villa",
+          "position": [
+            174.7474512244345,
+            8.0,
+            -65.31094949619117
+          ],
+          "rotation": -33,
+          "size": [
+            4.8,
+            4.1,
+            3.9
+          ]
+        },
+        {
+          "name": "market_house_a",
+          "type": "villa",
+          "position": [
+            160.45012259715122,
+            7.0,
+            -59.2622807068239
+          ],
+          "rotation": 2,
+          "size": [
+            4.8,
+            4.2,
+            4.0
+          ]
+        },
+        {
+          "name": "market_house_b",
+          "type": "villa",
+          "position": [
+            172.47251252301015,
+            7.0,
+            -59.94208984960312
+          ],
+          "rotation": -20,
+          "size": [
+            4.6,
+            4.0,
+            3.8
+          ]
+        },
+        {
+          "name": "forecourt_house",
+          "type": "villa",
+          "position": [
+            171.46618809224745,
+            4.0,
+            -52.731867166491995
+          ],
+          "rotation": -28,
+          "size": [
+            4.4,
+            3.9,
+            3.6
+          ]
+        },
+        {
+          "name": "market_stairs",
+          "type": "stair_run",
+          "position": [
+            165.69586550480034,
+            4.0,
+            -65.04865965629214
+          ],
+          "rotation": -8,
+          "size": [
+            3.4,
+            0.0,
+            5.2
+          ]
+        },
+        {
+          "name": "tower_stairs",
+          "type": "stair_run",
+          "position": [
+            162.60194455963665,
+            11.0,
+            -72.69245800430458
+          ],
+          "rotation": -8,
+          "size": [
+            3.2,
+            0.0,
+            4.6
+          ]
+        },
+        {
+          "name": "forecourt_stairs",
+          "type": "stair_run",
+          "position": [
+            166.80925031248086,
+            4.0,
+            -57.126515106359584
+          ],
+          "rotation": -8,
+          "size": [
+            3.4,
+            0.0,
+            4.0
+          ]
+        },
+        {
+          "name": "hill_water_steps",
+          "type": "water_steps",
+          "position": [
+            168.47932752400163,
+            1.4,
+            -45.24329828146074
+          ],
+          "rotation": -8,
+          "size": [
+            4.0,
+            0.0,
+            4.6
+          ]
+        },
+        {
+          "name": "hill_stall_a",
+          "type": "market_stall",
+          "position": [
+            163.14258060145582,
+            7.0,
+            -61.66033614718724
+          ],
+          "rotation": 12,
+          "size": [
+            2.6,
+            2.8,
+            2.3
+          ]
+        },
+        {
+          "name": "hill_stall_b",
+          "type": "market_stall",
+          "position": [
+            170.0744570826468,
+            7.0,
+            -62.6345478539077
+          ],
+          "rotation": -28,
+          "size": [
+            2.6,
+            2.8,
+            2.3
+          ]
+        }
+      ],
+      "docks": [
+        {
+          "name": "聚落码头",
+          "position": [
+            169.17519302880197,
+            1.05,
+            -40.29195793775289
+          ],
+          "rotation": -8,
+          "size": [
+            3.0,
+            12.0
+          ],
+          "boat": true
+        }
+      ]
+    },
+    {
+      "id": "island_05_tower_garden",
+      "name": "右侧红顶岛",
+      "role": "tower_garden",
+      "position": [
+        200,
+        14
+      ],
+      "rotation": 12,
+      "bbox_min": [
+        167.4282684326172,
+        -8.0,
+        -16.003765106201172
+      ],
+      "bbox_max": [
+        233.69676208496094,
+        17.079999923706055,
+        42.05326461791992
+      ],
+      "focus": {
+        "target": [
+          199.79208830918225,
+          8,
+          14.978147600733806
+        ],
+        "distance": 55,
+        "pick_radius": 29
+      },
+      "buildings": [
+        {
+          "name": "white_dome_hall",
+          "type": "tower_hall",
+          "position": [
+            199.79208830918225,
+            4.8,
+            14.978147600733806
+          ],
+          "rotation": 6,
+          "size": [
+            10.0,
+            6.2,
+            6.6
+          ]
+        },
+        {
+          "name": "front_ring_garden",
+          "type": "garden_ring",
+          "position": [
+            198.29512413529437,
+            4.8,
+            22.020810326017205
+          ],
+          "rotation": 12,
+          "size": [
+            5.6,
+            0.7,
+            5.6
+          ]
+        },
+        {
+          "name": "front_stairs",
+          "type": "stair_run",
+          "position": [
+            197.6713890628411,
+            2.2,
+            24.955253128218622
+          ],
+          "rotation": 12,
+          "size": [
+            4.2,
+            0.0,
+            4.6
+          ]
+        },
+        {
+          "name": "east_gazebo",
+          "type": "side_gazebo",
+          "position": [
+            207.97168164333323,
+            4.2,
+            19.783795620295056
+          ],
+          "rotation": 32,
+          "size": [
+            3.8,
+            3.6,
+            3.8
+          ]
+        },
+        {
+          "name": "garden_house",
+          "type": "villa",
+          "position": [
+            194.54693777723267,
+            5.6,
+            10.796234653625833
+          ],
+          "rotation": 24,
+          "size": [
+            4.6,
+            4.0,
+            3.8
+          ]
+        }
+      ],
+      "docks": [
+        {
+          "name": "红顶岛主码头",
+          "position": [
+            195.4259428020093,
+            1.05,
+            35.519247216143725
+          ],
+          "rotation": 12,
+          "size": [
+            3.0,
+            11.0
+          ],
+          "boat": true
+        }
+      ]
+    },
+    {
+      "id": "island_06_seaside_garden",
+      "name": "右下蓝顶岛",
+      "role": "seaside_garden",
+      "position": [
+        172,
+        112
+      ],
+      "rotation": -18,
+      "bbox_min": [
+        125.47452545166016,
+        -8.0,
+        77.45181274414062
+      ],
+      "bbox_max": [
+        217.91734313964844,
+        13.63139820098877,
+        147.5071258544922
+      ],
+      "focus": {
+        "target": [
+          173.2600735106701,
+          6,
+          112.64203952192021
+        ],
+        "distance": 58,
+        "pick_radius": 33
+      },
+      "buildings": [
+        {
+          "name": "courtyard_house",
+          "type": "courtyard_hall",
+          "position": [
+            170.0978869674097,
+            3.8,
+            112.6180339887499
+          ],
+          "rotation": -14,
+          "size": [
+            10.0,
+            5.0,
+            6.0
+          ]
+        },
+        {
+          "name": "seaside_shade_pavilion",
+          "type": "shade_pavilion",
+          "position": [
+            179.9174691247362,
+            3.6,
+            110.47892056129558
+          ],
+          "rotation": -26,
+          "size": [
+            5.4,
+            3.8,
+            4.6
+          ]
+        },
+        {
+          "name": "courtyard_garden",
+          "type": "garden_ring",
+          "position": [
+            171.02493795053454,
+            3.8,
+            115.47120353763536
+          ],
+          "rotation": -18,
+          "size": [
+            4.6,
+            0.6,
+            4.0
+          ]
+        },
+        {
+          "name": "sea_steps",
+          "type": "water_steps",
+          "position": [
+            175.70820393249937,
+            1.4,
+            123.41267819554184
+          ],
+          "rotation": -18,
+          "size": [
+            3.6,
+            0.0,
+            4.6
+          ]
+        },
+        {
+          "name": "beach_house",
+          "type": "villa",
+          "position": [
+            187.19289872755215,
+            3.0,
+            110.21791463326124
+          ],
+          "rotation": -78,
+          "size": [
+            4.6,
+            4.0,
+            3.8
+          ]
+        },
+        {
+          "name": "seaside_stall",
+          "type": "market_stall",
+          "position": [
+            177.04029404268042,
+            3.8,
+            114.56815808768083
+          ],
+          "rotation": -33,
+          "size": [
+            2.6,
+            2.9,
+            2.4
+          ]
+        }
+      ],
+      "docks": [
+        {
+          "name": "蓝顶岛前码头",
+          "position": [
+            178.79837387624883,
+            1.05,
+            132.92324335849338
+          ],
+          "rotation": -18,
+          "size": [
+            2.8,
+            11.0
+          ],
+          "boat": true
+        },
+        {
+          "name": "蓝顶岛侧码头",
+          "position": [
+            190.0460682764376,
+            1.05,
+            109.2908636501364
+          ],
+          "rotation": 60,
+          "size": [
+            2.6,
+            10.0
+          ],
+          "boat": false
+        }
+      ]
+    },
+    {
+      "id": "island_07_uninhabited",
+      "name": "远景无人小岛",
+      "role": "uninhabited",
+      "position": [
+        -116,
+        -154
+      ],
+      "rotation": 25,
+      "bbox_min": [
+        -129.85166931152344,
+        -8.0,
+        -166.99557495117188
+      ],
+      "bbox_max": [
+        -100.70536804199219,
+        9.121073722839355,
+        -140.45213317871094
+      ],
+      "focus": {
+        "target": [
+          -116.0,
+          2,
+          -154.0
+        ],
+        "distance": 24,
+        "pick_radius": 14
+      },
+      "buildings": [],
+      "docks": []
+    }
+  ]
+}
