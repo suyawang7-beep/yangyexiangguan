@@ -43,8 +43,8 @@ body[data-theme="night"] .celestial-btn{background:radial-gradient(circle at 35%
 .wish-tag:hover{transform:translate(-50%,-14%) scale(1.1);animation-play-state:paused}
 @keyframes wishSway{0%,100%{transform:translate(-50%,-10%) rotate(-2.2deg)}50%{transform:translate(-50%,-10%) rotate(2.4deg)}}
 
-.tree-feijiu{position:absolute;left:22%;bottom:6%;z-index:3;padding:0;border:0;background:transparent;cursor:pointer;transform:translateX(-50%);transition:transform .2s ease}
-.tree-feijiu img{display:block;width:clamp(74px,10vw,116px);height:auto;filter:drop-shadow(0 8px 14px rgba(24,42,78,.28));pointer-events:none}
+.tree-feijiu{position:absolute;left:57%;bottom:18%;z-index:3;padding:0;border:0;background:transparent;cursor:pointer;transform:translateX(-50%);transition:transform .2s ease}
+.tree-feijiu img{display:block;width:clamp(64px,6.2vw,88px);height:auto;filter:drop-shadow(0 8px 14px rgba(24,42,78,.28));pointer-events:none}
 .tree-feijiu:hover{transform:translateX(-50%) translateY(-4px) scale(1.04)}
 .feijiu-bubble{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);white-space:nowrap;padding:6px 12px;border-radius:16px;background:rgba(255,254,251,.94);border:1px solid #fff;color:#243c64;font-size:12.5px;box-shadow:0 8px 20px rgba(28,50,92,.18);pointer-events:none}
 .feijiu-bubble::after{content:'';position:absolute;left:50%;top:100%;transform:translateX(-50%);border:6px solid transparent;border-top-color:rgba(255,254,251,.94)}

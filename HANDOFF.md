@@ -1,15 +1,15 @@
 # HANDOFF.md — 跨代理开发交接记录
 
-## 2026-12-23（第八批）· 星愿之树新美术素材接入（手机日夜无字底图、4 款透明愿签、肥啾待机动画）
+## 2026-12-23（第八批）· 星愿之树双端完整原画闭环（桌面 16:9 + 手机 9:16 日夜底图、4 款透明愿签、肥啾待机与 `tree` 门禁 `GO`）
 
 ### 1. 本批核心交付（分支 `antigravity/winter-sprint-20261223`）
-1. **拉取校验与轻量化压制**（来源 `buzhi-winter-handoff-2026@e9297ad`，10/10 SHA-256 校验通过）：
-   - `assets/decor/winter-tree-mobile-day.webp`（1080×1920，160 KB）与 `winter-tree-mobile-night.webp`（1080×1920，220 KB），已直接绑定为后台可热替换默认图。
-   - `ui-preview/assets/winter-tree/tag-{a,b,c,d}.png`（220×440 RGBA，46–48 KB）与 `feijiu-{a,b,c,d}.png`（360×360 RGBA，64–67 KB）。
-2. **页面升级与实测**（`ui-preview/winter-tree.{html,css,js}`）：
-   - 手机竖屏自动加载高清日/夜无字背景并按花枝锚点挂上 4 款透明摇曳愿签（支持后台 `decor/winter-tree-tag.webp` 覆盖）。
-   - 新增雪地围巾肥啾 4 帧自然节拍待机动画（待机/眨眼/歪头/抖翅）、点击互动气泡，且在动效关闭/后台标签页自动静止节能。
-   - 首页默认仍保持 `homeMode: 'pearl'`（待桌面 16:9 无字日/夜主背景 2 张补齐并通过验收后再切 `tree`）。
+1. **完整 12 张星愿之树原画压制与接入**：
+   - 桌面 16:9 无字日/夜底图：`assets/decor/winter-tree-day.webp`（`1672×941`，201 KB）、`assets/decor/winter-tree-night.webp`（`1672×941`，247 KB），像素级对齐且支持后台独立热替换。
+   - 手机 9:16 无字日/夜底图：`assets/decor/winter-tree-mobile-day.webp`（`1080×1920`，160 KB）、`assets/decor/winter-tree-mobile-night.webp`（`1080×1920`，220 KB）。
+   - 4 款透明摇曳愿签 `ui-preview/assets/winter-tree/tag-{a,b,c,d}.png`（220×440 RGBA）+ 4 帧围巾肥啾待机动画 `feijiu-{a,b,c,d}.png`（360×360 RGBA）。
+2. **双端实测与上线门禁闭环**：
+   - 以 `homeMode='tree'` 直出首页 `/` 实测桌面（1440×900）与手机（390×844）日/夜 4 套状态，0 控制台报错、愿签精准挂于花枝、肥啾站位落在雪地脚印旁且点击互动气泡正常。
+   - `tools/verify-winter-launch-config.mjs` 升级同时识别后台上传目录与随包内置 `assets/`，在 `tests/winter-launch-readiness.mjs` 同时验证无图时阻断 `NO-GO` 与随包完整时 `homeMode='tree'` 取得 **`GO`**；继续保留后台 `homeMode='pearl'` 一键回滚能力。
 
 ---
 

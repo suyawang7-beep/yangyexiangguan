@@ -12,9 +12,11 @@
  * Strictly read-only: opens SQLite with { readOnly: true } and never modifies any file or table.
  */
 import { existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 
+const DEFAULT_BUNDLED_ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'assets');
 const TEST_MARKER_RE = /(测试|合成|占位|示例|演练|demo|fixture|smoke|synthetic|placeholder|dummy|(^|[-_])test([-_]|$))/i;
 const TOY_KEYS = new Set(['bird', 'cat', 'lighthouse', 'tree', 'house', 'star', 'zhizhi', 'caicai', 'prince']);
 const DEFAULT_REWARDS = [
@@ -30,15 +32,16 @@ const EXPECTED_COINS = 200;
 const EXPECTED_TICKETS = 8;
 
 function parseArgs(argv) {
-  const opts = { db: '', assets: '', requireEnabled: false };
+  const opts = { db: '', assets: '', bundledAssets: DEFAULT_BUNDLED_ASSETS, requireEnabled: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--db') opts.db = argv[++i] || '';
     else if (a === '--assets') opts.assets = argv[++i] || '';
+    else if (a === '--bundled-assets') opts.bundledAssets = argv[++i] || '';
     else if (a === '--require-enabled') opts.requireEnabled = true;
   }
   if (!opts.db) {
-    console.error('Usage: node tools/verify-winter-launch-config.mjs --db <island.sqlite> [--assets <asset_dir>] [--require-enabled]');
+    console.error('Usage: node tools/verify-winter-launch-config.mjs --db <island.sqlite> [--assets <asset_dir>] [--bundled-assets <dir>] [--require-enabled]');
     process.exit(1);
   }
   return opts;
@@ -87,11 +90,11 @@ try {
   if (!rawSetting) warnings.push('winter_settings 尚未在后台保存，当前仅使用默认配置');
   if (opts.requireEnabled && !cfg.enabled) blockers.push('冬日庆典总开关 enabled 尚未开启');
 
-  // 0. Check homeMode safety: do not switch to 'tree' without clean day/night art
+  // 0. Check homeMode safety: do not switch to 'tree' without clean day/night art (uploaded or bundled)
   const homeMode = cfg.homeMode || 'pearl';
   if (homeMode === 'tree' && opts.assets) {
     const missingTree = ['decor/winter-tree-day.webp', 'decor/winter-tree-night.webp']
-      .filter(rel => !existsSync(join(opts.assets, rel)));
+      .filter(rel => !existsSync(join(opts.assets, rel)) && !(opts.bundledAssets && existsSync(join(opts.bundledAssets, rel))));
     if (missingTree.length) {
       blockers.push(`首页模式为 tree，但缺少无字底图素材：${missingTree.join(', ')}（请先保持 homeMode='pearl' 回滚方案）`);
     }

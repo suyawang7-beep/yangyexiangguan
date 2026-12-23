@@ -3,15 +3,15 @@ export const WINTER_ASSET_HELP = {
     label: '星愿之树 · 白天无字主背景',
     pages: ['冬日庆典', '首页星愿之树'],
     region: '桌面全画布白天场景（1672×941）',
-    recommendation: '1672×941 无字透明/干净背景 WebP（待美术补充，未上传时使用定稿整图或回退）',
-    description: '用于星愿之树白天主场景；替换后自动刷新缓存版本。'
+    recommendation: '1672×941 无字干净背景 WebP（已内置随包高清原画，后台上传可独立覆盖）',
+    description: '用于星愿之树桌面白天主场景；已随包内置正式无字原画，替换后自动刷新缓存版本。'
   },
   'decor/winter-tree-night.webp': {
     label: '星愿之树 · 夜晚无字主背景',
     pages: ['冬日庆典', '首页星愿之树'],
     region: '桌面全画布夜晚场景（1672×941）',
-    recommendation: '1672×941 无字干净背景 WebP（待美术补充）',
-    description: '用于星愿之树夜晚主场景；支持自动/手动日夜切换。'
+    recommendation: '1672×941 无字干净背景 WebP（已内置随包高清原画，后台上传可独立覆盖）',
+    description: '用于星愿之树桌面夜晚主场景；与白天像素级对齐，支持自动/手动日夜切换。'
   },
   'decor/winter-tree-mobile-day.webp': {
     label: '星愿之树 · 手机竖版白天背景',

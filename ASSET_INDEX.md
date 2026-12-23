@@ -8,8 +8,8 @@
 
 | 序号 | 建议文件名 / 后台点位 | 用途与页面位置 | 建议尺寸 | 是否需要透明背景 | 分层与交付要求 | 优先级 |
 |---|---|---|---|---|---|---|
-| 1 | `winter-tree-day.webp`（后台点位 `decor/winter-tree-day.webp`） | 首页星愿之树 · 桌面白天无字主背景 | `1672 × 941`（或 `1920 × 1080` 横版，≤ 4 MB WebP） | 否（完整画面，不含顶部导航、文字、按钮、余额与愿签） | 必须为**无 UI 字样**的干净白天场景原画（保留树、雪岛、木椅、路灯、灯塔、水面与太阳） | **P0 必补（唯一剩余 P0 缺口）** |
-| 2 | `winter-tree-night.webp`（后台点位 `decor/winter-tree-night.webp`） | 首页星愿之树 · 桌面夜晚无字主背景 | `1672 × 941`（与白天**严格同尺寸同构图**，≤ 4 MB WebP） | 否（完整画面，不含文字与 UI 按钮） | 与白天底图像素级对齐（仅光影、月亮、灯塔光束与水面反光变化），避免日夜切换抖动 | **P0 必补（唯一剩余 P0 缺口）** |
+| 1 | `winter-tree-day.webp`（后台点位 `decor/winter-tree-day.webp`） | 首页星愿之树 · 桌面白天无字主背景 | `1672 × 941`（16:9 横版，201 KB WebP） | 否 | **✅ 已接入并实测**（像素级无字白天原画，后台上传可热替换） | 已完成 |
+| 2 | `winter-tree-night.webp`（后台点位 `decor/winter-tree-night.webp`） | 首页星愿之树 · 桌面夜晚无字主背景 | `1672 × 941`（与白天像素级对齐，247 KB WebP） | 否 | **✅ 已接入并实测**（像素级无字夜晚原画，后台上传可热替换） | 已完成 |
 | 3 | `winter-tree-mobile-day.webp`（后台点位 `decor/winter-tree-mobile-day.webp`） | 首页星愿之树 · 手机竖版白天背景（`<760px`） | `1080 × 1920`（9:16 竖版，160 KB WebP） | 否 | **✅ 已接入并实测**（来自 `e9297ad`，后台上传可热替换） | 已完成 |
 | 4 | `winter-tree-mobile-night.webp`（后台点位 `decor/winter-tree-mobile-night.webp`） | 首页星愿之树 · 手机竖版夜晚背景（`<760px`） | `1080 × 1920`（与白天像素级对齐，220 KB WebP） | 否 | **✅ 已接入并实测**（来自 `e9297ad`，后台上传可热替换） | 已完成 |
 | 5 | `tag-a~d.png` + `decor/winter-tree-tag.webp` | 树枝挂点 4 款透明愿签（雪花/花朵/弯月/四角星） | `220 × 440` 透明 PNG（原图 512×1024） | **是（透明底）** | **✅ 已接入并实测**（默认 4 款轮换摇曳，后台上传 `decor/winter-tree-tag.webp` 可统一热覆盖） | 已完成 |
@@ -20,7 +20,7 @@
 
 ## 2. 已接入并验证通过的 32 项后台受管素材槽位（`server/winter/assets.mjs`）
 
-- **星愿之树（5 项，手机日/夜底图 + 4 款愿签 + 4 帧肥啾已落盘；仅桌面无字日/夜底图待补）**：`decor/winter-tree-{day,night,mobile-day,mobile-night,tag}.webp` + `ui-preview/assets/winter-tree/{tag-a..d,feijiu-a..d}.png`
+- **星愿之树（5 项，双端日/夜无字底图 + 4 款愿签 + 4 帧肥啾已 100% 落盘）**：`decor/winter-tree-{day,night,mobile-day,mobile-night,tag}.webp` + `ui-preview/assets/winter-tree/{tag-a..d,feijiu-a..d}.png`
 - **七日签到（6 项，3 项默认 WebP 已落盘）**：`decor/winter-checkin-{scene,zhizhi,caicai,window,photo,prompt}.webp`
 - **冬日扭蛋屋（10 项，默认 PNG 已落盘）**：`decor/winter-gacha-scene.webp` + `decor/winter-gacha-toy-{bird,cat,lighthouse,tree,house,star,zhizhi,caicai,prince}.webp`
 - **周边商店（1 项，默认海岸图已落盘）**：`decor/winter-pool-coast.webp`

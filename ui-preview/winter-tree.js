@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const PREF_KEY = 'buzhi.winter.tree.daynight';
-  const ANCHORS = [[26.4,48.7],[32.6,47.7],[37.5,35.4],[40.3,48.8],[41.7,33.1],[45.6,35.5],[54.5,26.4],[55.8,45.6],[61.6,38.2],[66.4,42.1],[72.4,37.6]];
+  const ANCHORS = [[21,36],[30,22],[40,14],[48,26],[57,10],[66,22],[76,30],[71,44],[36,38],[54,34],[62,40]];
   const MOBILE_ANCHORS = [[16,24],[28,16],[40,8],[53,13],[66,6],[78,18],[84,30],[69,34],[24,36],[48,26],[59,24]];
   const DEFAULT_TAG_ARTS = [
     '/assets/winter-tree/tag-a.png',

@@ -227,12 +227,18 @@ test('verify-winter-launch-config.mjs blocks test items, empty/zero-stock pools,
     assert.equal(r3.report.summary.checkinTotalCoins, 200);
     assert.equal(r3.report.summary.checkinTotalTickets, 8);
 
-    // Case 4: Switching homeMode to 'tree' without clean day/night art -> NO-GO
+    // Case 4A: Switching homeMode to 'tree' without clean day/night art (neither uploaded nor bundled) -> NO-GO
     const cfgTree = festival.adminDetail().config;
     festival.save({ ...cfgTree, homeMode: 'tree', confirmed: true, revision: cfgTree.revision });
-    const rTree = runGuard(dbPath, assetsDir, ['--require-enabled']);
-    assert.equal(rTree.code, 2);
-    assert.ok(rTree.report.blockers.some(b => b.includes('首页模式为 tree')));
+    const rTreeMissing = runGuard(dbPath, assetsDir, ['--require-enabled', '--bundled-assets', join(scratch, 'no-bundled')]);
+    assert.equal(rTreeMissing.code, 2);
+    assert.ok(rTreeMissing.report.blockers.some(b => b.includes('首页模式为 tree')));
+
+    // Case 4B: With bundled clean desktop day/night art present in repo assets/ -> homeMode='tree' achieves GO
+    const rTreeOk = runGuard(dbPath, assetsDir, ['--require-enabled']);
+    assert.equal(rTreeOk.code, 0, JSON.stringify(rTreeOk.report));
+    assert.equal(rTreeOk.report.verdict, 'GO');
+    assert.equal(rTreeOk.report.summary.homeMode, 'tree');
 
     // Case 5: Pool stock exhausted -> NO-GO
     const cfgStock = festival.adminDetail().config;
