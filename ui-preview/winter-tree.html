@@ -7,12 +7,12 @@
 <link rel="icon" href="/assets/island-mark.svg" type="image/svg+xml">
 <title>星愿之树 · 不吱岛冬日庆典</title>
 <link rel="stylesheet" href="/assets/fonts/signature.css">
-<link rel="stylesheet" href="/winter-tree.css?v=20261223-4">
+<link rel="stylesheet" href="/winter-tree-fx.css?v=20261224-fx3">
+<link rel="stylesheet" href="/winter-tree.css?v=20261224-fx3">
 </head>
 <body data-page="winter-tree" data-theme="day" data-motion="on">
 <div class="tree-world" id="tree-world">
-  <div class="tree-backdrop" id="tree-backdrop" aria-hidden="true"></div>
-  <canvas id="tree-particles" aria-hidden="true"></canvas>
+  <div id="tree-fx-stage" class="tree-fx-stage"></div>
 
   <header class="tree-nav">
     <a class="tree-brand" href="/"><img src="/assets/island-mark.svg" alt="" width="30" height="30"><span><strong>不吱岛</strong><small>BUZHI ISLAND</small></span></a>
@@ -44,8 +44,7 @@
       <button class="celestial-btn" type="button" id="wt-daynight" aria-label="切换白天与夜晚" title="切换白天 / 夜晚">☀</button>
       <button class="tool-btn" type="button" id="wt-auto-day" title="恢复北京时间自动日夜">自动</button>
       <button class="tool-btn" type="button" id="wt-fullscreen" aria-label="全屏" title="全屏">⛶</button>
-      <button class="tool-btn spark-btn" type="button" id="wt-spark" aria-pressed="false" title="切换粒子光点圣诞树">✦ 粒子星愿</button>
-      <button class="tool-btn" type="button" id="wt-replay" aria-label="重播粒子" title="重播光点">↻</button>
+      <button class="tool-btn" type="button" id="wt-replay" aria-label="重播星愿开场" title="重播开场演出">↻</button>
     </div>
 
     <div class="tree-center" id="tree-center">
@@ -79,6 +78,13 @@
   </main>
 </div>
 
+<div class="wt-intro-open-wrap" id="wt-intro-wrap" hidden>
+  <button type="button" class="fxp-open" id="wt-intro-open">拆开冬日礼物</button>
+</div>
+<div class="wt-intro-skip-wrap" id="wt-intro-skip-wrap" hidden>
+  <button type="button" id="wt-intro-skip">跳过 ›</button>
+</div>
+
 <dialog id="wt-modal" class="wt-dialog" aria-label="星愿弹窗">
   <div class="wt-dialog-head">
     <h2 id="wt-modal-title">星愿</h2>
@@ -92,7 +98,8 @@
   </form>
 </dialog>
 
-<script defer src="/winter-tree.js?v=20261223-4"></script>
-<script defer src="/winter-tree-spark.js?v=20261223-4"></script>
+<script defer src="/winter-tree-fx-geometry.js?v=20261224-fx3"></script>
+<script defer src="/winter-tree-fx.js?v=20261224-fx3"></script>
+<script defer src="/winter-tree.js?v=20261224-fx3"></script>
 </body>
 </html>

@@ -2,6 +2,8 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const PREF_KEY = 'buzhi.winter.tree.daynight';
+  const INTRO_KEY = 'buzhi.winter.tree.intro.v1';
+  const NY_KEY = 'buzhi.winter.tree.ny2027';
   const ANCHORS = [[21,36],[30,22],[40,14],[48,26],[57,10],[66,22],[76,30],[71,44],[36,38],[54,34],[62,40]];
   const MOBILE_ANCHORS = [[16,24],[28,16],[40,8],[53,13],[66,6],[78,18],[84,30],[69,34],[24,36],[48,26],[59,24]];
   const DEFAULT_TAG_ARTS = [
@@ -29,11 +31,13 @@
   };
   const STAGES = ['幼苗', '展枝', '挂愿', '繁星'];
   const token = () => sessionStorage.getItem('buzhi-online-token') || '';
+  const params = new URLSearchParams(location.search);
 
   let festival = null, manifest = { assets: {}, versions: {} };
   let serverClockOffsetMs = 0, lastSyncAt = 0;
-  let theme = 'day', motion = !matchMedia('(prefers-reduced-motion: reduce)').matches, raf = 0, accentUntil = 0, dots = [];
+  let theme = 'day', motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   let feijiuTimer = 0, feijiuStep = 0, feijiuBubbleTimer = 0, feijiuGreetIdx = 0;
+  let fx = null, introInitialized = false, newYearPlayed = false;
 
   function nowServerIso() {
     return new Date(Date.now() + serverClockOffsetMs).toISOString();
@@ -59,14 +63,19 @@
     return data;
   }
 
+  function bjDate(iso) {
+    return new Date(Date.parse(iso || nowServerIso()) + 28800000);
+  }
   function bjHour(iso) {
-    return new Date(Date.parse(iso || nowServerIso()) + 28800000).getUTCHours();
+    return bjDate(iso).getUTCHours();
   }
   function bjDay(iso) {
-    return new Date(Date.parse(iso || nowServerIso()) + 28800000).toISOString().slice(0, 10);
+    return bjDate(iso).toISOString().slice(0, 10);
   }
 
   function resolveDayNight() {
+    const qTheme = params.get('theme');
+    if (qTheme === 'day' || qTheme === 'night') return qTheme;
     let pref = null;
     try { pref = localStorage.getItem(PREF_KEY); } catch {}
     if (pref === 'day' || pref === 'night') return pref;
@@ -76,20 +85,39 @@
     return (h >= 6 && h < 18) ? 'day' : 'night';
   }
 
-  function applyTheme() {
-    document.body.dataset.theme = theme;
-    $('wt-daynight').textContent = theme === 'day' ? '☀' : '☾';
+  function assetUrl(key) {
+    return manifest.assets?.[key] ? '/assets/' + key + '?v=' + (manifest.versions?.[key] || 1) : '';
+  }
+
+  function hasCleanArt() {
     const isMobile = innerWidth < 760;
     const mobileKey = theme === 'day' ? 'decor/winter-tree-mobile-day.webp' : 'decor/winter-tree-mobile-night.webp';
     const deskKey = theme === 'day' ? 'decor/winter-tree-day.webp' : 'decor/winter-tree-night.webp';
-    const chosen = (isMobile && manifest.assets?.[mobileKey]) ? mobileKey : (manifest.assets?.[deskKey] ? deskKey : null);
-    const bg = $('tree-backdrop');
-    if (chosen) {
-      bg.style.backgroundImage = 'url("/assets/' + chosen + '?v=' + (manifest.versions?.[chosen] || 1) + '")';
-      $('tree-world').classList.add('has-clean-bg');
-    } else {
-      bg.style.backgroundImage = '';
-      $('tree-world').classList.remove('has-clean-bg');
+    return Boolean((isMobile && manifest.assets?.[mobileKey]) || manifest.assets?.[deskKey]);
+  }
+
+  function syncFxAssets() {
+    if (!fx) return;
+    const deskDay = assetUrl('decor/winter-tree-day.webp');
+    const deskNight = assetUrl('decor/winter-tree-night.webp');
+    const mobDay = assetUrl('decor/winter-tree-mobile-day.webp') || deskDay;
+    const mobNight = assetUrl('decor/winter-tree-mobile-night.webp') || deskNight;
+    fx.setArtUrls({
+      desktop: { day: deskDay, night: deskNight },
+      mobile: { day: mobDay, night: mobNight },
+    });
+    const tagKey = 'decor/winter-tree-tag.webp';
+    fx.setTagArt(manifest.assets?.[tagKey] ? assetUrl(tagKey) : '');
+  }
+
+  function applyTheme() {
+    document.body.dataset.theme = theme;
+    $('wt-daynight').textContent = theme === 'day' ? '☀' : '☾';
+    const clean = hasCleanArt();
+    $('tree-world').classList.toggle('has-clean-bg', clean);
+    if (fx) {
+      syncFxAssets();
+      fx.setTheme(theme);
     }
   }
 
@@ -106,13 +134,17 @@
   }
 
   function renderWishes() {
+    const list = (festival?.wishes || []).slice(0, ANCHORS.length);
+    if (fx) {
+      fx.setWishes(list);
+      return;
+    }
     const box = $('wt-tags');
     box.replaceChildren();
     const anchors = innerWidth < 760 ? MOBILE_ANCHORS : ANCHORS;
-    const list = (festival?.wishes || []).slice(0, anchors.length);
     const tagKey = 'decor/winter-tree-tag.webp';
     const hasCustomTag = Boolean(manifest.assets?.[tagKey]);
-    const customUrl = hasCustomTag ? '/assets/' + tagKey + '?v=' + (manifest.versions?.[tagKey] || 1) : '';
+    const customUrl = hasCustomTag ? assetUrl(tagKey) : '';
     list.forEach((w, i) => {
       const [x, y] = anchors[i];
       const btn = document.createElement('button');
@@ -183,8 +215,12 @@
       await api('winter/wish', { message }, true);
       $('wt-modal-msg').textContent = '心愿已提交，等待岛主审核后匿名挂上树。';
       $('wt-wish-form').hidden = true;
-      burst();
-      window.WTSpark?.burst();
+      if (fx && motion) {
+        $('wt-modal').close();
+        fx.sendWish($('wt-write'), () => {
+          openModal('心愿已送出 ✦', '你的心愿星光已飞向星愿之树，等待岛主审核后匿名挂上枝头。', false);
+        });
+      }
       await loadFestival();
     } catch (err) {
       $('wt-modal-msg').textContent = err.message;
@@ -203,6 +239,7 @@
     theme = resolveDayNight();
     applyTheme();
   };
+
   function setFeijiuFrame(idx) {
     const img = $('wt-feijiu-img');
     if (img) img.src = FEIJIU_FRAMES[idx] || FEIJIU_FRAMES[0];
@@ -241,54 +278,86 @@
     };
   }
 
-  $('wt-motion').onclick = () => {
-    motion = !motion;
+  function updateMotionUi() {
     document.body.dataset.motion = motion ? 'on' : 'off';
     $('wt-motion').setAttribute('aria-pressed', String(motion));
     $('wt-motion').textContent = motion ? '动效 · 开' : '动效 · 关';
-    if (motion) { startParticles(); startFeijiu(); } else { stopParticles(); stopFeijiu(); }
+  }
+
+  $('wt-motion').onclick = () => {
+    motion = !motion;
+    updateMotionUi();
+    if (fx) fx.setMotion(motion);
+    if (motion) { startFeijiu(); } else { stopFeijiu(); document.body.classList.remove('wt-intro-active'); }
   };
-  $('wt-replay').onclick = () => { if (motion) burst(); };
+  $('wt-replay').onclick = () => {
+    if (!motion || !fx || !hasCleanArt()) return;
+    fx.playIntro();
+  };
   $('wt-fullscreen').onclick = async () => {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
     } catch {}
   };
+  if ($('wt-intro-open')) $('wt-intro-open').onclick = () => fx && fx.playIntro();
+  if ($('wt-intro-skip')) $('wt-intro-skip').onclick = () => fx && fx.skipIntro();
 
-  const canvas = $('tree-particles'), ctx = canvas.getContext('2d');
-  let lastMobileState = innerWidth < 760;
-  function resizeCanvas() {
-    const d = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = Math.round(innerWidth * d);
-    canvas.height = Math.round(innerHeight * d);
-    ctx.setTransform(d, 0, 0, d, 0, 0);
-    const count = innerWidth < 760 ? 22 : 42;
-    dots = Array.from({ length: count }, () => ({ x: Math.random(), y: Math.random(), s: .4 + Math.random() * .8, v: .012 + Math.random() * .022, p: Math.random() * 6.28 }));
-    applyTheme();
-    const nowMobile = innerWidth < 760;
-    if (nowMobile !== lastMobileState) {
-      lastMobileState = nowMobile;
-      if (festival) renderWishes();
+  function initFx() {
+    if (fx || !window.BuzhiTreeFX || !$('tree-fx-stage')) return;
+    $('tree-world').classList.add('has-fx');
+    fx = window.BuzhiTreeFX.create({
+      root: $('tree-fx-stage'),
+      theme,
+      motion,
+      lowPerf: params.get('low') === '1',
+      wishes: (festival?.wishes || []).slice(0, ANCHORS.length),
+      onUi: () => {
+        if ($('wt-intro-skip-wrap')) $('wt-intro-skip-wrap').hidden = true;
+        document.body.classList.remove('wt-intro-active');
+      },
+      onState: m => {
+        const isIntro = m === 'await' || m === 'intro';
+        if ($('wt-intro-wrap')) $('wt-intro-wrap').hidden = m !== 'await';
+        if ($('wt-intro-skip-wrap')) $('wt-intro-skip-wrap').hidden = !isIntro;
+        if (isIntro) document.body.classList.add('wt-intro-active');
+        else document.body.classList.remove('wt-intro-active');
+      },
+      onIntroDone: () => {
+        try { localStorage.setItem(INTRO_KEY, '1'); } catch {}
+      },
+      onTag: w => openModal('岛民的冬日心愿', w.message, false),
+    });
+    syncFxAssets();
+  }
+
+  function maybeStartIntro() {
+    if (introInitialized || !fx) return;
+    introInitialized = true;
+    if (!motion || !hasCleanArt()) return;
+    if (params.get('newyear') === '1') {
+      newYearPlayed = true;
+      setTimeout(() => fx.newYear(), 350);
+      return;
+    }
+    let seen = false;
+    try { seen = localStorage.getItem(INTRO_KEY) === '1'; } catch {}
+    if (params.get('intro') === '1' || (!seen && params.get('intro') !== '0')) {
+      fx.prepareIntro();
     }
   }
-  function drawFrame(t) {
-    if (!motion || document.hidden) { raf = 0; return; }
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
-    for (const p of dots) {
-      p.y = (p.y + p.v / 60) % 1;
-      ctx.globalAlpha = (.16 + .20 * (1 + Math.sin(t / 1400 + p.p)) / 2) + (t < accentUntil ? .18 : 0);
-      ctx.fillStyle = '#fff';
-      ctx.beginPath();
-      ctx.arc(p.x * innerWidth + Math.sin(t / 5000 + p.p) * 3, p.y * innerHeight, p.s, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-    raf = requestAnimationFrame(drawFrame);
+
+  function checkNewYearClimax() {
+    if (newYearPlayed || !fx || !motion || !hasCleanArt()) return;
+    if (fx.state.mode !== 'idle') return;
+    const d = bjDate();
+    const isMidnightWindow = d.getUTCFullYear() === 2027 && d.getUTCMonth() === 0 && d.getUTCDate() === 1 && d.getUTCHours() === 0 && d.getUTCMinutes() < 5;
+    if (!isMidnightWindow) return;
+    try { if (localStorage.getItem(NY_KEY) === '1') { newYearPlayed = true; return; } } catch {}
+    newYearPlayed = true;
+    try { localStorage.setItem(NY_KEY, '1'); } catch {}
+    fx.newYear();
   }
-  function stopParticles() { if (raf) cancelAnimationFrame(raf); raf = 0; ctx.clearRect(0, 0, innerWidth, innerHeight); }
-  function startParticles() { if (motion && !raf && !document.hidden) raf = requestAnimationFrame(drawFrame); }
-  function burst() { if (motion) { accentUntil = performance.now() + 1400; startParticles(); } }
 
   async function loadManifest() {
     try {
@@ -303,6 +372,7 @@
       theme = next;
       applyTheme();
     }
+    checkNewYearClimax();
   }
 
   async function loadFestival() {
@@ -316,13 +386,13 @@
     const stage = festival.stage || 1;
     renderFallbackTree(stage);
     renderWishes();
-    window.WTSpark?.setWishes((festival.wishes || []).map(w => w.message));
     const dayKey = bjDay(festival.serverTime);
     const scheduleText = festival.liveLabel || LIVE_SCHEDULE[dayKey] || '冬日庆典进行中';
     $('wt-live').textContent = '今日直播 · ' + scheduleText;
     $('wt-growth').textContent = festival.active
       ? '阶段：' + (STAGES[stage - 1] || '幼苗') + ' · 已挂上 ' + (festival.count || 0) + ' 份心愿'
       : '冬日庆典未开放或已结束（当前预览模式）';
+    checkNewYearClimax();
   }
 
   async function refreshAll() {
@@ -341,13 +411,19 @@
     } catch {}
   }
 
-  addEventListener('resize', resizeCanvas);
+  let lastMobileState = innerWidth < 760;
+  addEventListener('resize', () => {
+    applyTheme();
+    const nowMobile = innerWidth < 760;
+    if (nowMobile !== lastMobileState) {
+      lastMobileState = nowMobile;
+      if (festival) renderWishes();
+    }
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      stopParticles();
       stopFeijiu();
     } else {
-      startParticles();
       startFeijiu();
       syncThemeIfChanged();
       if (Date.now() - lastSyncAt > 30000) refreshAll();
@@ -361,9 +437,13 @@
   }, 60000);
 
   (async () => {
+    updateMotionUi();
     await loadManifest();
     await Promise.all([loadFestival().catch(() => {}), loadWallet()]);
-    resizeCanvas();
-    if (motion) { startParticles(); startFeijiu(); }
+    initFx();
+    applyTheme();
+    renderWishes();
+    maybeStartIntro();
+    if (motion) startFeijiu();
   })();
 })();

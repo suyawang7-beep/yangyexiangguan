@@ -80,7 +80,7 @@
     const st = {
       theme: opts.theme || 'night', motion: opts.motion !== false && !reduce, lowPerf: !!opts.lowPerf,
       wishes: [], mode: 'idle', T: 0, t0: 0, now: 0, raf: 0, last: 0, W: 0, H: 0, dpr: 1, lay: null, layout: '',
-      frameCost: [], autoLow: false,
+      frameCost: [], autoLow: false, artUrls: null, customTagUrl: "",
     };
     root.classList.add('fx-root');
     root.innerHTML = '';
@@ -155,7 +155,8 @@
         flake: M([50, mobile ? 44 : 34]), flakeR: Math.min(W, H) * (mobile ? .1 : .075),
         vortex: [trunk.p[0][0], lerp(trunk.p[0][1], H, mobile ? .32 : .28)],
       };
-      art.style.backgroundImage = `url("${ART[st.layout][st.theme]}")`;
+      const bgUrl = (st.artUrls && st.artUrls[st.layout] && st.artUrls[st.layout][st.theme]) || ART[st.layout][st.theme];
+      art.style.backgroundImage = bgUrl ? `url("${bgUrl}")` : "";
       buildIdle();
       renderTags(st.mode === 'await' || (st.mode === 'intro' && !st.tagsShown));
       if (st.mode === 'await') veilFrame(0);
@@ -213,7 +214,8 @@
         b.style.setProperty('--delay', (animateIntro ? i * .16 : 0) + 's');
         b.style.setProperty('--sway', rnd(2.6, 4.2).toFixed(2) + 's');
         b.setAttribute('aria-label', '查看愿签：' + w.message);
-        b.innerHTML = `<i class="fx-thread"></i><img src="${TAG_ART[i % 4]}" alt="" decoding="async">`;
+        const src = st.customTagUrl || TAG_ART[i % 4];
+        b.innerHTML = `<i class="fx-thread"></i><img src="${src}" alt="" decoding="async">`;
         b.onclick = () => openTag(i, b);
         if (animateIntro) b.classList.add('fx-tag-wait');
         tags.appendChild(b);
@@ -691,7 +693,9 @@
         setupIntro(); st.mode = 'intro'; st.T = 0; opts.onState && opts.onState('intro'); start();
       },
       skipIntro() { if (st.mode === 'await' || st.mode === 'intro') finishIntro(); },
-      setTheme(t) { st.theme = t; art.style.backgroundImage = `url("${ART[st.layout][t]}")`; root.dataset.theme = t; if (st.mode === 'await') veilFrame(0); },
+      setTheme(t) { st.theme = t; const bgUrl = (st.artUrls && st.artUrls[st.layout] && st.artUrls[st.layout][t]) || ART[st.layout][t]; art.style.backgroundImage = bgUrl ? `url("${bgUrl}")` : ""; root.dataset.theme = t; if (st.mode === 'await') veilFrame(0); },
+      setArtUrls(urls) { st.artUrls = urls || null; api.setTheme(st.theme); },
+      setTagArt(url) { const next = url || ""; if (next !== st.customTagUrl) { st.customTagUrl = next; renderTags(st.mode === 'await' || (st.mode === 'intro' && !st.tagsShown)); } },
       setMotion(on) {
         st.motion = !!on && !reduce; root.dataset.motion = st.motion ? 'on' : 'off';
         if (!st.motion) { if (st.mode !== 'idle') finishIntro(); ny = null; wishStar = null; motes = []; stop(); } else start();
