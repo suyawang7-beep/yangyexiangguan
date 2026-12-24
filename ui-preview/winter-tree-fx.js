@@ -100,35 +100,37 @@
     tags.setAttribute('aria-label', '公开愿签');
     const vx = veil.getContext('2d'), gx = glow.getContext('2d'), sx = snow.getContext('2d');
     const maskCanvas = document.createElement('canvas'), mx = maskCanvas.getContext('2d');
+    const treeVeil = document.createElement('canvas'), tvx = treeVeil.getContext('2d');
     function el(tag, cls) { const n = document.createElement(tag); n.className = cls; if (tag === 'canvas') n.setAttribute('aria-hidden', 'true'); return n; }
 
     /* ---------- 局部树体轮廓遮罩（仅覆盖古树本身，不压暗海面/灯塔/远山/月亮） ---------- */
     function buildTreeMask() {
       const L = st.lay, w = veil.width, h = veil.height, k = .5;
-      maskCanvas.width = w; maskCanvas.height = h;
+      maskCanvas.width = treeVeil.width = w;
+      maskCanvas.height = treeVeil.height = h;
       mx.setTransform(k, 0, 0, k, 0, 0);
       mx.clearRect(0, 0, st.W, st.H);
-      // 树干轮廓
-      for (let d = 0; d <= L.trunk.len; d += Math.max(6, L.unit * .45)) {
+      // 树干轮廓（饱满覆盖树干与积雪高光）
+      for (let d = 0; d <= L.trunk.len; d += Math.max(5, L.unit * .35)) {
         const pt = at(L.trunk, d);
-        const r = L.trunkW[Math.min(Math.floor(pt[2]), L.trunkW.length - 1)] * .78;
-        mx.globalAlpha = .72;
+        const r = L.trunkW[Math.min(Math.floor(pt[2]), L.trunkW.length - 1)] * .88;
+        mx.globalAlpha = .92;
         mx.drawImage(SOFT, pt[0] - r, pt[1] - r, r * 2, r * 2);
       }
-      // 树枝轮廓（紧贴真实枝干，不溢出到夜空）
+      // 树枝轮廓
       for (const b of L.branches) {
-        for (let d = 0; d <= b.own.len; d += Math.max(6, L.unit * .45)) {
+        for (let d = 0; d <= b.own.len; d += Math.max(5, L.unit * .35)) {
           const pt = at(b.own, d), u = d / (b.own.len || 1);
-          const r = L.unit * lerp(1.05, .65, u);
-          mx.globalAlpha = .54;
+          const r = L.unit * lerp(1.35, .85, u);
+          mx.globalAlpha = .82;
           mx.drawImage(SOFT, pt[0] - r, pt[1] - r, r * 2, r * 2);
         }
       }
-      // 树冠霜花团轮廓（稀疏采样，只覆盖花冠本身）
-      const step = Math.max(1, Math.floor(L.canopy.length / 260));
+      // 树冠霜花团轮廓（覆盖粉白花瓣使其在 0–4s 明显沉睡）
+      const step = Math.max(1, Math.floor(L.canopy.length / 360));
       for (let i = 0; i < L.canopy.length; i += step) {
-        const c = L.canopy[i], r = L.unit * (c.petal ? 1.55 : 1.15);
-        mx.globalAlpha = .42;
+        const c = L.canopy[i], r = L.unit * (c.petal ? 1.75 : 1.25);
+        mx.globalAlpha = .68;
         mx.drawImage(SOFT, c.x - r, c.y - r, r * 2, r * 2);
       }
       mx.globalAlpha = 1;
@@ -367,52 +369,63 @@
       ctx.restore(); ctx.globalAlpha = 1;
     }
 
-    /* ---------- 局部树体微暗层：只让古树稍暗，海面/灯塔/远山/月亮始终正常可见 ---------- */
+    /* ---------- 双层渐进暗度：环境轻暗（~35%，海面/灯塔/月亮仍清晰）+ 树体深沉（~85%，随流光逐级唤醒） ---------- */
     function veilFrame(T) {
       const L = st.lay, w = veil.width, h = veil.height, k = .5;
       vx.setTransform(1, 0, 0, 1, 0, 0);
       vx.globalCompositeOperation = 'source-over';
       vx.clearRect(0, 0, w, h);
-      // 8.2–9.8s 剩余微暗平滑退尽（环境未曾变暗，绝无全屏突然变亮）
-      const settle = clamp((T - 8.2) / 1.6);
-      if (settle >= 1) return;
       const day = st.theme === 'day';
-      const dimAlpha = (day ? .30 : .46) * (1 - easeInOut(settle));
-      // 1. 先绘制预先生成的局部树体遮罩，再用 source-in 着上与夜空同色系的柔和冷暗色
-      vx.drawImage(maskCanvas, 0, 0);
-      vx.globalCompositeOperation = 'source-in';
-      vx.fillStyle = day ? `rgba(92,118,162,${dimAlpha.toFixed(3)})` : `rgba(16,36,86,${dimAlpha.toFixed(3)})`;
-      vx.fillRect(0, 0, w, h);
-      if (T < 4.0) { vx.globalCompositeOperation = 'source-over'; return; }
-      // 2. 沿真实树干、逐级树枝与已汇聚霜花处柔边解除局部微暗
-      vx.setTransform(k, 0, 0, k, 0, 0);
-      vx.globalCompositeOperation = 'destination-out';
-      const liftPath = (pl, maxD, rFn, alpha) => {
-        if (maxD <= 0) return;
-        vx.globalAlpha = alpha;
-        for (let d = 0; d <= maxD; d += Math.max(7, L.unit * .42)) {
-          const pt = at(pl, d), u = d / (pl.len || 1);
-          const edgeFade = clamp((maxD - d) / (L.unit * 2.5));
-          const r = rFn(pt[2], u);
-          vx.globalAlpha = alpha * (.45 + .55 * edgeFade);
-          vx.drawImage(SOFT, pt[0] - r, pt[1] - r, r * 2, r * 2);
+      // 1. 环境轻暗层（0–7.6s 保持 ~35% 柔和夜幕，7.6–10.0s 平滑回亮，绝不挖手电筒圆洞）
+      const ambLift = easeInOut(clamp((T - 7.6) / 2.4));
+      const ambAlpha = (day ? .20 : .36) * (1 - ambLift);
+      if (ambAlpha > .005) {
+        vx.fillStyle = day ? `rgba(108,132,175,${ambAlpha.toFixed(3)})` : `rgba(6,13,36,${ambAlpha.toFixed(3)})`;
+        vx.fillRect(0, 0, w, h);
+      }
+      // 2. 树体深暗层（叠加在环境轻暗上，使树体总暗度达到 ~85%，仅在离屏 treeVeil 中沿树干/树枝/霜花逐级解除）
+      const treeSettle = easeInOut(clamp((T - 8.2) / 1.6));
+      const treeAlpha = (day ? .48 : .76) * (1 - treeSettle);
+      if (treeAlpha > .005) {
+        tvx.setTransform(1, 0, 0, 1, 0, 0);
+        tvx.globalCompositeOperation = 'source-over';
+        tvx.clearRect(0, 0, w, h);
+        tvx.drawImage(maskCanvas, 0, 0);
+        tvx.globalCompositeOperation = 'source-in';
+        tvx.fillStyle = day ? `rgba(82,108,154,${treeAlpha.toFixed(3)})` : `rgba(7,15,42,${treeAlpha.toFixed(3)})`;
+        tvx.fillRect(0, 0, w, h);
+        if (T >= 4.0) {
+          tvx.setTransform(k, 0, 0, k, 0, 0);
+          tvx.globalCompositeOperation = 'destination-out';
+          const liftPath = (pl, maxD, rFn, alpha) => {
+            if (maxD <= 0) return;
+            for (let d = 0; d <= maxD; d += Math.max(6, L.unit * .38)) {
+              const pt = at(pl, d), u = d / (pl.len || 1);
+              const edgeFade = clamp((maxD - d) / (L.unit * 2.5));
+              const r = rFn(pt[2], u);
+              tvx.globalAlpha = alpha * (.45 + .55 * edgeFade);
+              tvx.drawImage(SOFT, pt[0] - r, pt[1] - r, r * 2, r * 2);
+            }
+          };
+          const tf = easeInOut(clamp((T - 4.0) / 1.9)) * L.trunk.len;
+          liftPath(L.trunk, tf, idx => L.trunkW[Math.min(Math.floor(idx), L.trunkW.length - 1)] * .95, .96);
+          for (const b of L.branches) {
+            if (T <= b.t0) continue;
+            const p = easeInOut(clamp((T - b.t0) / (b.t1 - b.t0 || 1)));
+            liftPath(b.own, p * b.own.len, (_, u) => L.unit * lerp(1.65, 1.05, u), .92);
+          }
+          for (const d of dust) {
+            if (d.arr < 0 || d.hx == null) continue;
+            const u = easeOut(clamp((T - d.arr) / 1.15));
+            const r = d.wakeR * 1.2 * u;
+            tvx.globalAlpha = .82 * u;
+            tvx.drawImage(SOFT, d.hx - r, d.hy - r, r * 2, r * 2);
+          }
+          tvx.globalAlpha = 1;
         }
-      };
-      const tf = easeInOut(clamp((T - 4.0) / 1.9)) * L.trunk.len;
-      liftPath(L.trunk, tf, idx => L.trunkW[Math.min(Math.floor(idx), L.trunkW.length - 1)] * .82, .9);
-      for (const b of L.branches) {
-        if (T <= b.t0) continue;
-        const p = easeInOut(clamp((T - b.t0) / (b.t1 - b.t0 || 1)));
-        liftPath(b.own, p * b.own.len, (_, u) => L.unit * lerp(1.55, 1.0, u), .85);
+        tvx.globalCompositeOperation = 'source-over';
+        vx.drawImage(treeVeil, 0, 0);
       }
-      for (const d of dust) {
-        if (d.arr < 0 || d.hx == null) continue;
-        const u = easeOut(clamp((T - d.arr) / 1.15));
-        const r = d.wakeR * u;
-        vx.globalAlpha = .72 * u;
-        vx.drawImage(SOFT, d.hx - r, d.hy - r, r * 2, r * 2);
-      }
-      vx.globalAlpha = 1; vx.globalCompositeOperation = 'source-over';
     }
 
     /* ---------- 独立叠加的银白细流光（树干攀升 + 枝条交叉处逐级分流） ---------- */
