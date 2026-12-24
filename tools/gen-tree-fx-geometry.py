@@ -8,9 +8,9 @@ random.seed(7)
 ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'
 CFG = {
   'desktop': dict(file='assets/decor/winter-tree-night.webp', box=(14, 8, 83, 47.5), n=1400,
-                  exclude=[(30, 35, 37, 41)]),  # snow buddy on branch
+                  exclude=[(30, 35, 37, 41), (59, 41, 67, 50)]),  # snow buddy & street lamp
   'mobile': dict(file='assets/decor/winter-tree-mobile-night.webp', box=(2, 29, 97, 54.5), n=1100,
-                 exclude=[]),
+                 exclude=[(65, 51, 75, 60)]),
 }
 # Hand-calibrated against the painted art (percent of image width/height).
 # trunk: root -> crown. branches: parent = -1 (trunk) or branch index; pts start near parent.

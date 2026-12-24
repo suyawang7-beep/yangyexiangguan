@@ -99,42 +99,7 @@
     [art, veil, glow, tags, snow].forEach(n => root.appendChild(n));
     tags.setAttribute('aria-label', '公开愿签');
     const vx = veil.getContext('2d'), gx = glow.getContext('2d'), sx = snow.getContext('2d');
-    const maskCanvas = document.createElement('canvas'), mx = maskCanvas.getContext('2d');
-    const treeVeil = document.createElement('canvas'), tvx = treeVeil.getContext('2d');
     function el(tag, cls) { const n = document.createElement(tag); n.className = cls; if (tag === 'canvas') n.setAttribute('aria-hidden', 'true'); return n; }
-
-    /* ---------- 局部树体轮廓遮罩（仅覆盖古树本身，不压暗海面/灯塔/远山/月亮） ---------- */
-    function buildTreeMask() {
-      const L = st.lay, w = veil.width, h = veil.height, k = .5;
-      maskCanvas.width = treeVeil.width = w;
-      maskCanvas.height = treeVeil.height = h;
-      mx.setTransform(k, 0, 0, k, 0, 0);
-      mx.clearRect(0, 0, st.W, st.H);
-      // 树干轮廓（饱满覆盖树干与积雪高光）
-      for (let d = 0; d <= L.trunk.len; d += Math.max(5, L.unit * .35)) {
-        const pt = at(L.trunk, d);
-        const r = L.trunkW[Math.min(Math.floor(pt[2]), L.trunkW.length - 1)] * .88;
-        mx.globalAlpha = .92;
-        mx.drawImage(SOFT, pt[0] - r, pt[1] - r, r * 2, r * 2);
-      }
-      // 树枝轮廓
-      for (const b of L.branches) {
-        for (let d = 0; d <= b.own.len; d += Math.max(5, L.unit * .35)) {
-          const pt = at(b.own, d), u = d / (b.own.len || 1);
-          const r = L.unit * lerp(1.35, .85, u);
-          mx.globalAlpha = .82;
-          mx.drawImage(SOFT, pt[0] - r, pt[1] - r, r * 2, r * 2);
-        }
-      }
-      // 树冠霜花团轮廓（覆盖粉白花瓣使其在 0–4s 明显沉睡）
-      const step = Math.max(1, Math.floor(L.canopy.length / 360));
-      for (let i = 0; i < L.canopy.length; i += step) {
-        const c = L.canopy[i], r = L.unit * (c.petal ? 1.75 : 1.25);
-        mx.globalAlpha = .68;
-        mx.drawImage(SOFT, c.x - r, c.y - r, r * 2, r * 2);
-      }
-      mx.globalAlpha = 1;
-    }
 
     /* ---------- 布局：原画 cover 映射 + 真实分岔时间表 ---------- */
     function layout() {
@@ -216,7 +181,6 @@
       };
       const bgUrl = (st.artUrls && st.artUrls[st.layout] && st.artUrls[st.layout][st.theme]) || ART[st.layout][st.theme];
       art.style.backgroundImage = bgUrl ? `url("${bgUrl}")` : '';
-      buildTreeMask();
       buildIdle();
       renderTags(st.mode === 'await' || (st.mode === 'intro' && !st.tagsShown));
       if (st.mode === 'await') veilFrame(0);
@@ -369,63 +333,14 @@
       ctx.restore(); ctx.globalAlpha = 1;
     }
 
-    /* ---------- 双层渐进暗度：环境轻暗（~35%，海面/灯塔/月亮仍清晰）+ 树体深沉（~85%，随流光逐级唤醒） ---------- */
+    /* ---------- 均匀暮色滤镜（无任何黑斑遮罩、无手电筒圆圈；随树体点亮平滑回暖） ---------- */
     function veilFrame(T) {
-      const L = st.lay, w = veil.width, h = veil.height, k = .5;
-      vx.setTransform(1, 0, 0, 1, 0, 0);
-      vx.globalCompositeOperation = 'source-over';
-      vx.clearRect(0, 0, w, h);
       const day = st.theme === 'day';
-      // 1. 环境轻暗层（0–7.6s 保持 ~35% 柔和夜幕，7.6–10.0s 平滑回亮，绝不挖手电筒圆洞）
-      const ambLift = easeInOut(clamp((T - 7.6) / 2.4));
-      const ambAlpha = (day ? .20 : .36) * (1 - ambLift);
-      if (ambAlpha > .005) {
-        vx.fillStyle = day ? `rgba(108,132,175,${ambAlpha.toFixed(3)})` : `rgba(6,13,36,${ambAlpha.toFixed(3)})`;
-        vx.fillRect(0, 0, w, h);
-      }
-      // 2. 树体深暗层（叠加在环境轻暗上，使树体总暗度达到 ~85%，仅在离屏 treeVeil 中沿树干/树枝/霜花逐级解除）
-      const treeSettle = easeInOut(clamp((T - 8.2) / 1.6));
-      const treeAlpha = (day ? .48 : .76) * (1 - treeSettle);
-      if (treeAlpha > .005) {
-        tvx.setTransform(1, 0, 0, 1, 0, 0);
-        tvx.globalCompositeOperation = 'source-over';
-        tvx.clearRect(0, 0, w, h);
-        tvx.drawImage(maskCanvas, 0, 0);
-        tvx.globalCompositeOperation = 'source-in';
-        tvx.fillStyle = day ? `rgba(82,108,154,${treeAlpha.toFixed(3)})` : `rgba(7,15,42,${treeAlpha.toFixed(3)})`;
-        tvx.fillRect(0, 0, w, h);
-        if (T >= 4.0) {
-          tvx.setTransform(k, 0, 0, k, 0, 0);
-          tvx.globalCompositeOperation = 'destination-out';
-          const liftPath = (pl, maxD, rFn, alpha) => {
-            if (maxD <= 0) return;
-            for (let d = 0; d <= maxD; d += Math.max(6, L.unit * .38)) {
-              const pt = at(pl, d), u = d / (pl.len || 1);
-              const edgeFade = clamp((maxD - d) / (L.unit * 2.5));
-              const r = rFn(pt[2], u);
-              tvx.globalAlpha = alpha * (.45 + .55 * edgeFade);
-              tvx.drawImage(SOFT, pt[0] - r, pt[1] - r, r * 2, r * 2);
-            }
-          };
-          const tf = easeInOut(clamp((T - 4.0) / 1.9)) * L.trunk.len;
-          liftPath(L.trunk, tf, idx => L.trunkW[Math.min(Math.floor(idx), L.trunkW.length - 1)] * .95, .96);
-          for (const b of L.branches) {
-            if (T <= b.t0) continue;
-            const p = easeInOut(clamp((T - b.t0) / (b.t1 - b.t0 || 1)));
-            liftPath(b.own, p * b.own.len, (_, u) => L.unit * lerp(1.65, 1.05, u), .92);
-          }
-          for (const d of dust) {
-            if (d.arr < 0 || d.hx == null) continue;
-            const u = easeOut(clamp((T - d.arr) / 1.15));
-            const r = d.wakeR * 1.2 * u;
-            tvx.globalAlpha = .82 * u;
-            tvx.drawImage(SOFT, d.hx - r, d.hy - r, r * 2, r * 2);
-          }
-          tvx.globalAlpha = 1;
-        }
-        tvx.globalCompositeOperation = 'source-over';
-        vx.drawImage(treeVeil, 0, 0);
-      }
+      // 0–4s 安静暮色（海面/灯塔/远山/路灯/月亮均干净自然），4.2–9.0s 随流光唤醒平滑回到 100% 原画亮度
+      const wake = easeInOut(clamp((T - 4.2) / 4.8));
+      const br = lerp(day ? .84 : .60, 1, wake);
+      const sat = lerp(day ? .92 : .84, 1, wake);
+      art.style.filter = wake >= .999 ? '' : `brightness(${br.toFixed(3)}) saturate(${sat.toFixed(3)})`;
     }
 
     /* ---------- 独立叠加的银白细流光（树干攀升 + 枝条交叉处逐级分流） ---------- */
@@ -827,7 +742,7 @@
     function stop() { if (st.raf) cancelAnimationFrame(st.raf); st.raf = 0; gx.clearRect(0, 0, st.W, st.H); sx.clearRect(0, 0, st.W, st.H); }
     function finishIntro() {
       st.mode = 'idle'; dust = []; stars = [];
-      veil.classList.remove('on'); revealTags();
+      veil.classList.remove('on'); art.style.filter = ''; revealTags();
       if (!st.uiShown) { st.uiShown = true; opts.onUi && opts.onUi(); }
       opts.onState && opts.onState('idle');
       opts.onIntroDone && opts.onIntroDone();
