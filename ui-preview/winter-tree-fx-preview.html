@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1430">
+<title>星愿之树 · 动效预览（未接入业务）</title>
+<link rel="icon" href="/assets/island-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/winter-tree-fx.css?v=20261224-fx2">
+</head>
+<body class="fxp">
+<div id="fx-stage" class="fx-stage"></div>
+
+<!-- 正式首页 UI 的简化占位：开场结束后渐显 -->
+<header class="fxp-nav" id="fxp-nav">
+  <a class="fxp-brand" href="/"><img src="/assets/island-mark.svg" alt="" width="28" height="28"><span><strong>不吱岛</strong><small>星愿之树 · 动效预览</small></span></a>
+  <a class="fxp-pill" href="/">返回首页</a>
+</header>
+<div class="fxp-title" id="fxp-title"><p>❄ 冬日限定</p><h1>星愿之树</h1><p class="d">12.25 — 12.31</p></div>
+<div class="fxp-actions" id="fxp-actions">
+  <button type="button" class="fxp-cta" id="fxp-write">写下心愿 ↗</button>
+</div>
+
+<!-- 开场 -->
+<div class="fxp-intro" id="fxp-intro" hidden>
+  <button type="button" class="fxp-open" id="fxp-open">拆开冬日礼物</button>
+</div>
+<div class="fxp-introbar" id="fxp-introbar" hidden>
+  <button type="button" id="fxp-skip">跳过 ›</button>
+</div>
+
+<!-- 预览控制（仅预览页存在） -->
+<aside class="fxp-panel" id="fxp-panel" aria-label="动效预览控制">
+  <button type="button" class="fxp-panel-toggle" id="fxp-panel-toggle" aria-expanded="true">预览控制</button>
+  <div class="fxp-panel-body">
+    <p class="fxp-h">四种状态</p>
+    <div class="fxp-row">
+      <button type="button" data-act="intro">① 首次开场</button>
+      <button type="button" data-act="idle">② 日常待机</button>
+      <button type="button" data-act="wish">③ 许愿</button>
+      <button type="button" data-act="approve">③′ 审核通过</button>
+      <button type="button" data-act="newyear">④ 跨年零点</button>
+    </div>
+    <p class="fxp-h">环境</p>
+    <div class="fxp-row">
+      <button type="button" id="fxp-theme">切换白天</button>
+      <button type="button" id="fxp-motion" aria-pressed="true">动效 · 开</button>
+      <button type="button" id="fxp-low" aria-pressed="false">低性能 · 关</button>
+    </div>
+    <p class="fxp-h">公开愿签数量（模拟已审核）</p>
+    <div class="fxp-row">
+      <button type="button" data-wishes="0">0</button>
+      <button type="button" data-wishes="4">4</button>
+      <button type="button" data-wishes="11">11</button>
+      <button type="button" id="fxp-reset">重置首次访问</button>
+    </div>
+    <p class="fxp-status" id="fxp-status" role="status"></p>
+  </div>
+</aside>
+
+<div class="fxp-toast" id="fxp-toast" role="status" hidden></div>
+
+<dialog class="fxp-dialog" id="fxp-dialog">
+  <h2 id="fxp-dlg-title">星愿</h2>
+  <p id="fxp-dlg-msg"></p>
+  <form id="fxp-wish-form" hidden>
+    <textarea id="fxp-wish-input" maxlength="100" rows="3">希望明年也能和大家一起在不吱岛看雪</textarea>
+    <button type="submit" class="fxp-cta">挂上心愿</button>
+  </form>
+  <button type="button" class="fxp-close" id="fxp-dlg-close" aria-label="关闭">×</button>
+</dialog>
+
+<script src="/winter-tree-fx-geometry.js?v=20261224-fx2"></script>
+<script src="/winter-tree-fx.js?v=20261224-fx2"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const INTRO_KEY = 'buzhi-tree-intro-v1';
+  const SAMPLE = ['愿吱吱和菜菜新年快乐', '想和朋友们一起看极光', '考试顺利！', '希望小岛一直热热闹闹', '明年也要一起过冬', '愿家人平安健康', '想抽到雪地肥啾', '新的一年勇敢一点', '愿每个岛民都被温柔以待', '一起去看海上的灯', '冬天快乐'];
+  const params = new URLSearchParams(location.search);
+  let theme = params.get('theme') === 'day' ? 'day' : 'night';
+  let pending = null;
+  const ui = on => document.body.classList.toggle('ui-on', on);
+  const status = () => { const s = fx.state; $('fxp-status').textContent = `状态：${({ await: '开场等待', intro: '开场演出', idle: '日常待机', newyear: '跨年演出' })[s.mode] || s.mode} · ${s.layout === 'mobile' ? '手机 9:16' : '桌面 16:9'} · ${s.theme === 'day' ? '白天' : '夜晚'} · 愿签 ${s.wishes} · ${s.lowPerf ? '低性能' : '标准'}`; };
+  function toast(t) { const n = $('fxp-toast'); n.textContent = t; n.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { n.hidden = true; }, 3200); }
+
+  const fx = BuzhiTreeFX.create({
+    root: $('fx-stage'), theme, lowPerf: params.get('low') === '1',
+    wishes: SAMPLE.slice(0, Number(params.get('wishes') ?? 6)).map(m => ({ message: m })),
+    onUi: () => { $('fxp-introbar').hidden = true; ui(true); },
+    onState: m => {
+      $('fxp-intro').hidden = m !== 'await';
+      $('fxp-introbar').hidden = !(m === 'await' || m === 'intro');
+      document.body.dataset.mode = m;
+      if (m === 'await' || m === 'intro') ui(false);
+      status();
+    },
+    onIntroDone: () => { try { localStorage.setItem(INTRO_KEY, '1'); } catch {} },
+    onTag: w => { $('fxp-dlg-title').textContent = '一份星愿'; $('fxp-dlg-msg').textContent = w.message; $('fxp-wish-form').hidden = true; $('fxp-dialog').showModal(); },
+    onPerf: () => { toast('检测到设备较吃力，已自动降低粒子数量'); status(); },
+  });
+  window.__fx = fx;
+
+  // 首次访问播放完整开场；之后直接显示完整场景
+  let seen = false; try { seen = localStorage.getItem(INTRO_KEY) === '1'; } catch {}
+  if (params.get('intro') === '1' || (!seen && params.get('intro') !== '0')) fx.prepareIntro(); else { ui(true); status(); }
+  if (params.get('state') === 'newyear') setTimeout(() => fx.newYear(), 300);
+
+  $('fxp-open').onclick = () => fx.playIntro();
+  $('fxp-skip').onclick = () => fx.skipIntro();
+
+  function openWish() { $('fxp-dlg-title').textContent = '写下心愿'; $('fxp-dlg-msg').textContent = '审核通过后匿名挂上树。'; $('fxp-wish-form').hidden = false; $('fxp-dialog').showModal(); }
+  $('fxp-write').onclick = openWish;
+  $('fxp-wish-form').onsubmit = e => {
+    e.preventDefault();
+    const message = $('fxp-wish-input').value.trim(); if (!message) return;
+    $('fxp-dialog').close();
+    pending = { message };
+    fx.sendWish($('fxp-write'), () => toast('心愿已送出 ✦ 等待岛主审核后匿名挂上树'));
+    toast('星光正飞向星愿之树…');
+  };
+  $('fxp-dlg-close').onclick = () => $('fxp-dialog').close();
+
+  document.querySelectorAll('[data-act]').forEach(b => b.onclick = () => {
+    const a = b.dataset.act;
+    if (a === 'intro') fx.prepareIntro();
+    if (a === 'idle') { fx.skipIntro(); ui(true); status(); }
+    if (a === 'wish') { fx.skipIntro(); ui(true); openWish(); }
+    if (a === 'approve') {
+      fx.skipIntro(); ui(true);
+      const w = pending || { message: SAMPLE[(fx.state.wishes) % SAMPLE.length] }; pending = null;
+      if (fx.approveWish(w)) toast('审核通过：星光在树枝上凝成了一枚公开愿签'); else toast('11 个愿签位已满（正式版会轮换展示）');
+      status();
+    }
+    if (a === 'newyear') { ui(true); fx.newYear(); }
+  });
+  document.querySelectorAll('[data-wishes]').forEach(b => b.onclick = () => { fx.setWishes(SAMPLE.slice(0, +b.dataset.wishes).map(m => ({ message: m }))); status(); });
+  $('fxp-theme').onclick = () => { theme = theme === 'day' ? 'night' : 'day'; fx.setTheme(theme); document.body.dataset.theme = theme; $('fxp-theme').textContent = theme === 'day' ? '切换夜晚' : '切换白天'; status(); };
+  $('fxp-motion').onclick = () => { const on = !fx.state.motion; fx.setMotion(on); document.body.dataset.motion = on ? 'on' : 'off'; $('fxp-motion').textContent = on ? '动效 · 开' : '动效 · 关'; $('fxp-motion').setAttribute('aria-pressed', on); if (!on) ui(true); status(); };
+  $('fxp-low').onclick = () => { const on = !fx.state.lowPerf; fx.setLowPerf(on); $('fxp-low').textContent = on ? '低性能 · 开' : '低性能 · 关'; $('fxp-low').setAttribute('aria-pressed', on); status(); };
+  $('fxp-reset').onclick = () => { try { localStorage.removeItem(INTRO_KEY); } catch {} toast('已重置，刷新页面将重新播放首次开场'); };
+  $('fxp-panel-toggle').onclick = () => { const p = $('fxp-panel'); const c = p.classList.toggle('collapsed'); $('fxp-panel-toggle').setAttribute('aria-expanded', String(!c)); };
+  if (innerWidth < 760 || params.get('panel') === '0') { $('fxp-panel').classList.add('collapsed'); $('fxp-panel-toggle').setAttribute('aria-expanded', 'false'); }
+  document.body.dataset.theme = theme;
+  if (theme === 'day') $('fxp-theme').textContent = '切换夜晚';
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+/* 星愿之树动效（引擎图层 + 预览页外壳） */
+.fx-root{position:fixed;inset:0;overflow:hidden;background:#0b1430}
+.fx-root[data-theme=day]{background:#bcd3ef}
+.fx-art,.fx-veil,.fx-glow,.fx-snow,.fx-tags{position:absolute;inset:0;width:100%;height:100%}
+.fx-art{background:center/cover no-repeat;transition:background-image .4s ease}
+.fx-veil{display:none;pointer-events:none}
+.fx-veil.on{display:block}
+.fx-glow,.fx-snow{pointer-events:none}
+.fx-tags{pointer-events:none}
+/* 愿签：真实挂在枝条上，细丝 + 轻微摆动 + 边缘微光 */
+.fx-tag{position:absolute;transform:translateX(-50%);transform-origin:50% 0;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto;
+  display:flex;flex-direction:column;align-items:center;animation:fxSway var(--sway,3.4s) ease-in-out infinite alternate;transition:opacity .7s ease var(--delay,0s)}
+.fx-thread{display:block;width:1px;height:var(--thread,10px);background:linear-gradient(rgba(230,240,255,.2),rgba(230,240,255,.85));transform-origin:top;transition:transform .6s ease var(--delay,0s)}
+.fx-tag img{display:block;height:var(--h,60px);width:auto;transition:opacity .6s ease calc(var(--delay,0s) + .4s),filter .3s}
+.fx-root[data-theme=night] .fx-tag img{filter:drop-shadow(0 0 2px rgba(205,225,255,.75))}
+.fx-root[data-theme=day] .fx-tag img{filter:drop-shadow(0 1px 1px rgba(60,80,120,.25))}
+.fx-tag:hover img,.fx-tag:focus-visible img{filter:drop-shadow(0 0 4px rgba(215,232,255,.95))}
+.fx-tag:focus-visible{outline:2px solid #cfe2ff;outline-offset:2px;border-radius:6px}
+.fx-tag.fx-tag-wait .fx-thread{transform:scaleY(0)}
+.fx-tag.fx-tag-wait img{opacity:0}
+@keyframes fxSway{from{rotate:-3.5deg}to{rotate:3.5deg}}
+.fx-root[data-motion=off] .fx-tag{animation:none}
+@media(prefers-reduced-motion:reduce){.fx-tag{animation:none}.fx-glow,.fx-snow,.fx-veil{display:none!important}}
+
+/* ---------- 预览页外壳（模拟正式首页的导航 / 标题 / 入口） ---------- */
+.fxp{margin:0;font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#233a63;overflow:hidden;height:100vh;height:100dvh}
+.fxp-nav,.fxp-title,.fxp-actions{position:fixed;z-index:5;opacity:0;transform:translateY(-6px);transition:opacity .9s ease,transform .9s ease;pointer-events:none}
+.ui-on .fxp-nav,.ui-on .fxp-title,.ui-on .fxp-actions{opacity:1;transform:none;pointer-events:auto}
+.ui-on .fxp-actions{transition-delay:.35s}
+.fxp-nav{top:14px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-radius:18px;background:rgba(255,255,255,.72);backdrop-filter:blur(10px)}
+.fxp-brand{display:flex;gap:8px;align-items:center;color:#233a63;text-decoration:none}
+.fxp-brand span{display:flex;flex-direction:column;line-height:1.1}.fxp-brand small{font-size:11px;opacity:.7}
+.fxp-pill{padding:6px 14px;border-radius:999px;background:#fff;color:#233a63;text-decoration:none;font-size:13px;border:1px solid #dbe6f7}
+.fxp-title{top:92px;left:36px;color:#fff;text-shadow:0 1px 8px rgba(10,20,60,.45)}
+[data-theme=day] .fxp-title{color:#233a63;text-shadow:0 1px 6px rgba(255,255,255,.7)}
+.fxp-title h1{margin:2px 0;font-size:40px;letter-spacing:.08em}.fxp-title p{margin:0;font-size:13px}.fxp-title .d{opacity:.85}
+.fxp-actions{bottom:34px;left:50%;transform:translateX(-50%)}
+.ui-on .fxp-actions{transform:translateX(-50%)}
+.fxp-cta{border:0;border-radius:999px;padding:12px 26px;font:inherit;font-weight:700;color:#233a63;background:linear-gradient(135deg,#fff,#e3eeff 55%,#ece4ff);box-shadow:0 6px 20px rgba(20,40,90,.25);cursor:pointer}
+.fxp-intro{position:fixed;z-index:6;left:50%;bottom:16%;transform:translateX(-50%)}
+.fxp-open{border:1px solid rgba(220,235,255,.65);border-radius:999px;padding:12px 28px;font:inherit;font-size:16px;letter-spacing:.12em;color:#eef4ff;background:rgba(20,34,80,.35);backdrop-filter:blur(6px);cursor:pointer;animation:fxBreath 2.6s ease-in-out infinite}
+[data-theme=day] .fxp-open{color:#233a63;background:rgba(255,255,255,.45)}
+@keyframes fxBreath{50%{box-shadow:0 0 0 6px rgba(200,225,255,.12)}}
+.fxp-introbar{position:fixed;z-index:7;top:16px;right:18px}
+.fxp-introbar button{border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;color:#eef4ff;background:rgba(10,20,50,.35);cursor:pointer}
+[data-theme=day] .fxp-introbar button{color:#233a63;background:rgba(255,255,255,.55)}
+.fxp-panel{position:fixed;z-index:8;right:16px;bottom:16px;width:300px;border-radius:16px;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);box-shadow:0 8px 30px rgba(10,20,60,.25);font-size:12px}
+.fxp-panel-toggle{width:100%;border:0;background:none;padding:9px 12px;text-align:left;font:inherit;font-weight:700;color:#233a63;cursor:pointer}
+.fxp-panel-toggle::after{content:"▾";float:right}.fxp-panel.collapsed .fxp-panel-toggle::after{content:"▴"}
+.fxp-panel.collapsed{width:auto}.fxp-panel.collapsed .fxp-panel-body{display:none}
+.fxp-panel-body{padding:0 12px 12px}
+.fxp-h{margin:8px 0 4px;color:#5a6d92}
+.fxp-row{display:flex;flex-wrap:wrap;gap:6px}
+.fxp-row button{border:1px solid #d6e2f5;border-radius:999px;background:#fff;padding:5px 10px;font:inherit;color:#233a63;cursor:pointer}
+.fxp-row button:hover{background:#eef4ff}
+.fxp-status{margin:8px 0 0;color:#5a6d92;line-height:1.4}
+.fxp-toast{position:fixed;z-index:9;left:50%;top:84px;transform:translateX(-50%);padding:9px 16px;border-radius:999px;background:rgba(20,32,70,.78);color:#eef4ff;font-size:13px;white-space:nowrap}
+.fxp-dialog{border:0;border-radius:18px;padding:22px 22px 18px;width:min(360px,88vw);background:linear-gradient(160deg,#fff,#eef4ff 60%,#f1ecff);color:#233a63;box-shadow:0 20px 60px rgba(10,20,60,.4)}
+.fxp-dialog::backdrop{background:rgba(8,14,38,.45)}
+.fxp-dialog h2{margin:0 0 8px;font-size:18px}.fxp-dialog p{margin:0 0 12px;line-height:1.6}
+.fxp-dialog textarea{width:100%;box-sizing:border-box;border:1px solid #d6e2f5;border-radius:12px;padding:10px;font:inherit;resize:none;margin-bottom:10px}
+.fxp-close{position:absolute;top:10px;right:12px;border:0;background:none;font-size:22px;color:#5a6d92;cursor:pointer}
+@media(max-width:760px){
+  .fxp-nav{top:10px;left:10px;right:10px;padding:6px 10px}
+  .fxp-title{top:70px;left:16px}.fxp-title h1{font-size:28px}
+  .fxp-actions{bottom:max(24px,env(safe-area-inset-bottom))}
+  .fxp-panel{right:10px;left:auto;bottom:auto;top:70px;width:min(300px,calc(100vw - 20px))}
+  .fxp-intro{bottom:22%}
+}
