@@ -1,10 +1,10 @@
 /* 不吱岛 · 星愿之树动效引擎（BuzhiTreeFX）
  *
- * 设计依据：「星尘汇聚成树，星光赋予树生命」。原画始终是主体（约 90%），粒子只做唤醒与点缀（约 10%）。
+ * 设计依据：「星尘从内部唤醒古树」。原画始终是主体（约 90%），粒子只做唤醒与点缀（约 10%）。
  * 图层（自下而上）：
- *   art   原画（CSS 背景，cover 居中，与正式首页一致）
- *   veil  开场遮罩：沿真实树干 / 树枝路径与树冠采样点逐段“擦亮”原画（仅开场使用）
- *   glow  树干流光 + 枝梢粒子 + 海面倒影 + 许愿轨迹 + 跨年演出（细碎钻石星尘，无大光球）
+ *   art   原画（CSS 背景，cover 居中，海面/灯塔/远山/月亮全程保持正常亮度）
+ *   veil  局部树体微暗层（仅覆盖树干/树枝/树冠轮廓，随流光经过逐级解除，绝不做全屏黑幕与圆形手电筒擦除）
+ *   glow  独立叠加流光与粒子层（双星连续路径、银白细流光逐级分流、枝梢霜花汇聚、收尾残余星尘飘落、待机冰晶/海面倒影/许愿轨迹/跨年极光烟花）
  *   tags  愿签（DOM，挂在原画树枝坐标上，可点击）
  *   snow  环境雪花（独立图层，低密度，绝不代替树体特效）
  * 坐标：全部使用原画百分比坐标（winter-tree-fx-geometry.js），桌面 16:9 与手机 9:16 各自校准。
@@ -17,7 +17,7 @@
     mobile: { iw: 1080, ih: 1920, day: '/assets/decor/winter-tree-mobile-day.webp', night: '/assets/decor/winter-tree-mobile-night.webp' },
   };
   const TAG_ART = ['a', 'b', 'c', 'd'].map(k => `/assets/winter-tree/tag-${k}.png`);
-  // 银白 / 冰蓝 / 极淡蓝紫 —— 不使用暖金大光球
+  // 银白 / 冰蓝 / 极淡蓝紫 —— 透明细碎钻石星尘，无暖金大光球
   const COLORS = ['rgb(238,243,255)', 'rgb(182,216,255)', 'rgb(208,200,255)'];
   const STAR_ZHI = [176, 222, 255], STAR_CAI = [218, 210, 255];
   const TAU = Math.PI * 2;
@@ -63,12 +63,22 @@
     const e = at(pl, d); out.push([e[0], e[1]]);
     return out;
   }
+  function subRange(pl, d0, d1) {
+    if (d1 <= d0) return [];
+    const out = [], s = at(pl, d0);
+    out.push([s[0], s[1]]);
+    for (let i = 0; i < pl.p.length; i++) {
+      if (pl.cum[i] > d0 && pl.cum[i] < d1) out.push(pl.p[i]);
+    }
+    const e = at(pl, d1); out.push([e[0], e[1]]);
+    return out;
+  }
 
-  /* ---------- 粒子精灵（钻石碎屑） ---------- */
+  /* ---------- 柔边粒子精灵 ---------- */
   function makeSoftSprite(size) {
     const c = document.createElement('canvas'); c.width = c.height = size;
     const g = c.getContext('2d'), r = size / 2, gr = g.createRadialGradient(r, r, 0, r, r, r);
-    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.55, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.5, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gr; g.fillRect(0, 0, size, size);
     return c;
   }
@@ -80,7 +90,7 @@
     const st = {
       theme: opts.theme || 'night', motion: opts.motion !== false && !reduce, lowPerf: !!opts.lowPerf,
       wishes: [], mode: 'idle', T: 0, t0: 0, now: 0, raf: 0, last: 0, W: 0, H: 0, dpr: 1, lay: null, layout: '',
-      frameCost: [], autoLow: false, artUrls: null, customTagUrl: "",
+      frameCost: [], autoLow: false, artUrls: null, customTagUrl: '',
     };
     root.classList.add('fx-root');
     root.innerHTML = '';
@@ -89,9 +99,42 @@
     [art, veil, glow, tags, snow].forEach(n => root.appendChild(n));
     tags.setAttribute('aria-label', '公开愿签');
     const vx = veil.getContext('2d'), gx = glow.getContext('2d'), sx = snow.getContext('2d');
+    const maskCanvas = document.createElement('canvas'), mx = maskCanvas.getContext('2d');
     function el(tag, cls) { const n = document.createElement(tag); n.className = cls; if (tag === 'canvas') n.setAttribute('aria-hidden', 'true'); return n; }
 
-    /* ---------- 布局：原画 cover 映射 ---------- */
+    /* ---------- 局部树体轮廓遮罩（仅覆盖古树本身，不压暗海面/灯塔/远山/月亮） ---------- */
+    function buildTreeMask() {
+      const L = st.lay, w = veil.width, h = veil.height, k = .5;
+      maskCanvas.width = w; maskCanvas.height = h;
+      mx.setTransform(k, 0, 0, k, 0, 0);
+      mx.clearRect(0, 0, st.W, st.H);
+      // 树干轮廓
+      for (let d = 0; d <= L.trunk.len; d += Math.max(6, L.unit * .45)) {
+        const pt = at(L.trunk, d);
+        const r = L.trunkW[Math.min(Math.floor(pt[2]), L.trunkW.length - 1)] * .78;
+        mx.globalAlpha = .72;
+        mx.drawImage(SOFT, pt[0] - r, pt[1] - r, r * 2, r * 2);
+      }
+      // 树枝轮廓（紧贴真实枝干，不溢出到夜空）
+      for (const b of L.branches) {
+        for (let d = 0; d <= b.own.len; d += Math.max(6, L.unit * .45)) {
+          const pt = at(b.own, d), u = d / (b.own.len || 1);
+          const r = L.unit * lerp(1.05, .65, u);
+          mx.globalAlpha = .54;
+          mx.drawImage(SOFT, pt[0] - r, pt[1] - r, r * 2, r * 2);
+        }
+      }
+      // 树冠霜花团轮廓（稀疏采样，只覆盖花冠本身）
+      const step = Math.max(1, Math.floor(L.canopy.length / 260));
+      for (let i = 0; i < L.canopy.length; i += step) {
+        const c = L.canopy[i], r = L.unit * (c.petal ? 1.55 : 1.15);
+        mx.globalAlpha = .42;
+        mx.drawImage(SOFT, c.x - r, c.y - r, r * 2, r * 2);
+      }
+      mx.globalAlpha = 1;
+    }
+
+    /* ---------- 布局：原画 cover 映射 + 真实分岔时间表 ---------- */
     function layout() {
       const W = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight;
       st.W = W; st.H = H;
@@ -107,10 +150,10 @@
       const trunk = poly(P.trunk.map(M));
       const trunkW = P.trunkW.map(w => w / 100 * dw);
       const branches = P.branches.map(b => ({ parent: b.parent, own: poly(b.pts.map(M)) }));
-      // 路径：树根 → 父枝 → 本枝；开场流光前沿时间表（4–6s 树干，6–8s 树枝）
-      const T_TRUNK0 = 4, T_TRUNK1 = 6, BR_DUR = 1.4;
+      // 严格沿分岔点自然分流：4.0–5.9s 主干攀升，经过枝条交叉处时瞬间自然分流
+      const T_TRUNK0 = 4.0, T_TRUNK1 = 5.9, BR_DUR = 1.65;
       const trunkSeg = { d0: 0, d1: trunk.len, t0: T_TRUNK0, t1: T_TRUNK1 };
-      branches.forEach((b, i) => {
+      branches.forEach(b => {
         const par = b.parent < 0 ? null : branches[b.parent];
         const parPl = par ? par.route : trunk;
         const j = nearest(parPl, b.own.p[0][0], b.own.p[0][1]);
@@ -118,24 +161,27 @@
         b.route = poly(prefix.concat(b.own.p.slice(1)));
         b.jd = j.d;
         if (!par) {
-          const tj = lerp(T_TRUNK0, T_TRUNK1, j.d / trunk.len);
-          b.t0 = 6 + .5 * (j.d / trunk.len) + i * .04;
-          b.segs = [{ d0: 0, d1: j.d, t0: T_TRUNK0, t1: tj }, { d0: j.d, d1: b.route.len, t0: b.t0, t1: b.t0 + BR_DUR }];
+          // 精确在主干流光经过交叉点 j.d 的那一刻分流
+          const tj = lerp(T_TRUNK0, T_TRUNK1, j.d / (trunk.len || 1));
+          b.t0 = tj;
+          b.t1 = tj + BR_DUR * lerp(.85, 1.12, b.own.len / (trunk.len || 1));
+          b.segs = [{ d0: 0, d1: j.d, t0: T_TRUNK0, t1: tj }, { d0: j.d, d1: b.route.len, t0: b.t0, t1: b.t1 }];
         } else {
           const ps = [];
           for (const sg of par.segs) {
             if (sg.d0 >= j.d) break;
             if (sg.d1 <= j.d) ps.push(sg);
-            else ps.push({ d0: sg.d0, d1: j.d, t0: sg.t0, t1: lerp(sg.t0, sg.t1, (j.d - sg.d0) / (sg.d1 - sg.d0)) });
+            else ps.push({ d0: sg.d0, d1: j.d, t0: sg.t0, t1: lerp(sg.t0, sg.t1, (j.d - sg.d0) / (sg.d1 - sg.d0 || 1)) });
           }
-          b.t0 = ps[ps.length - 1].t1 + .1;
-          b.segs = ps.concat([{ d0: j.d, d1: b.route.len, t0: b.t0, t1: b.t0 + BR_DUR * .9 }]);
+          const tj = ps[ps.length - 1].t1;
+          b.t0 = tj;
+          b.t1 = tj + BR_DUR * .82;
+          b.segs = ps.concat([{ d0: j.d, d1: b.route.len, t0: b.t0, t1: b.t1 }]);
         }
       });
-      // 树冠顶端（主干末梢）作为伪枝
-      const crown = { parent: -1, own: trunk, route: trunk, jd: 0, t0: T_TRUNK0, segs: [trunkSeg] };
+      const crown = { parent: -1, own: trunk, route: trunk, jd: 0, t0: T_TRUNK0, t1: T_TRUNK1, segs: [trunkSeg] };
       const routes = branches.concat([crown]);
-      // 树冠采样点 → 最近枝条
+      // 树冠采样点绑定最近枝条与精确唤醒时间
       const canopy = CANOPY[st.layout].map(([x, y, petal]) => {
         const [px, py] = M([x, y]);
         let bi = 0, bd = Infinity, dd = 0;
@@ -144,7 +190,18 @@
           if (n.dist < bd) { bd = n.dist; bi = i; dd = (r === crown ? 0 : r.jd) + n.d; }
         });
         if (routes[bi] === crown) dd = nearest(trunk, px, py).d;
-        return { x: px, y: py, petal, bi, d: Math.min(dd, routes[bi].route.len) };
+        const r = routes[bi];
+        const clampedD = Math.min(dd, r.route.len);
+        // 计算流光经过该枝条位置的时刻
+        let tHit = r.t0;
+        for (const sg of r.segs) {
+          if (clampedD >= sg.d0 && clampedD <= sg.d1) {
+            tHit = lerp(sg.t0, sg.t1, (clampedD - sg.d0) / (sg.d1 - sg.d0 || 1));
+            break;
+          }
+          tHit = sg.t1;
+        }
+        return { x: px, y: py, petal, bi, d: clampedD, dist: bd, tWake: tHit + clamp(bd / (dw * .08), 0, .55) };
       });
       const sea = P.sea, seaY = M([50, sea.y])[1];
       st.lay = {
@@ -153,10 +210,11 @@
         root: trunk.p[0], top: trunk.p[trunk.p.length - 1],
         wishes: P.wishes.map(M), unit: dw / 100,
         flake: M([50, mobile ? 44 : 34]), flakeR: Math.min(W, H) * (mobile ? .1 : .075),
-        vortex: [trunk.p[0][0], lerp(trunk.p[0][1], H, mobile ? .32 : .28)],
+        vortex: [trunk.p[0][0], lerp(trunk.p[0][1], H, mobile ? .3 : .26)],
       };
       const bgUrl = (st.artUrls && st.artUrls[st.layout] && st.artUrls[st.layout][st.theme]) || ART[st.layout][st.theme];
-      art.style.backgroundImage = bgUrl ? `url("${bgUrl}")` : "";
+      art.style.backgroundImage = bgUrl ? `url("${bgUrl}")` : '';
+      buildTreeMask();
       buildIdle();
       renderTags(st.mode === 'await' || (st.mode === 'intro' && !st.tagsShown));
       if (st.mode === 'await') veilFrame(0);
@@ -164,7 +222,7 @@
     function front(segs, T) {
       for (const s of segs) {
         if (T < s.t0) return s.d0;
-        if (T <= s.t1) return lerp(s.d0, s.d1, (T - s.t0) / (s.t1 - s.t0 || 1));
+        if (T <= s.t1) return lerp(s.d0, s.d1, easeInOut((T - s.t0) / (s.t1 - s.t0 || 1)));
       }
       return segs[segs.length - 1].d1;
     }
@@ -186,7 +244,6 @@
     }
     function newRipple(init) {
       const L = st.lay;
-      // 倒影集中在树冠正下方，向远处衰减
       const c = L.canopy[(Math.random() * L.canopy.length) | 0];
       const lampSide = Math.random() < .14;
       const x = lampSide ? L.lamp[0] + rnd(-6, 6) : clamp(c.x + rnd(-10, 10), L.seaX0, L.seaX1);
@@ -248,33 +305,36 @@
       }
     }
 
-    /* ---------- 开场演出 ---------- */
-    let dust = [], stars = [], flakeShards = [];
+    /* ---------- 开场演出（0–10.5s：局部树体微暗 + 双星连续攀升分流 + 枝梢霜花层次汇聚 + 收尾星尘飘落） ---------- */
+    let dust = [], stars = [], residualDropped = false;
     function setupIntro() {
       const L = st.lay, k = scale();
-      const n = Math.round(1000 * k);
+      const n = Math.round(920 * k);
       const pts = flakePoints(L.flake, L.flakeR);
       const homes = L.canopy.slice().sort(() => Math.random() - .5);
+      residualDropped = false;
       dust = Array.from({ length: n }, (_, i) => {
         const h = homes[i % homes.length], r = L.routes[h.bi];
         const p = pts[(Math.random() * pts.length) | 0];
-        const a = Math.atan2(p[1] - L.flake[1], p[0] - L.flake[0]) + rnd(-.4, .4), v = rnd(40, 170);
-        // 约 22% 的星尘留在枝干上形成“霜线”，其余散入树冠
-        const onWood = Math.random() < .22;
+        const a = Math.atan2(p[1] - L.flake[1], p[0] - L.flake[0]) + rnd(-.4, .4), v = rnd(40, 160);
+        const onWood = Math.random() < .24;
         const endD = onWood ? Math.random() * r.route.len : h.d;
         return {
           x: p[0], y: p[1], px: p[0], py: p[1], vx: Math.cos(a) * v, vy: Math.sin(a) * v,
-          th: Math.random() * TAU, w: rnd(.6, 1.3) * (Math.random() < .5 ? 1 : -1), R: rnd(.05, .27) * L.dw * (L.mobile ? 1.3 : 1),
-          hgt: rnd(-14, 10), z: Math.random(), r, endD, lag: Math.pow(Math.random(), 1.4) * Math.min(r.route.len * .45, L.unit * 22),
+          th: Math.random() * TAU, w: rnd(.6, 1.25) * (Math.random() < .5 ? 1 : -1), R: rnd(.05, .26) * L.dw * (L.mobile ? 1.25 : 1),
+          hgt: rnd(-12, 10), r, endD, lag: Math.pow(Math.random(), 1.5) * Math.min(r.route.len * .38, L.unit * 18),
           hx: onWood ? null : h.x + rnd(-2, 2), hy: onWood ? null : h.y + rnd(-2, 2),
-          arr: -1, c: Math.random() < .5 ? 0 : Math.random() < .6 ? 1 : 2, s: rnd(.55, 1.45), cross: Math.random() < .07, revealR: rnd(1.6, 2.6) * L.unit,
+          tier: Math.random(), // 亮度层次：0=柔暗底光，1=晶莹高光
+          arr: -1, c: Math.random() < .5 ? 0 : Math.random() < .6 ? 1 : 2, s: rnd(.55, 1.4), cross: Math.random() < .09,
+          wakeR: rnd(1.1, 1.9) * L.unit,
         };
       });
-      const left = L.branches.reduce((a, b, i) => b.own.p[b.own.p.length - 1][0] < L.branches[a].own.p[L.branches[a].own.p.length - 1][0] ? i : a, 0);
-      const right = L.branches.reduce((a, b, i) => b.own.p[b.own.p.length - 1][0] > L.branches[a].own.p[L.branches[a].own.p.length - 1][0] ? i : a, 0);
+      // 为吱吱星与菜菜星选择两条从树根出发、路径 100% 连续的左/右主枝 route（避免瞬间跳位）
+      const leftIdx = L.branches.reduce((a, b, i) => b.own.p[b.own.p.length - 1][0] < L.branches[a].own.p[L.branches[a].own.p.length - 1][0] ? i : a, 0);
+      const rightIdx = L.branches.reduce((a, b, i) => b.own.p[b.own.p.length - 1][0] > L.branches[a].own.p[L.branches[a].own.p.length - 1][0] ? i : a, 0);
       stars = [
-        { col: STAR_ZHI, from: [-.08 * st.W, st.H * .55], dir: 1, ph: 0, ri: left, trail: [] },
-        { col: STAR_CAI, from: [st.W * 1.08, st.H * .2], dir: -1, ph: Math.PI, ri: right, trail: [] },
+        { col: STAR_ZHI, from: [-.08 * st.W, st.H * .54], dir: 1, ph: 0, r: L.routes[leftIdx], trail: [], burst: false },
+        { col: STAR_CAI, from: [st.W * 1.08, st.H * .22], dir: -1, ph: Math.PI, r: L.routes[rightIdx], trail: [], burst: false },
       ];
     }
     function flakePoints(c, R) {
@@ -307,63 +367,95 @@
       ctx.restore(); ctx.globalAlpha = 1;
     }
 
+    /* ---------- 局部树体微暗层：只让古树稍暗，海面/灯塔/远山/月亮始终正常可见 ---------- */
     function veilFrame(T) {
       const L = st.lay, w = veil.width, h = veil.height, k = .5;
       vx.setTransform(1, 0, 0, 1, 0, 0);
       vx.globalCompositeOperation = 'source-over';
       vx.clearRect(0, 0, w, h);
-      const fade = clamp((T - 8) / 2.2);           // 8–10s 整体揭开
+      // 8.2–9.8s 剩余微暗平滑退尽（环境未曾变暗，绝无全屏突然变亮）
+      const settle = clamp((T - 8.2) / 1.6);
+      if (settle >= 1) return;
       const day = st.theme === 'day';
-      const g = vx.createLinearGradient(0, 0, 0, h);
-      const sy = clamp(L.seaY / st.H);
-      const top = day ? 'rgba(150,170,205,' : 'rgba(8,14,38,';
-      g.addColorStop(0, top + (.93 * (1 - fade)) + ')');
-      g.addColorStop(Math.max(0, sy - .02), top + (.9 * (1 - fade)) + ')');
-      g.addColorStop(Math.min(1, sy + .06), top + (.6 * (1 - fade)) + ')');
-      g.addColorStop(1, top + (.5 * (1 - fade)) + ')');
-      vx.fillStyle = g; vx.fillRect(0, 0, w, h);
-      if (T < 4 || fade >= 1) return;
+      const dimAlpha = (day ? .30 : .46) * (1 - easeInOut(settle));
+      // 1. 先绘制预先生成的局部树体遮罩，再用 source-in 着上与夜空同色系的柔和冷暗色
+      vx.drawImage(maskCanvas, 0, 0);
+      vx.globalCompositeOperation = 'source-in';
+      vx.fillStyle = day ? `rgba(92,118,162,${dimAlpha.toFixed(3)})` : `rgba(16,36,86,${dimAlpha.toFixed(3)})`;
+      vx.fillRect(0, 0, w, h);
+      if (T < 4.0) { vx.globalCompositeOperation = 'source-over'; return; }
+      // 2. 沿真实树干、逐级树枝与已汇聚霜花处柔边解除局部微暗
       vx.setTransform(k, 0, 0, k, 0, 0);
       vx.globalCompositeOperation = 'destination-out';
-      vx.lineCap = 'round'; vx.lineJoin = 'round';
-      // 树干：沿真实曲线以柔边径向印章由下向上逐段擦亮（无阶梯硬边）
-      const stampPath = (pl, maxD, radiusAt, alpha) => {
+      const liftPath = (pl, maxD, rFn, alpha) => {
         if (maxD <= 0) return;
         vx.globalAlpha = alpha;
-        let d = 0;
-        while (d <= maxD) {
-          const pt = at(pl, d);
-          const r = radiusAt(pt[2], d / (pl.len || 1));
+        for (let d = 0; d <= maxD; d += Math.max(7, L.unit * .42)) {
+          const pt = at(pl, d), u = d / (pl.len || 1);
+          const edgeFade = clamp((maxD - d) / (L.unit * 2.5));
+          const r = rFn(pt[2], u);
+          vx.globalAlpha = alpha * (.45 + .55 * edgeFade);
           vx.drawImage(SOFT, pt[0] - r, pt[1] - r, r * 2, r * 2);
-          d += Math.max(8, r * .36);
         }
       };
-      const tf = clamp((T - 4) / 2) * L.trunk.len;
-      stampPath(L.trunk, tf, idx => L.trunkW[Math.min(Math.floor(idx), L.trunkW.length - 1)] * 1.05, .88);
-      // 树枝：从主干分流至枝梢
+      const tf = easeInOut(clamp((T - 4.0) / 1.9)) * L.trunk.len;
+      liftPath(L.trunk, tf, idx => L.trunkW[Math.min(Math.floor(idx), L.trunkW.length - 1)] * .82, .9);
       for (const b of L.branches) {
-        const p = clamp((T - b.t0) / 1.4);
-        if (p <= 0) continue;
-        stampPath(b.own, p * b.own.len, (_, u) => L.unit * lerp(1.9, 1.3, u), .82);
+        if (T <= b.t0) continue;
+        const p = easeInOut(clamp((T - b.t0) / (b.t1 - b.t0 || 1)));
+        liftPath(b.own, p * b.own.len, (_, u) => L.unit * lerp(1.55, 1.0, u), .85);
       }
-      // 树冠：星尘抵达处逐层点亮（保留空隙）
       for (const d of dust) {
         if (d.arr < 0 || d.hx == null) continue;
-        const u = clamp((T - d.arr) / 1.1);
-        const r = d.revealR * easeOut(u);
-        vx.globalAlpha = .8; vx.drawImage(SOFT, d.hx - r, d.hy - r, r * 2, r * 2);
+        const u = easeOut(clamp((T - d.arr) / 1.15));
+        const r = d.wakeR * u;
+        vx.globalAlpha = .72 * u;
+        vx.drawImage(SOFT, d.hx - r, d.hy - r, r * 2, r * 2);
       }
       vx.globalAlpha = 1; vx.globalCompositeOperation = 'source-over';
+    }
+
+    /* ---------- 独立叠加的银白细流光（树干攀升 + 枝条交叉处逐级分流） ---------- */
+    function drawBranchStream(ctx, pl, dFront, tailLen, coreW, alpha, day) {
+      if (dFront <= 1 || alpha <= .01) return;
+      const d0 = Math.max(0, dFront - tailLen);
+      const pts = subRange(pl, d0, dFront);
+      if (pts.length < 2) return;
+      ctx.save();
+      ctx.globalCompositeOperation = day ? 'source-over' : 'lighter';
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      // 逐小段绘制，让亮度沿轨迹由尾向前端自然渐变，前端最亮、尾段渐隐
+      let acc = 0;
+      const span = (dFront - d0) || 1;
+      for (let i = 1; i < pts.length; i++) {
+        const ax = pts[i - 1][0], ay = pts[i - 1][1], bx = pts[i][0], by = pts[i][1];
+        const segLen = Math.hypot(bx - ax, by - ay);
+        acc += segLen;
+        const u = clamp(acc / span); // 0=尾，1=流光前沿
+        const fade = Math.pow(u, 1.5) * (1 - Math.max(0, u - .92) * 3);
+        // 柔和冰蓝细晕
+        ctx.strokeStyle = `rgba(182,216,255,${(alpha * .24 * fade).toFixed(3)})`;
+        ctx.lineWidth = coreW * (2.6 - u * .6);
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+        // 银白细主丝
+        ctx.strokeStyle = `rgba(244,248,255,${(alpha * .82 * fade).toFixed(3)})`;
+        ctx.lineWidth = coreW * (.6 + .55 * u);
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      }
+      // 前沿微星点
+      const tip = pts[pts.length - 1];
+      ctx.globalAlpha = alpha * .5;
+      ctx.drawImage(SOFT, tip[0] - coreW * 3, tip[1] - coreW * 3, coreW * 6, coreW * 6);
+      ctx.restore();
     }
 
     function introFrame(T, dt) {
       const L = st.lay, ctx = gx;
       const day = st.theme === 'day';
-      // 等待点击：漂浮冰晶雪花
+      // 等待点击：安静冬日海面 + 中央冰晶雪花
       if (st.mode === 'await') {
         const bob = Math.sin(st.now / 900) * 5;
         drawFlake(ctx, [L.flake[0], L.flake[1] + bob], L.flakeR, st.now / 9000, .95, 0);
-        // 雪花臂上细碎闪光
         ctx.globalCompositeOperation = 'lighter';
         const pts = flakePoints([L.flake[0], L.flake[1] + bob], L.flakeR);
         for (let i = 0; i < pts.length; i += 7) {
@@ -376,10 +468,40 @@
       }
       // 0–1.2s 雪花碎裂
       if (T < 1.4) drawFlake(ctx, L.flake, L.flakeR * (1 + T * .15), st.now / 9000, clamp(1 - T / 1.2), clamp(T / .8));
-      const vShrink = T < 2 ? 1 : T < 4.4 ? 1 - .82 * easeInOut((T - 2) / 2.4) : .18;
-      const pull = clamp((T - .8) / 1.6) * 2.4;
+
+      // 4–9.4s 独立叠加的树干与逐级分支银白细流光
+      const streamFade = clamp(1 - (T - 8.3) / 1.1);
+      if (T >= 4.0 && streamFade > 0) {
+        const trunkD = easeInOut(clamp((T - 4.0) / 1.9)) * L.trunk.len;
+        drawBranchStream(ctx, L.trunk, trunkD, L.trunk.len * .68, L.mobile ? 1.5 : 1.9, (day ? .62 : .95) * streamFade, day);
+        for (const b of L.branches) {
+          if (T <= b.t0) continue;
+          const p = easeInOut(clamp((T - b.t0) / (b.t1 - b.t0 || 1)));
+          const brFade = clamp(1 - (T - b.t1 - .55) / 1.5) * streamFade;
+          drawBranchStream(ctx, b.own, p * b.own.len, b.own.len * .75, L.mobile ? 1.1 : 1.35, (day ? .52 : .85) * brFade, day);
+        }
+      }
+
+      // 8.0–8.8s 树冠短暂闪烁高潮，随后收敛，并在 8.6s 释放残余星尘轻缓飘落
+      const climax = T > 7.7 && T < 9.6 ? Math.sin(clamp((T - 7.7) / 1.9) * Math.PI) : 0;
+      if (T >= 8.55 && !residualDropped) {
+        residualDropped = true;
+        const dropN = Math.round((L.mobile ? 36 : 64) * (st.lowPerf ? .6 : 1));
+        for (let i = 0; i < dropN; i++) {
+          const c = L.canopy[(Math.random() * L.canopy.length) | 0];
+          motes.push({
+            kind: 'drift', x: c.x + rnd(-4, 4), y: c.y + rnd(-2, 4),
+            vx: rnd(-7, 7), vy: rnd(14, 34), ph: Math.random() * TAU,
+            t: 0, dur: rnd(2.2, 3.8), c: (Math.random() * 3) | 0, s: rnd(.55, 1.3),
+          });
+        }
+      }
+
+      const vShrink = T < 2 ? 1 : T < 4.1 ? 1 - .92 * easeInOut((T - 2) / 2.1) : .08;
+      const pull = clamp((T - .8) / 1.5) * 2.6;
       ctx.globalCompositeOperation = day ? 'source-over' : 'lighter';
-      const alphaMul = day ? .75 : 1;
+      const alphaMul = day ? .72 : 1;
+      const convergeFade = clamp(1 - (T - 8.7) / 1.5); // 收尾收敛到待机态
       for (let ci = 0; ci < 3; ci++) {
         ctx.fillStyle = COLORS[ci];
         for (const d of dust) {
@@ -387,85 +509,106 @@
           d.px = d.x; d.py = d.y;
           const fr = front(d.r.segs, T) - d.lag;
           let a = 1, sz = d.s;
-          if (fr <= 0 || T < 4) {
-            // 0–4s 星尘漩涡：横向低矮旋转
+          if (fr <= 0 || T < 4.0) {
+            // 0–4s 海面低矮横向旋转星尘漩涡，3.2–4.0s 向树根收拢
             d.vx *= Math.pow(.25, dt); d.vy *= Math.pow(.25, dt);
-            d.th += d.w * dt * (T < 2 ? .8 : 1.6);
+            d.th += d.w * dt * (T < 2 ? .8 : 1.7);
             const R = d.R * vShrink;
-            const tx = L.vortex[0] + Math.cos(d.th) * R, ty = L.vortex[1] + Math.sin(d.th) * R * .2 + d.hgt * vShrink - (T > 3.4 ? (T - 3.4) * 40 : 0);
-            const yLim = T > 3.4 ? Math.max(L.root[1], ty) : ty;
+            const gatherRoot = easeInOut(clamp((T - 3.1) / .9));
+            const cx = lerp(L.vortex[0], L.root[0], gatherRoot);
+            const cy = lerp(L.vortex[1], L.root[1], gatherRoot);
+            const tx = cx + Math.cos(d.th) * R, ty = cy + Math.sin(d.th) * R * .22 + d.hgt * vShrink;
             d.x += d.vx * dt + (tx - d.x) * Math.min(1, pull * dt);
-            d.y += d.vy * dt + (yLim - d.y) * Math.min(1, pull * dt);
-            const z = (Math.sin(d.th) + 1) / 2;        // 前后层次
-            a = .35 + .65 * z; sz = d.s * (.7 + .5 * z);
+            d.y += d.vy * dt + (ty - d.y) * Math.min(1, pull * dt);
+            const z = (Math.sin(d.th) + 1) / 2;
+            a = .32 + .68 * z; sz = d.s * (.7 + .5 * z);
           } else if (fr < d.endD) {
-            // 沿真实树干 / 树枝流动
+            // 沿真实弯曲树干与分支流光攀升、自然分流
             const p = at(d.r.route, fr);
-            const sway = Math.sin(st.now / 300 + d.th) * (L.unit * .35);
-            d.x = lerp(d.x, p[0] + sway, Math.min(1, dt * 14)); d.y = lerp(d.y, p[1], Math.min(1, dt * 14));
-            a = .9;
+            const sway = Math.sin(st.now / 260 + d.th) * (L.unit * .28);
+            d.x = lerp(d.x, p[0] + sway, Math.min(1, dt * 15));
+            d.y = lerp(d.y, p[1], Math.min(1, dt * 15));
+            a = .88 * streamFade;
           } else {
             if (d.arr < 0) d.arr = T;
+            const age = T - d.arr;
             const p = at(d.r.route, d.endD);
-            if (d.hx == null) { d.x = p[0]; d.y = p[1]; a = clamp(1 - (T - d.arr) / 2.5) * .8 + .1; }
-            else {
-              // 枝梢向外散开、放慢、聚合到霜花树冠
-              const u = easeOut(clamp((T - d.arr) / 1.2));
+            if (d.hx == null) {
+              d.x = p[0]; d.y = p[1];
+              a = clamp(1 - age / 2.2) * .72 * convergeFade;
+            } else {
+              // 枝梢由稀疏粒子渐渐汇聚成晶莹霜花，亮度有层次
+              const u = easeOut(clamp(age / 1.1));
               d.x = lerp(p[0], d.hx, u); d.y = lerp(p[1], d.hy, u);
-              a = (.5 + .5 * Math.sin(st.now / 380 + d.th)) * (1 - clamp((T - 9) / 1.6) * .7);
+              const tw = .35 + .65 * Math.pow(.5 + .5 * Math.sin(st.now / 360 + d.th), 2);
+              const tierGlow = .38 + .62 * d.tier;
+              a = clamp((tierGlow * tw + climax * .42 * d.tier) * convergeFade);
+              sz = d.s * (.85 + .3 * climax * d.tier);
             }
           }
+          if (a <= .02) continue;
           ctx.globalAlpha = clamp(a * alphaMul);
           const tail = Math.hypot(d.x - d.px, d.y - d.py);
-          if (tail > 2.2 && tail < 60) {
-            ctx.strokeStyle = COLORS[ci]; ctx.lineWidth = sz * .7; ctx.globalAlpha = clamp(a * .45 * alphaMul);
+          if (tail > 2.2 && tail < 55) {
+            ctx.strokeStyle = COLORS[ci]; ctx.lineWidth = sz * .65; ctx.globalAlpha = clamp(a * .42 * alphaMul);
             ctx.beginPath(); ctx.moveTo(d.px, d.py); ctx.lineTo(d.x, d.y); ctx.stroke();
             ctx.globalAlpha = clamp(a * alphaMul);
           }
           ctx.fillRect(d.x - sz / 2, d.y - sz / 2, sz, sz);
-          if (d.cross) { ctx.fillRect(d.x - sz * 2, d.y - .3, sz * 4, .6); ctx.fillRect(d.x - .3, d.y - sz * 2, .6, sz * 4); }
+          if (d.cross && a > .45) {
+            const arm = sz * (1.8 + climax * 1.1);
+            ctx.fillRect(d.x - arm, d.y - .3, arm * 2, .6);
+            ctx.fillRect(d.x - .3, d.y - arm, .6, arm * 2);
+          }
         }
       }
-      // 吱吱星 / 菜菜星：1.6–8s
+
+      // 吱吱星 / 菜菜星：1.6–8.6s，全程连续路径（海面交错 → 树根相遇 → 沿主干攀升 → 在真实分岔处自然分流至左右枝梢）
       for (const s of stars) {
         if (T < 1.6 || T > 8.6) { s.trail.length = 0; continue; }
         let x, y;
-        const R = (s.dir > 0 ? .2 : .16) * L.dw * (L.mobile ? 1.3 : 1);
-        if (T < 4) {
-          const th = s.ph + s.dir * (T - 1.6) * 2.6;
-          const ox = L.vortex[0] + Math.cos(th) * R * vShrink, oy = L.vortex[1] + Math.sin(th) * R * .28 * vShrink - 10;
-          const u = easeOut(clamp((T - 1.6) / 1.1));
+        const R = (s.dir > 0 ? .2 : .16) * L.dw * (L.mobile ? 1.25 : 1);
+        if (T < 4.0) {
+          const th = s.ph + s.dir * (T - 1.6) * 2.55;
+          const ox = L.vortex[0] + Math.cos(th) * R * vShrink, oy = L.vortex[1] + Math.sin(th) * R * .26 * vShrink - 10;
+          const u = easeOut(clamp((T - 1.6) / 1.05));
           x = lerp(s.from[0], ox, u); y = lerp(s.from[1], oy, u);
-          if (T > 3.5) { const v = easeInOut((T - 3.5) / .5); x = lerp(x, L.root[0], v); y = lerp(y, L.root[1], v); }
-        } else if (T < 6) {
-          const p = at(L.trunk, easeInOut((T - 4) / 2) * L.trunk.len);
-          const tw = L.trunkW[Math.min(L.trunkW.length - 1, Math.floor(p[2]))] * .55;
-          x = p[0] + Math.sin(T * 7 + s.ph) * tw; y = p[1];
+          if (T > 3.25) {
+            const v = easeInOut((T - 3.25) / .75);
+            x = lerp(x, L.root[0], v); y = lerp(y, L.root[1], v);
+          }
         } else {
-          const r = L.routes[s.ri].route;
-          const p0 = nearest(r, at(L.trunk, L.trunk.len)[0], at(L.trunk, L.trunk.len)[1]).d;
-          const p = at(r, lerp(Math.min(p0, r.len * .5), r.len, easeInOut(clamp((T - 6) / 1.8))));
-          x = p[0]; y = p[1];
+          // 直接沿包含「树根→主干→分岔→本枝梢」的连续折线 s.r.route 前进，绝不跳位
+          const dNow = front(s.r.segs, T);
+          const p = at(s.r.route, dNow);
+          // 仅在主干段轻微交错缠绕，接近分岔点时平滑归零
+          const inTrunk = dNow < s.r.jd;
+          const env = inTrunk ? Math.sin(clamp(dNow / (s.r.jd || 1)) * Math.PI) : 0;
+          const tw = L.unit * 1.1 * env;
+          x = p[0] + Math.sin(T * 6.5 + s.ph) * tw;
+          y = p[1];
         }
-        s.trail.push([x, y]); if (s.trail.length > 34) s.trail.shift();
-        const fade = T > 7.8 ? clamp(1 - (T - 7.8) / .8) : clamp((T - 1.6) / .4);
+        s.trail.push([x, y]); if (s.trail.length > 36) s.trail.shift();
+        const endT = s.r.t1;
+        const fade = T > endT ? clamp(1 - (T - endT) / .7) : clamp((T - 1.6) / .4);
         drawStar(ctx, s, x, y, fade);
-        if (T > 7.8 && !s.burst) { s.burst = true; scatter(x, y, 26, 30); }
+        if (T >= endT && !s.burst) { s.burst = true; scatter(x, y, 24, 28); }
       }
       if (T < 1) stars.forEach(s => { s.burst = false; });
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     }
     function drawStar(ctx, s, x, y, fade) {
+      if (fade <= .01) return;
       const [r, g, b] = s.col, tr = s.trail;
       ctx.globalCompositeOperation = st.theme === 'day' ? 'source-over' : 'lighter';
       ctx.lineCap = 'round';
       for (let i = 1; i < tr.length; i++) {
         const u = i / tr.length;
-        ctx.strokeStyle = `rgba(${r},${g},${b},${(u * u * .55 * fade).toFixed(3)})`;
-        ctx.lineWidth = .6 + u * 1.6;
+        ctx.strokeStyle = `rgba(${r},${g},${b},${(u * u * .58 * fade).toFixed(3)})`;
+        ctx.lineWidth = .6 + u * 1.5;
         ctx.beginPath(); ctx.moveTo(tr[i - 1][0], tr[i - 1][1]); ctx.lineTo(tr[i][0], tr[i][1]); ctx.stroke();
       }
-      ctx.globalAlpha = .35 * fade; ctx.drawImage(SOFT, x - 9, y - 9, 18, 18);
+      ctx.globalAlpha = .32 * fade; ctx.drawImage(SOFT, x - 9, y - 9, 18, 18);
       ctx.globalAlpha = fade; ctx.fillStyle = `rgb(${r},${g},${b})`;
       ctx.fillRect(x - 6, y - .5, 12, 1); ctx.fillRect(x - .5, y - 6, 1, 12);
       ctx.fillStyle = '#fff'; ctx.fillRect(x - 1.2, y - 1.2, 2.4, 2.4);
@@ -504,12 +647,12 @@
           ctx.fillRect(p[0] + jx - sz / 2, p[1] - sz / 2, sz, sz);
         }
       }
-      // 海面倒影：随波纹轻微变化
+      // 海面倒影：随波纹轻微变化（全程保持连贯，不突亮）
       const ri = day ? .35 : 1;
       for (const r of ripples) {
         r.life += dt; if (r.life > r.max) Object.assign(r, newRipple(false));
         const env = Math.sin(clamp(r.life / r.max) * Math.PI);
-        const a = env * (.06 + .14 * (.5 + .5 * Math.sin(now * r.sp + r.ph + r.y * .05))) * ri * (st.mode === 'intro' ? clamp((st.T - 8) / 2) : 1);
+        const a = env * (.06 + .14 * (.5 + .5 * Math.sin(now * r.sp + r.ph + r.y * .05))) * ri;
         if (a < .01) continue;
         ctx.globalAlpha = a; ctx.fillStyle = r.lamp ? 'rgb(255,236,200)' : COLORS[(r.ph * 10 | 0) % 2];
         const wv = r.w * (.8 + .2 * Math.sin(now * 1.7 + r.ph));
@@ -526,6 +669,7 @@
         let x, y, a;
         if (m.kind === 'in') { const e = easeOut(u); x = lerp(m.x, m.tx, e); y = lerp(m.y, m.ty, e); a = Math.sin(u * Math.PI) * .95; }
         else if (m.kind === 'rise') { m.x += m.vx * dt; m.y += m.vy * dt; x = m.x; y = m.y; a = Math.sin(u * Math.PI) * .8; }
+        else if (m.kind === 'drift') { m.x += (m.vx + Math.sin(st.now / 600 + m.ph) * 10) * dt; m.y += m.vy * dt; x = m.x; y = m.y; a = Math.sin(u * Math.PI) * .78; }
         else if (m.kind === 'fw') { m.vx *= Math.pow(.35, dt); m.vy = m.vy * Math.pow(.35, dt) + 22 * dt; m.x += m.vx * dt; m.y += m.vy * dt; x = m.x; y = m.y; a = (1 - u) * .95; }
         else { m.vx *= Math.pow(.2, dt); m.vy *= Math.pow(.2, dt); m.x += m.vx * dt; m.y += m.vy * dt; x = m.x; y = m.y; a = (1 - u) * .85; }
         ctx.globalAlpha = a; ctx.fillStyle = m.col || COLORS[m.c];
@@ -564,9 +708,7 @@
       const L = st.lay, ctx = gx; ny.t += dt; const t = ny.t;
       if (t > 15) { ny = null; st.mode = 'idle'; opts.onState && opts.onState('idle'); return; }
       const k = scale();
-      // 0–3s 全树由下至上点亮
       if (!ny.lit) { ny.lit = true; L.routes.forEach((_, i) => { launchComet(i, { dur: 2.6, n: 22, bright: 1.4 }); setTimeout(() => ny && launchComet(i, { dur: 2.4, n: 18, bright: 1.2 }), 900); }); }
-      // 2–11s 星尘升空
       if (t > 1.8 && t < 11) {
         ny.acc += dt * 90 * k;
         while (ny.acc > 1) {
@@ -574,7 +716,6 @@
           motes.push({ kind: 'rise', x: c.x, y: c.y, vx: rnd(-6, 6), vy: rnd(-55, -20), t: 0, dur: rnd(2.2, 3.6), c: (Math.random() * 3) | 0, s: rnd(.6, 1.4) });
         }
       }
-      // 2–13s 极光（丝绸状曲面光带，无竖条接缝）
       const auA = clamp((t - 2) / 2) * clamp((13.5 - t) / 2) * (st.theme === 'day' ? .35 : 1);
       if (auA > 0) {
         ctx.globalCompositeOperation = 'lighter';
@@ -603,7 +744,6 @@
           ctx.fill();
         }
       }
-      // 3–13s 烟花（银白 / 冰蓝 / 淡紫 / 淡粉）
       if (t > 3 && t < 13) {
         ny.fw -= dt;
         if (ny.fw <= 0) {
@@ -645,10 +785,13 @@
         if (st.mode === 'intro') {
           st.T += dt;
           veilFrame(st.T);
-          if (st.T > 8 && !st.tagsShown) { st.tagsShown = true; revealTags(); }
-          if (st.T > 9.2 && !st.uiShown) { st.uiShown = true; opts.onUi && opts.onUi(); }
-          if (st.T > 8.6) idleFrame(dt, clamp((st.T - 8.6) / 1.8));
+          if (st.T > 8.6 && !st.tagsShown) { st.tagsShown = true; revealTags(); }
+          if (st.T > 9.3 && !st.uiShown) { st.uiShown = true; opts.onUi && opts.onUi(); }
+          if (st.T > 8.7) idleFrame(dt, clamp((st.T - 8.7) / 1.6));
           if (st.T > 10.6) finishIntro();
+        } else {
+          // 等待阶段也保留轻微海面倒影，环境自然鲜活
+          idleFrame(dt, .25);
         }
         if (st.mode !== 'idle') introFrame(st.T, dt);
       } else {
@@ -660,7 +803,6 @@
       motesFrame(dt);
       wishFrame(dt);
       snowFrame(dt);
-      // 自动降级：持续掉帧时减半粒子
       const cost = performance.now() - t0;
       st.frameCost.push(cost); if (st.frameCost.length > 90) st.frameCost.shift();
       if (!st.autoLow && !st.lowPerf && st.frameCost.length === 90 && st.frameCost.reduce((a, b) => a + b, 0) / 90 > 14) {
@@ -679,7 +821,6 @@
     }
 
     const api = {
-      /** 显示开场等待画面（冰晶雪花 + 「拆开冬日礼物」） */
       prepareIntro() {
         if (!st.motion) { finishIntro(); return false; }
         ny = null; wishStar = null; motes = []; comets = [];
@@ -687,29 +828,26 @@
         renderTags(true); veil.classList.add('on'); veilFrame(0);
         opts.onState && opts.onState('await'); start(); return true;
       },
-      /** 点击「拆开冬日礼物」后开始 10 秒演出 */
       playIntro() {
         if (st.mode !== 'await' && !api.prepareIntro()) return;
         setupIntro(); st.mode = 'intro'; st.T = 0; opts.onState && opts.onState('intro'); start();
       },
       skipIntro() { if (st.mode === 'await' || st.mode === 'intro') finishIntro(); },
-      setTheme(t) { st.theme = t; const bgUrl = (st.artUrls && st.artUrls[st.layout] && st.artUrls[st.layout][t]) || ART[st.layout][t]; art.style.backgroundImage = bgUrl ? `url("${bgUrl}")` : ""; root.dataset.theme = t; if (st.mode === 'await') veilFrame(0); },
+      setTheme(t) { st.theme = t; const bgUrl = (st.artUrls && st.artUrls[st.layout] && st.artUrls[st.layout][t]) || ART[st.layout][t]; art.style.backgroundImage = bgUrl ? `url("${bgUrl}")` : ''; root.dataset.theme = t; if (st.mode === 'await') veilFrame(0); },
       setArtUrls(urls) { st.artUrls = urls || null; api.setTheme(st.theme); },
-      setTagArt(url) { const next = url || ""; if (next !== st.customTagUrl) { st.customTagUrl = next; renderTags(st.mode === 'await' || (st.mode === 'intro' && !st.tagsShown)); } },
+      setTagArt(url) { const next = url || ''; if (next !== st.customTagUrl) { st.customTagUrl = next; renderTags(st.mode === 'await' || (st.mode === 'intro' && !st.tagsShown)); } },
       setMotion(on) {
         st.motion = !!on && !reduce; root.dataset.motion = st.motion ? 'on' : 'off';
         if (!st.motion) { if (st.mode !== 'idle') finishIntro(); ny = null; wishStar = null; motes = []; stop(); } else start();
       },
       setLowPerf(on) { st.lowPerf = !!on; st.autoLow = false; layout(); },
       setWishes(list) { st.wishes = (list || []).filter(w => w && w.message).slice(0, 11); renderTags(false); },
-      /** 许愿成功：星光从按钮附近飞出 → 绕树冠 → 散成微粒（不生成公开愿签） */
       sendWish(fromEl, done) {
         const r = fromEl.getBoundingClientRect(), rr = root.getBoundingClientRect();
         if (!st.motion) { done && done(); return; }
         wishStar = { col: STAR_ZHI, x0: r.left - rr.left + r.width / 2, y0: r.top - rr.top, t: 0, trail: [], done };
         start();
       },
-      /** 审核通过：在对应树枝上由星光凝聚为公开愿签 */
       approveWish(wish) {
         if (st.wishes.length >= st.lay.wishes.length) return false;
         const i = st.wishes.length; st.wishes.push(wish);
@@ -720,7 +858,6 @@
         if (!st.motion) b.classList.remove('fx-tag-wait');
         return true;
       },
-      /** 跨年零点：全树点亮、星尘升空、极光与烟花（约 15 秒，结束回到日常） */
       newYear() {
         if (!st.motion) return;
         if (st.mode !== 'idle') finishIntro();
@@ -730,8 +867,6 @@
       relayout: layout,
       destroy() { stop(); removeEventListener('resize', onResize); document.removeEventListener('visibilitychange', onVis); root.innerHTML = ''; },
     };
-    // 'newyear' 模式下也要跑日常帧
-    const _idle = idleFrame;
     let rz = 0;
     function onResize() { clearTimeout(rz); rz = setTimeout(() => { const was = st.layout; layout(); if (was !== st.layout) renderTags(false); }, 120); }
     function onVis() { if (document.hidden) { if (st.raf) cancelAnimationFrame(st.raf); st.raf = 0; } else start(); }
@@ -741,7 +876,6 @@
     layout();
     api.setWishes(opts.wishes || []);
     if (st.motion) start();
-    void _idle;
     return api;
   }
   window.BuzhiTreeFX = { create };
