@@ -90,7 +90,7 @@ export async function mountOcBindings({root,request,confirmAction,isCurrent}){
        </div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-       <input type="file" accept="image/webp,image/png,image/jpeg" data-avatar-file="${esc(o.id)}" aria-label="上传 ${esc(o.name)} 头像裁剪图" style="max-width:100%;font-size:12px">
+       <input type="file" accept="image/png,image/webp,image/jpeg,.png,.webp,.jpg,.jpeg" data-avatar-file="${esc(o.id)}" aria-label="上传 ${esc(o.name)} 头像裁剪图" style="max-width:100%;font-size:12px">
        <button type="button" class="primary" data-upload-avatar="${esc(o.id)}" data-oc-name="${esc(o.name)}">上传裁剪图</button>
        ${o.avatarUrl?`<button type="button" data-delete-avatar="${esc(o.id)}" data-oc-name="${esc(o.name)}">删除裁剪图</button>`:''}
       </div>

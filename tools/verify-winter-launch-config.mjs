@@ -174,7 +174,7 @@ try {
     }
     if (opts.assets && pub.assets) {
       for (const [slot, url] of Object.entries(pub.assets)) {
-        const m = /^\/assets\/(souvenirs\/[a-f0-9]{64}\.webp)$/.exec(url);
+        const m = /^\/assets\/(souvenirs\/[a-f0-9]{64}\.(?:webp|png|jpg))$/.exec(url);
         if (!m) {
           blockers.push(`商品 ${pub.id} 的 ${slot} 素材路径非法: ${url}`);
         } else if (!existsSync(join(opts.assets, m[1]))) {

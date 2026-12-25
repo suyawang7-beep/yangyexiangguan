@@ -32,7 +32,7 @@ export function createCommerce({db,tx,now,verify,balanceTenths,debit,audit,asset
   if(!Number.isSafeInteger(sortOrder)||Math.abs(sortOrder)>100000)fail(400,'排序值须为整数');
   if(!Array.isArray(body.channels)||!body.channels.length||body.channels.some(c=>!['shop','gacha','checkin','special'].includes(c)))fail(400,'获取途径无效');
   const assets={};if(!body.assets||typeof body.assets!=='object'||Array.isArray(body.assets))fail(400,'素材配置无效');
-  for(const [key,url]of Object.entries(body.assets)){if(!['front','back','thumb'].includes(key)||typeof url!=='string'||!/^\/assets\/souvenirs\/[a-f0-9]{64}\.webp$/.test(url))fail(400,'素材必须引用受管理的纪念品图片');assets[key]=url}
+  for(const [key,url]of Object.entries(body.assets)){if(!['front','back','thumb'].includes(key)||typeof url!=='string'||!/^\/assets\/souvenirs\/[a-f0-9]{64}\.(?:webp|png|jpg)$/.test(url))fail(400,'素材必须引用受管理的纪念品图片');assets[key]=url}
   return {id:id(body.id),name:text(body.name,100,'名称'),description:typeof body.description==='string'&&body.description.length<=2000?body.description:fail(400,'说明无效'),series:text(body.series,80,'系列'),rarity:body.rarity,kind,grantAmount,disabled,sortOrder,channels:[...new Set(body.channels)].sort(),assets,placeholder:!assets.front};
  }
  function offer(body){

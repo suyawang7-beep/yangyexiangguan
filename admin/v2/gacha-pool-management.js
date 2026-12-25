@@ -1,11 +1,13 @@
+import {mountSingleImageUploader,formatBytes} from './image-uploader.js';
+
 const esc=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const KIND_META={
- avatar_frame:{label:'头像框',needArt:true,hint:'上传透明底 PNG/WebP 头像框，抽中自动解锁，个人中心可佩戴'},
- medal:{label:'勋章',needArt:true,hint:'上传透明底 PNG/WebP 勋章，抽中自动解锁，最多佩戴 3 枚'},
- title:{label:'头衔',needArt:false,hint:'填写头衔名称，可选上传横向无字底板（前台叠加渲染文字），抽中自动解锁并可佩戴'},
- souvenir:{label:'普通纪念品',needArt:true,hint:'上传透明底 PNG/WebP 纪念品图，抽中记入个人收藏'},
- badge:{label:'徽章',needArt:true,hint:'上传透明底 PNG/WebP 徽章图，抽中记入徽章收藏'},
+ avatar_frame:{label:'头像框',needArt:true,hint:'支持直接选择或拖拽透明 PNG / WebP / JPG 头像框，自动转为透明 WebP（≤ 4 MiB），抽中自动解锁并在个人中心佩戴'},
+ medal:{label:'勋章',needArt:true,hint:'支持直接选择或拖拽透明 PNG / WebP / JPG 勋章，自动转为透明 WebP（≤ 4 MiB），抽中自动解锁，最多佩戴 3 枚'},
+ title:{label:'头衔',needArt:false,hint:'填写头衔名称，可选上传横向无字底板（PNG / WebP / JPG，前台叠加渲染文字），抽中自动解锁并可佩戴'},
+ souvenir:{label:'普通纪念品',needArt:true,hint:'支持直接选择或拖拽透明 PNG / WebP / JPG 纪念品图，自动关联素材，抽中记入个人收藏'},
+ badge:{label:'徽章',needArt:true,hint:'支持直接选择或拖拽透明 PNG / WebP / JPG 徽章图，自动关联素材，抽中记入徽章收藏'},
  coins:{label:'金币',needArt:false,hint:'虚拟货币奖励，抽中直接计入现有金币账本，无需上传图片'},
  jiubi:{label:'啾币',needArt:false,hint:'线下周边池计数，抽中自动累加，无需上传图片'},
  makeup_checkin:{label:'补签次数',needArt:false,hint:'活动补签次数，抽中自动累加，无需上传图片'}
@@ -23,33 +25,6 @@ const TOY_LABELS=[
  ['caicai','雪日菜菜'],
  ['prince','雪啾小王子']
 ];
-
-async function fileToTransparentWebpBase64(file){
- if(!file)throw Error('请先选择 PNG 或 WebP 图片');
- if(!['image/png','image/webp'].includes(file.type)&&!/\.(png|webp)$/i.test(file.name||'')){
-  throw Error('仅支持透明 PNG 或 WebP 素材');
- }
- if(file.type==='image/webp'){
-  const buf=await file.arrayBuffer();
-  const bytes=new Uint8Array(buf);
-  let bin='';for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
-  return btoa(bin);
- }
- const bitmap=await createImageBitmap(file);
- const maxSide=1200;
- const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
- const w=Math.max(1,Math.round(bitmap.width*scale));
- const h=Math.max(1,Math.round(bitmap.height*scale));
- const canvas=document.createElement('canvas');
- canvas.width=w;canvas.height=h;
- const ctx=canvas.getContext('2d');
- ctx.clearRect(0,0,w,h);
- ctx.drawImage(bitmap,0,0,w,h);
- bitmap.close?.();
- const dataUrl=canvas.toDataURL('image/webp',0.92);
- if(!dataUrl.startsWith('data:image/webp;base64,'))throw Error('浏览器无法导出透明 WebP，请直接上传 .webp 文件');
- return dataUrl.slice('data:image/webp;base64,'.length);
-}
 
 function makeFreshId(){
  return 'prize-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6);
@@ -158,9 +133,59 @@ export async function mountGachaPoolManagement({root,request,confirmAction,isCur
   };
   state.statusMsg='正在编辑「'+src.name+'」（编号 '+prod.id+'）';
   state.statusErr=false;
+  uploader.clear();
+  if(state.form.imageUrl)uploader.setRemoteUrl(state.form.imageUrl);
   render();
   root.querySelector('#gp-form-card')?.scrollIntoView({behavior:'smooth',block:'start'});
  }
+
+ const uploaderEl=document.createElement('div');
+ const uploader=mountSingleImageUploader(uploaderEl,{
+  promptTitle:'拖拽 PNG / WebP / JPG 到此',
+  promptSub:'自动转透明 WebP（≤ 4 MiB）并自动关联，无需手填 URL',
+  async onConverted(res,{setStatus,setRemoteUrl}){
+   state.form.uploading=true;
+   state.statusMsg='正在上传转换后的透明 WebP 并自动关联…';
+   state.statusErr=false;
+   setStatus('正在上传到素材库并自动关联…',false);
+   try{
+    const itemName=(state.form.name.trim()||res.baseName||'gacha-art').slice(0,40)+'-'+Date.now().toString(36);
+    const saved=await request('souvenir-assets/save',{
+     itemName,
+     description:'扭蛋奖品透明素材',
+     license:'不吱岛官方素材',
+     base64:res.base64,
+     expectedRevision:0,
+     confirmed:true
+    });
+    const found=(saved.items||[]).find(x=>x.itemName===itemName);
+    state.form.imageUrl=found?.imageUrl||saved.imageUrl||saved.url||'';
+    if(!state.form.imageUrl)throw Error('服务器未返回素材地址，请重试');
+    setRemoteUrl(state.form.imageUrl);
+    setStatus(`已转 WebP 并自动关联：${formatBytes(res.origSize)} → ${formatBytes(res.webpSize)}（${res.width}×${res.height}）`,false);
+    state.statusMsg='透明素材已自动转换为 WebP 并关联到当前奖品，可直接保存。';
+    state.statusErr=false;
+   }catch(err){
+    setStatus('上传失败：'+err.message,true);
+    state.statusMsg='素材上传失败：'+err.message+'（已保留表单内容，可重试）';
+    state.statusErr=true;
+   }finally{
+    state.form.uploading=false;
+    render();
+   }
+  },
+  onClear(){
+   state.form.imageUrl='';
+   render();
+  },
+  onError(err){
+   state.statusMsg='素材处理失败：'+err.message+'（已保留表单内容，可重试）';
+   state.statusErr=true;
+   render();
+  }
+ });
+ const uploaderObs=new MutationObserver(()=>{if(!root.isConnected){uploader.destroy();uploaderObs.disconnect();}});
+ uploaderObs.observe(document.body,{childList:true,subtree:true});
 
  function poolStats(){
   let totalBp=0;
@@ -184,37 +209,6 @@ export async function mountGachaPoolManagement({root,request,confirmAction,isCur
   if(!state.poolDraft.length)issues.push('奖池为空，请至少加入 1 个奖品');
   if(totalBp!==10000)issues.push(`当前概率合计 ${(totalBp/100).toFixed(2)}%，需调整至 100.00%`);
   return {totalBp,remainBp:10000-totalBp,issues,canPublish:issues.length===0};
- }
-
- async function handleFileUpload(file){
-  if(!file)return;
-  state.form.uploading=true;
-  state.statusMsg='正在转换并上传透明素材…';
-  state.statusErr=false;
-  render();
-  try{
-   const base64=await fileToTransparentWebpBase64(file);
-   const itemName=(state.form.name||file.name.replace(/\.[^.]+$/,'')||'gacha-art').slice(0,40)+'-'+Date.now().toString(36);
-   const res=await request('souvenir-assets/save',{
-    itemName,
-    description:'扭蛋奖品透明素材',
-    license:'不吱岛官方素材',
-    base64,
-    expectedRevision:0,
-    confirmed:true
-   });
-   const found=(res.items||[]).find(x=>x.itemName===itemName);
-   state.form.imageUrl=found?.imageUrl||res.imageUrl||res.url||'';
-   if(!state.form.imageUrl)throw Error('服务器未返回素材地址，请重试');
-   state.statusMsg='透明素材上传成功，可立即预览并保存奖品。';
-   state.statusErr=false;
-  }catch(err){
-   state.statusMsg='素材上传失败：'+err.message+'（已保留表单内容，可重试）';
-   state.statusErr=true;
-  }finally{
-   state.form.uploading=false;
-   render();
-  }
  }
 
  async function savePrize(andAddToPool){
@@ -261,6 +255,7 @@ export async function mountGachaPoolManagement({root,request,confirmAction,isCur
    }
    const savedName=f.name.trim();
    resetForm();
+   uploader.clear();
    state.statusMsg=andAddToPool?`奖品「${savedName}」已保存并加入下方当前奖池草稿！`:`奖品「${savedName}」已保存到奖品库！`;
    state.statusErr=false;
   }catch(err){
@@ -400,18 +395,9 @@ export async function mountGachaPoolManagement({root,request,confirmAction,isCur
     <p class="muted" style="margin:4px 0 10px">${esc(meta.hint)}</p>
     ${state.statusMsg?`<p role="status" class="${state.statusErr?'gp-err':'gp-ok'}">${esc(state.statusMsg)}</p>`:''}
 
-    <div style="display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:start">
+    <div style="display:grid;grid-template-columns:minmax(240px,310px) minmax(0,1fr);gap:16px;align-items:start">
      <div>
-      <div id="gp-dropzone" class="gp-dropzone" tabindex="0" role="button" aria-label="拖拽或点击上传透明 PNG/WebP 素材">
-       ${f.imageUrl
-        ?`<img src="${esc(f.imageUrl)}" alt="素材预览" style="max-width:100%;max-height:150px;object-fit:contain;display:block;margin:0 auto">`
-        :`<div style="padding:18px 8px;color:#526d95"><strong>拖拽 PNG / WebP 到此</strong><br><small>或点击选择透明底素材</small></div>`}
-       <input type="file" id="gp-file" accept="image/png,image/webp" hidden>
-      </div>
-      <div style="display:flex;gap:6px;margin-top:8px;justify-content:center;flex-wrap:wrap">
-       <button type="button" id="gp-pick-file">${f.uploading?'上传中…':(f.imageUrl?'更换素材':'选择图片')}</button>
-       ${f.imageUrl?'<button type="button" id="gp-clear-img">清除图片</button>':''}
-      </div>
+      <div id="gp-uploader-slot"></div>
       ${titlePlatePreview}
      </div>
 
@@ -552,19 +538,11 @@ export async function mountGachaPoolManagement({root,request,confirmAction,isCur
   const rarSel=root.querySelector('#gp-rarity');
   if(rarSel)rarSel.onchange=()=>{state.form.rarity=rarSel.value;};
 
-  // Dropzone & file upload
-  const dz=root.querySelector('#gp-dropzone');
-  const fi=root.querySelector('#gp-file');
-  root.querySelector('#gp-pick-file').onclick=()=>fi.click();
-  dz.onclick=()=>fi.click();
-  dz.ondragover=e=>{e.preventDefault();dz.classList.add('over');};
-  dz.ondragleave=()=>dz.classList.remove('over');
-  dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');const file=e.dataTransfer?.files?.[0];if(file)handleFileUpload(file);};
-  fi.onchange=()=>{if(fi.files?.[0])handleFileUpload(fi.files[0]);};
-  const clearBtn=root.querySelector('#gp-clear-img');
-  if(clearBtn)clearBtn.onclick=()=>{state.form.imageUrl='';render();};
+  // Mount shared uploader widget cleanly (preserves before/after preview across renders)
+  const slot=root.querySelector('#gp-uploader-slot');
+  if(slot)slot.replaceWith(uploaderEl);
   const newBtn=root.querySelector('#gp-new-btn');
-  if(newBtn)newBtn.onclick=()=>{resetForm();state.statusMsg='';render();};
+  if(newBtn)newBtn.onclick=()=>{resetForm();uploader.clear();state.statusMsg='';render();};
 
   root.querySelector('#gp-save-add').onclick=()=>savePrize(true);
   root.querySelector('#gp-save-only').onclick=()=>savePrize(false);
