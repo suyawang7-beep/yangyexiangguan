@@ -13,7 +13,7 @@
   ];
   const PATHS = {
     home: ['index.html', '登岛码头', 'home'], passport: ['passport.html', '岛民通行证', 'ticket'],
-    office: ['office.html', '岛民事务所', 'flag'], checkin: ['checkin.html', '每日签到', 'sun'],
+    office: ['office.html', '岛民事务所', 'flag'], checkin: ['winter-checkin.html', '七日签到', 'sun'],
     draw: ['draw.html', '肥啾邮局', 'mail'], collection: ['collection.html', '回忆收藏室', 'cards'],
     mailbox: ['mailbox.html', '岛主信箱', 'heart'],
     guide: ['guide.html', '登岛导览', 'anchor'],

@@ -115,8 +115,12 @@ test('winter operations export, guest FK-safe deletion, theme assets and full fe
   const stampRes=await api(base,'winter/stamp',{},u.token);
   assert.equal(stampRes.coins,100);
   assert.equal(stampRes.tickets,2);
-  // Repeating via /api/checkin must remain idempotent and not double-credit
-  const meAfterCheckin=await api(base,'checkin',{},u.token);
+  // Legacy /api/checkin & /checkin.html are closed (410) in winter mode; coins stay exact
+  const oldChkRes=await fetch(`${base}/api/checkin`,{method:'POST',headers:{Authorization:'Bearer '+u.token,'Content-Type':'application/json'},body:'{}'});
+  assert.equal(oldChkRes.status,410);
+  const oldPageRes=await fetch(`${base}/checkin.html`);
+  assert.equal(oldPageRes.status,410);
+  const meAfterCheckin=await api(base,'me',undefined,u.token);
   assert.equal(meAfterCheckin.coins,150);
 
   const view=await api(base,'winter/festival',undefined,null);

@@ -210,7 +210,9 @@ export function describeBuilding(name, type = '', winterState = { enabled: false
   if (base.winterHref === '/winter-gacha.html' && winterEnabled && (!mods?.winter_gacha || mods.winter_gacha.isOpen)) {
     resolved.secondaryHref = '/winter-gacha.html';
     resolved.secondaryLabel = base.winterLabel;
-  } else if (base.winterHref === '/winter-checkin.html' && winterEnabled && winterActive && (!mods?.winter_checkin || mods.winter_checkin.isOpen)) {
+  } else if (base.winterHref === '/winter-checkin.html' && winterEnabled && (!mods?.winter_checkin || mods.winter_checkin.isOpen)) {
+    resolved.href = '/winter-checkin.html';
+    resolved.ctaLabel = base.winterLabel;
     resolved.secondaryHref = '/winter-checkin.html';
     resolved.secondaryLabel = base.winterLabel;
   }
