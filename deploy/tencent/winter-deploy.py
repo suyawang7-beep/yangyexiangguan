@@ -40,8 +40,9 @@ ALLOWED_ADDED_TABLES = frozenset({
     'commission_task_configs',
     'special_commissions',
     'special_commission_submissions',
-    # Resident OC binding & title tables
+    # Resident OC binding, title & nickname history tables
     'resident_oc_bindings',
+    'resident_nickname_history',
     'resident_title_catalog',
     'resident_titles',
     'resident_equipped_title',

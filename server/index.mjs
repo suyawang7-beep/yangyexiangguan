@@ -447,11 +447,15 @@ if(path.startsWith('/api/winter/')||path.startsWith('/api/admin/winter/')){
  else if(path==='/api/winter/inventory'&&get){const userId=auth(req);membership.requireVerified(userId);data={items:winterCommerce.inventory(userId)}}
  else if(path==='/api/winter/tickets'&&get){const userId=auth(req);membership.requireVerified(userId);data={balance:winterTickets.balance(userId)}}
  else if(path==='/api/winter/orders'&&get){const userId=auth(req);membership.requireVerified(userId);data={items:winterCommerce.orders(userId)}}
- else if(path==='/api/winter/cosmetics'&&get)data=winterCosmetics.read(auth(req));
+ else if(path==='/api/winter/cosmetics'&&get){const uid=auth(req);data={...winterCosmetics.read(uid),nicknamePolicy:ocIdentity.nicknamePolicy(uid)};}
  else if(path==='/api/winter/cosmetics/equip'&&post){siteModules.requireOpen('resident');data=winterCosmetics.equip(auth(req),b)}
  else throw error(404,'冬日接口不存在');
  return send(res,200,data);
 }
+if(path==='/api/resident/nickname/policy'&&req.method==='GET')return send(res,200,ocIdentity.nicknamePolicy(auth(req)));
+if(path==='/api/resident/nickname'&&req.method==='POST'){siteModules.requireOpen('resident');return send(res,200,ocIdentity.changeNickname(auth(req),b));}
+if(path==='/api/admin/nicknames/history'&&req.method==='GET')return send(res,200,ocIdentity.nicknameHistory(url.searchParams.get('userId')||''));
+if(path==='/api/admin/nicknames/update'&&req.method==='POST')return send(res,200,ocIdentity.adminChangeNickname(b));
 if(path==='/api/register'&&req.method==='POST')data=register(b);
 else if(path==='/api/login'&&req.method==='POST')data=login(b);
 else if(path==='/api/recovery/request'&&req.method==='POST')data=accountRecovery.request(b,req.socket.remoteAddress);

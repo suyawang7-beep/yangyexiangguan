@@ -337,7 +337,9 @@
     if (state.busy) return;
     state.busy = true;
     try {
-      state.cosmetics = await api('winter/cosmetics/equip', payload);
+      const prevPolicy = state.cosmetics?.nicknamePolicy || null;
+      const nextCos = await api('winter/cosmetics/equip', payload);
+      state.cosmetics = { ...nextCos, nicknamePolicy: nextCos.nicknamePolicy || prevPolicy };
       if (state.cosmetics?.identity) {
         document.dispatchEvent(new CustomEvent('buzhi:identity-updated', { detail: state.cosmetics.identity }));
       }
@@ -354,21 +356,71 @@
   function openCosmeticsDrawer() {
     const cos = state.cosmetics;
     if (!cos) {
-      toast('认证岛民方可配置装扮');
+      toast('认证岛民方可配置身份与装扮');
       return;
     }
+    const id = currentIdentity();
     const eq = cos.equipped || {};
-    const boundOc = eq.boundOc || null;
+    const boundOc = eq.boundOc || id.boundOc || null;
     const eqMedals = Array.isArray(eq.medals) ? eq.medals : [];
     const eqMedalIds = eqMedals.map((m) => m.productId);
     const frames = cos.unlocked?.avatarFrames || [];
     const medals = cos.unlocked?.medals || [];
     const titles = cos.titles?.owned || [];
     const eqTitleId = cos.titles?.equipped || null;
+    const policy = cos.nicknamePolicy || { canChange: true, isFirstChange: true, cooldownDays: 7 };
 
-    const ocRow = `
-      <h3>头像来源（默认头像 / 已绑定 OC 头像裁剪图）</h3>
-      <div class="actions" style="margin-top:0.4em;justify-content:flex-start">
+    const curNick = id.nickname || state.me?.nickname || '';
+    const usingOc = eq.avatarSource === 'oc' && boundOc?.avatarUrl;
+    const previewAvHtml = usingOc
+      ? `<img id="w-prev-av-img" src="${esc(boundOc.avatarUrl)}" alt="${esc(curNick)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block">`
+      : `<span id="w-prev-av-char" style="font-size:22px;font-weight:700;color:#2c4a7a">${esc(Array.from(curNick || '岛')[0] || '岛')}</span>`;
+    const previewFrameHtml = eq.avatarFrame?.image
+      ? `<img src="${esc(eq.avatarFrame.image)}" alt="" style="position:absolute;inset:-16%;width:132%;height:132%;object-fit:contain;pointer-events:none">`
+      : '';
+    const previewTitleHtml = id.title?.name
+      ? (id.title.plateImage
+        ? `<span style="position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:24px;padding:2px 12px;border-radius:999px;background:url('${esc(id.title.plateImage)}') center/100% 100% no-repeat;font-size:11.5px;font-weight:700;color:#1d355a">${esc(id.title.name)}</span>`
+        : `<span style="padding:2px 9px;border-radius:999px;background:linear-gradient(135deg,#e4efff,#f3ebff);border:1px solid #bfd4f2;font-size:11.5px;font-weight:700;color:#2b4c80">✦ ${esc(id.title.name)}</span>`)
+      : '';
+    const previewMedalsHtml = eqMedals.length
+      ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${eqMedals.map((m) => `<span style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:#fff;border:1px solid #cfdff2;font-size:11px;font-weight:600">${m.image ? `<img src="${esc(m.image)}" alt="" style="width:16px;height:16px;object-fit:contain">` : ''}${esc(m.name)}</span>`).join('')}</div>`
+      : '';
+
+    const previewHtml = `
+      <div id="w-hanger-preview" style="display:flex;align-items:center;gap:14px;padding:12px 14px;margin:0 0 14px;border-radius:16px;background:linear-gradient(135deg,rgba(244,250,255,.94),rgba(248,243,255,.9));border:1px solid #fff;box-shadow:0 8px 22px rgba(34,62,108,.09)">
+        <div style="position:relative;width:54px;height:54px;border-radius:50%;background:linear-gradient(145deg,#cbe2fb,#e6dcf9);display:grid;place-items:center;flex-shrink:0">
+          ${previewAvHtml}
+          ${previewFrameHtml}
+        </div>
+        <div style="min-width:0;flex:1">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <strong id="w-prev-nick" style="font-size:16px;color:#1b355a">${esc(curNick)}</strong>
+            ${previewTitleHtml}
+          </div>
+          <div style="font-size:11.5px;color:#587296;margin-top:2px">${esc(state.me?.id || '')}${boundOc ? ` · 专属 OC：${esc(boundOc.name)}` : ''}</div>
+          ${previewMedalsHtml}
+        </div>
+      </div>
+    `;
+
+    const policyHint = policy.canChange
+      ? (policy.isFirstChange ? '免费修改 · 首次不限时间，修改后每 7 天可再次修改（允许同名）' : '免费修改 · 当前已过 7 天冷却，可立即修改（允许同名）')
+      : `免费修改冷却中 · 预计 ${policy.nextAvailableBeijing || '7 天后'} 可再次修改`;
+
+    const identityHtml = `
+      <h3>岛民身份（修改昵称 · 更换头像）</h3>
+      <form id="w-nick-form" style="padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.72);border:1px solid rgba(190,212,238,.6);margin-bottom:10px">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input id="w-nick-input" type="text" maxlength="20" value="${esc(curNick)}" placeholder="输入新昵称（1–20 字符）" aria-label="岛民昵称" style="flex:1;min-width:160px;margin:0" ${policy.canChange ? '' : 'disabled'}>
+          <button type="submit" class="cta" id="w-nick-save" ${policy.canChange ? '' : 'disabled'}>保存昵称</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:#4f6a8e">
+          <span>${esc(policyHint)}</span>
+          <span id="w-nick-count">${Array.from(curNick).length} / 20</span>
+        </div>
+      </form>
+      <div class="actions" style="margin:0.4em 0 0.8em;justify-content:flex-start">
         <button type="button" class="${eq.avatarSource !== 'oc' ? 'cta' : 'pill'}" id="w-av-def">默认头像</button>
         ${boundOc
           ? `<button type="button" class="${eq.avatarSource === 'oc' ? 'cta' : 'pill'}" id="w-av-oc" ${boundOc.avatarUrl ? '' : 'disabled'}>${boundOc.avatarUrl ? `使用 ${esc(boundOc.name)} OC 头像` : `${esc(boundOc.name)}（待岛主上传头像裁剪图）`}</button>`
@@ -417,7 +469,55 @@
       </div>` : '<p>暂未解锁头衔，参与签到与海风委托簿即可陆续解锁。</p>'}
     `;
 
-    openModal('岛民身份与装扮', ocRow + frameHtml + medalHtml + titleHtml + `<div class="actions"><button type="button" class="pill" id="w-cos-done">完成</button></div>`, true);
+    openModal('岛民身份与装扮', previewHtml + identityHtml + frameHtml + medalHtml + titleHtml + `<div class="actions"><button type="button" class="pill" id="w-cos-done">完成</button></div>`, true);
+
+    const nickInput = $('#w-nick-input');
+    const nickCount = $('#w-nick-count');
+    const prevNick = $('#w-prev-nick');
+    const prevChar = $('#w-prev-av-char');
+    if (nickInput) {
+      nickInput.oninput = () => {
+        const val = nickInput.value.trim();
+        const chars = Array.from(val);
+        if (nickCount) nickCount.textContent = `${chars.length} / 20`;
+        if (prevNick) prevNick.textContent = val || curNick;
+        if (prevChar) prevChar.textContent = chars[0] || Array.from(curNick || '岛')[0] || '岛';
+      };
+    }
+
+    const nickForm = $('#w-nick-form');
+    if (nickForm) {
+      nickForm.onsubmit = async (e) => {
+        e.preventDefault();
+        if (state.busy || !policy.canChange) return;
+        const nextNick = (nickInput?.value || '').trim();
+        const len = Array.from(nextNick).length;
+        if (len < 1 || len > 20) { toast('昵称请填写 1–20 个字符'); return; }
+        if (nextNick === curNick) { toast('新昵称与当前昵称相同'); return; }
+        state.busy = true;
+        const saveBtn = $('#w-nick-save');
+        if (saveBtn) saveBtn.disabled = true;
+        try {
+          const res = await api('resident/nickname', { nickname: nextNick });
+          if (state.me) state.me.nickname = res.nickname;
+          if (state.cosmetics) {
+            state.cosmetics.identity = res.identity;
+            state.cosmetics.nicknamePolicy = res.nicknamePolicy;
+          }
+          if (res.identity) {
+            document.dispatchEvent(new CustomEvent('buzhi:identity-updated', { detail: res.identity }));
+          }
+          render();
+          openCosmeticsDrawer();
+          toast('昵称已更新并全站同步生效');
+        } catch (err) {
+          toast(err.message || '昵称修改失败');
+          if (saveBtn && policy.canChange) saveBtn.disabled = false;
+        } finally {
+          state.busy = false;
+        }
+      };
+    }
 
     $('#w-cos-done').onclick = closeModal;
     $('#w-av-def').onclick = () => equipCosmetic({ slot: 'avatar_source', source: 'default' }, '已切换为默认头像，全站同步生效');
@@ -776,7 +876,7 @@
         if (pEl) pEl.style.setProperty('--sheen-op', '0');
       };
     }
-    $('#w-edit-prof').onclick = openEditProfileModal;
+    $('#w-edit-prof').onclick = openCosmeticsDrawer;
     $('#w-title-btn').onclick = openCosmeticsDrawer;
     $('#w-chirp').onclick = () => {
       anim($('#w-chirp'), [{}, { translate: '0 -26%', rotate: '-9deg' }, { translate: '0 0', scale: '1.08 .92' }, {}]);

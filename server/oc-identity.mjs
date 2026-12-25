@@ -24,6 +24,15 @@ export function createOcIdentity({db,tx,now,assetDir,audit,getCosmetics,getTitle
   bound_by TEXT NOT NULL DEFAULT 'admin',
   bound_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
+ );
+ CREATE TABLE IF NOT EXISTS resident_nickname_history(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  old_nickname TEXT NOT NULL,
+  new_nickname TEXT NOT NULL,
+  actor TEXT NOT NULL CHECK(actor IN ('resident','admin')),
+  reason TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
  );`);
 
  const avatarDir=resolve(assetDir,'oc-avatars');
@@ -314,6 +323,101 @@ export function createOcIdentity({db,tx,now,assetDir,audit,getCosmetics,getTitle
   return {ocId,avatarUrl:null};
  }
 
+ const NICKNAME_COOLDOWN_MS=7*86400000;
+ function bjDateTime(iso){
+  if(!iso)return null;
+  const ms=Date.parse(iso);
+  if(!Number.isFinite(ms))return null;
+  return new Date(ms+8*3600000).toISOString().slice(0,16).replace('T',' ')+' 北京时间';
+ }
+ function validateNickname(raw){
+  if(typeof raw!=='string')fail(400,'昵称请填写 1–20 个字符');
+  const trimmed=raw.trim();
+  const len=Array.from(trimmed).length;
+  if(len<1||len>20)fail(400,'昵称请填写 1–20 个字符');
+  if(/[\r\n\t\x00-\x1f\x7f]/.test(trimmed))fail(400,'昵称不能包含换行或控制字符');
+  return trimmed;
+ }
+
+ function nicknamePolicy(userId){
+  const last=db.prepare("SELECT created_at AS createdAt FROM resident_nickname_history WHERE user_id=? AND actor='resident' ORDER BY id DESC LIMIT 1").get(userId);
+  if(!last){
+   return {canChange:true,isFirstChange:true,cooldownDays:7,lastChangedAt:null,nextAvailableAt:null,nextAvailableBeijing:null};
+  }
+  const nowMs=Date.parse(now());
+  const nextMs=Date.parse(last.createdAt)+NICKNAME_COOLDOWN_MS;
+  const canChange=nowMs>=nextMs;
+  const nextIso=new Date(nextMs).toISOString();
+  return {
+   canChange,
+   isFirstChange:false,
+   cooldownDays:7,
+   lastChangedAt:last.createdAt,
+   nextAvailableAt:canChange?null:nextIso,
+   nextAvailableBeijing:canChange?null:bjDateTime(nextIso)
+  };
+ }
+
+ function changeNickname(userId,body){
+  if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'请提交有效请求');
+  const nextName=validateNickname(body.nickname);
+  return tx(()=>{
+   const user=db.prepare('SELECT id,nickname FROM users WHERE id=?').get(userId);
+   if(!user)fail(404,'岛民账号不存在');
+   if(user.nickname===nextName)fail(400,'新昵称与当前昵称相同，无需重复保存');
+   const policy=nicknamePolicy(userId);
+   if(!policy.canChange){
+    fail(429,`每 7 天可免费修改一次昵称，预计 ${policy.nextAvailableBeijing} 后可再次修改`);
+   }
+   const stamp=now();
+   db.prepare('UPDATE users SET nickname=? WHERE id=?').run(nextName,userId);
+   db.prepare("INSERT INTO resident_nickname_history(user_id,old_nickname,new_nickname,actor,reason,created_at) VALUES(?,?,?,'resident','',?)").run(userId,user.nickname,nextName,stamp);
+   return {
+    userId,
+    previousNickname:user.nickname,
+    nickname:nextName,
+    identity:identitySummary(userId),
+    nicknamePolicy:nicknamePolicy(userId)
+   };
+  });
+ }
+
+ function adminChangeNickname(body){
+  if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'请提交有效请求');
+  if(body.confirmed!==true)fail(400,'请先勾选确认协助修改昵称');
+  const userId=String(body.userId||'').trim();
+  if(!USER_ID_RE.test(userId))fail(400,'岛民编号格式无效');
+  const nextName=validateNickname(body.nickname);
+  const reason=String(body.reason||'').trim();
+  if(!reason||reason.length>120)fail(400,'请填写 1–120 字的协助修改原因');
+  return tx(()=>{
+   const user=db.prepare('SELECT id,nickname FROM users WHERE id=?').get(userId);
+   if(!user)fail(404,'岛民账号不存在');
+   if(user.nickname===nextName)fail(400,'新昵称与当前昵称相同');
+   const stamp=now();
+   db.prepare('UPDATE users SET nickname=? WHERE id=?').run(nextName,userId);
+   db.prepare("INSERT INTO resident_nickname_history(user_id,old_nickname,new_nickname,actor,reason,created_at) VALUES(?,?,?,'admin',?,?)").run(userId,user.nickname,nextName,reason,stamp);
+   audit?.('resident.nickname.admin_update',{userId,oldNickname:user.nickname,newNickname:nextName,reason});
+   return {
+    userId,
+    previousNickname:user.nickname,
+    nickname:nextName,
+    identity:identitySummary(userId),
+    nicknamePolicy:nicknamePolicy(userId)
+   };
+  });
+ }
+
+ function nicknameHistory(userIdFilter=''){
+  const uid=String(userIdFilter||'').trim();
+  const rows=uid
+   ? db.prepare(`SELECT h.id,h.user_id AS userId,u.nickname AS currentNickname,h.old_nickname AS oldNickname,h.new_nickname AS newNickname,h.actor,h.reason,h.created_at AS createdAt
+      FROM resident_nickname_history h LEFT JOIN users u ON u.id=h.user_id WHERE h.user_id=? ORDER BY h.id DESC LIMIT 100`).all(uid)
+   : db.prepare(`SELECT h.id,h.user_id AS userId,u.nickname AS currentNickname,h.old_nickname AS oldNickname,h.new_nickname AS newNickname,h.actor,h.reason,h.created_at AS createdAt
+      FROM resident_nickname_history h LEFT JOIN users u ON u.id=h.user_id ORDER BY h.id DESC LIMIT 100`).all();
+  return {items:rows};
+ }
+
  return {
   avatarUrl,
   avatarFile,
@@ -321,6 +425,10 @@ export function createOcIdentity({db,tx,now,assetDir,audit,getCosmetics,getTitle
   identitySummary,
   publicIdentity,
   publicIdentityForOc,
+  nicknamePolicy,
+  changeNickname,
+  adminChangeNickname,
+  nicknameHistory,
   adminList,
   bind,
   unbind,

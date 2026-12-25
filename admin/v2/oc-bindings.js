@@ -21,16 +21,16 @@ export async function mountOcBindings({root,request,confirmAction,isCurrent}){
 
  async function load(){
   try{
-   const data=await request('oc/bindings');
+   const [data,hist]=await Promise.all([request('oc/bindings'),request('nicknames/history').catch(()=>({items:[]}))]);
    if(!isCurrent())return;
-   render(data);
+   render(data,hist?.items||[]);
   }catch(err){
    if(!isCurrent())return;
    root.innerHTML=`<h2>OC 归属绑定与头像裁剪管理</h2><p class="error">${esc(err.message)}</p>`;
   }
  }
 
- function render(data){
+ function render(data,nickHistory=[]){
   const {bindings=[],verifiedResidents=[],ocs=[]}=data||{};
   root.innerHTML=`
    <div class="panel">
@@ -95,6 +95,41 @@ export async function mountOcBindings({root,request,confirmAction,isCurrent}){
        ${o.avatarUrl?`<button type="button" data-delete-avatar="${esc(o.id)}" data-oc-name="${esc(o.name)}">删除裁剪图</button>`:''}
       </div>
      </div>`).join('')}
+    </div>
+   </div>
+
+   <div class="panel">
+    <h3>岛民改名历史与管理员协助修改</h3>
+    <p class="muted">岛民可在个人空间「衣架」免费改名（首次不限，之后每 7 天一次）。管理员协助修改不占用岛民 7 天冷却，且不会影响岛民回廊 OC 角色名或归属关系。</p>
+    <p id="nick-admin-status" role="status" aria-live="polite"></p>
+    <form id="nick-admin-form" class="integration-form">
+     <label>选择岛民（或输入 BZI 编号）
+      <select name="userId" required>
+       <option value="">请选择已认证岛民…</option>
+       ${verifiedResidents.map(u=>`<option value="${esc(u.id)}">${esc(u.nickname)} · ${esc(u.id)}</option>`).join('')}
+      </select>
+     </label>
+     <label>新昵称（1–20 字符，允许同名）
+      <input name="nickname" required maxlength="20" placeholder="输入新的岛民昵称">
+     </label>
+     <label>协助修改原因（必填，记入改名历史与审计）
+      <input name="reason" required maxlength="120" placeholder="例如：岛民误输入错别字申请协助修改">
+     </label>
+     <button type="submit" class="primary">确认协助修改昵称</button>
+    </form>
+    <div class="table-wrap" style="margin-top:12px">
+     <table>
+      <thead><tr><th>时间</th><th>岛民编号</th><th>原昵称 → 新昵称</th><th>操作方</th><th>说明</th></tr></thead>
+      <tbody>
+       ${nickHistory.length?nickHistory.map(h=>`<tr>
+        <td>${esc(h.createdAt)}</td>
+        <td><small>${esc(h.userId)}</small></td>
+        <td>${esc(h.oldNickname)} → <strong>${esc(h.newNickname)}</strong></td>
+        <td>${h.actor==='admin'?'管理员协助':'岛民自助'}</td>
+        <td>${esc(h.reason||'—')}</td>
+       </tr>`).join(''):'<tr><td colspan="5">暂无改名历史记录</td></tr>'}
+      </tbody>
+     </table>
     </div>
    </div>
   `;
@@ -182,6 +217,27 @@ export async function mountOcBindings({root,request,confirmAction,isCurrent}){
     }
    };
   });
+
+  const nickForm=root.querySelector('#nick-admin-form');
+  const nickStatus=root.querySelector('#nick-admin-status');
+  if(nickForm)nickForm.onsubmit=async e=>{
+   e.preventDefault();
+   const fd=new FormData(nickForm);
+   const userId=String(fd.get('userId')||'').trim();
+   const nickname=String(fd.get('nickname')||'').trim();
+   const reason=String(fd.get('reason')||'').trim();
+   if(!userId||!nickname||!reason)return;
+   const ok=await confirmAction(`确认协助将岛民 ${userId} 的昵称修改为「${nickname}」？（原因：${reason}）`);
+   if(!ok||!isCurrent())return;
+   nickStatus.textContent='正在保存新昵称…';
+   try{
+    await request('nicknames/update',{userId,nickname,reason,confirmed:true});
+    nickStatus.textContent='昵称已协助修改并同步全站。';
+    await load();
+   }catch(err){
+    nickStatus.textContent=err.message;
+   }
+  };
  }
 
  await load();
