@@ -91,7 +91,7 @@ export function createCosmetics({db,tx,now,verify,audit,getBoundOc,getTitles,get
   };
   const equippedMedals=parseMedalIds(eqRow).map(id=>resolveEquipped(id,'medal')).filter(Boolean).slice(0,MAX_DISPLAY_MEDALS);
   const boundOc=typeof getBoundOc==='function'?getBoundOc(userId):null;
-  const rawSource=eqRow?.avatar_source==='oc'?'oc':'default';
+  const rawSource=eqRow?(eqRow.avatar_source==='oc'?'oc':'default'):(boundOc?.avatarUrl?'oc':'default');
   const avatarSource=(rawSource==='oc'&&boundOc?.avatarUrl)?'oc':'default';
 
   const gachaTitles=titleItems.map(item=>({
@@ -195,9 +195,10 @@ export function createCosmetics({db,tx,now,verify,audit,getBoundOc,getTitles,get
     }else{
      nextTitleProd=null;
     }
+    const defaultSrc=(!cur&&typeof getBoundOc==='function'&&getBoundOc(userId)?.avatarUrl)?'oc':'default';
     db.prepare(`INSERT INTO winter_resident_cosmetics(user_id,avatar_frame_id,medal_id,medal_ids_json,avatar_source,equipped_title_product_id,updated_at) VALUES(?,?,?,?,?,?,?)
      ON CONFLICT(user_id) DO UPDATE SET equipped_title_product_id=excluded.equipped_title_product_id,updated_at=excluded.updated_at`)
-     .run(userId,cur?.avatar_frame_id??null,nextMedals[0]||null,JSON.stringify(nextMedals),cur?.avatar_source==='oc'?'oc':'default',nextTitleProd,now());
+     .run(userId,cur?.avatar_frame_id??null,nextMedals[0]||null,JSON.stringify(nextMedals),cur?(cur.avatar_source==='oc'?'oc':'default'):defaultSrc,nextTitleProd,now());
     audit?.('winter.cosmetics.equip',{userId,slot:'title',titleId});
     return readForUser(userId);
    });
@@ -207,7 +208,7 @@ export function createCosmetics({db,tx,now,verify,audit,getBoundOc,getTitles,get
    const cur=db.prepare('SELECT avatar_frame_id,medal_id,medal_ids_json,avatar_source FROM winter_resident_cosmetics WHERE user_id=?').get(userId);
    let nextFrame=cur?.avatar_frame_id??null;
    let nextMedals=parseMedalIds(cur);
-   let nextSource=cur?.avatar_source==='oc'?'oc':'default';
+   let nextSource=cur?(cur.avatar_source==='oc'?'oc':'default'):((typeof getBoundOc==='function'&&getBoundOc(userId)?.avatarUrl)?'oc':'default');
 
    if(slot==='avatar_frame'){
     const productId=body.productId===null||body.productId===undefined||body.productId===''?null:String(body.productId).trim();

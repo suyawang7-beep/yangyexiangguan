@@ -238,7 +238,14 @@ export function createOcIdentity({db,tx,now,assetDir,audit,getCosmetics,getTitle
     ON CONFLICT(user_id) DO UPDATE SET oc_id=excluded.oc_id,updated_at=excluded.updated_at`)
     .run(userId,ocId,stamp,stamp);
 
-   if(!avatarUrl(ocId))resetAvatarSourceToDefault(userId);
+   if(avatarUrl(ocId)){
+    const cols=db.prepare('PRAGMA table_info(winter_resident_cosmetics)').all().map(c=>c.name);
+    if(cols.includes('avatar_source')){
+     db.prepare(`INSERT INTO winter_resident_cosmetics(user_id,avatar_frame_id,medal_id,medal_ids_json,avatar_source,updated_at) VALUES(?,NULL,NULL,'[]','oc',?) ON CONFLICT(user_id) DO UPDATE SET avatar_source='oc',updated_at=excluded.updated_at`).run(userId,stamp);
+    }
+   }else{
+    resetAvatarSourceToDefault(userId);
+   }
 
    audit?.('oc.binding.save',{userId,ocId,previousOwnerId,forceReassign});
    return {
@@ -281,6 +288,13 @@ export function createOcIdentity({db,tx,now,assetDir,audit,getCosmetics,getTitle
   writeFileSync(tmp,buf);
   renameSync(tmp,target);
   const url=avatarUrl(ocId);
+  const cols=db.prepare('PRAGMA table_info(winter_resident_cosmetics)').all().map(c=>c.name);
+  if(cols.includes('avatar_source')){
+   const stamp=now();
+   for(const row of db.prepare('SELECT user_id FROM resident_oc_bindings WHERE oc_id=?').all(ocId)){
+    db.prepare(`INSERT INTO winter_resident_cosmetics(user_id,avatar_frame_id,medal_id,medal_ids_json,avatar_source,updated_at) VALUES(?,NULL,NULL,'[]','oc',?) ON CONFLICT(user_id) DO UPDATE SET avatar_source='oc',updated_at=excluded.updated_at`).run(row.user_id,stamp);
+   }
+  }
   audit?.('oc.avatar.upload',{ocId,bytes:buf.length});
   return {ocId,ocName:oc.name,avatarUrl:url,bytes:buf.length};
  }
