@@ -86,7 +86,8 @@ export function createFestival({db,now,tx,audit,verify,tickets,commerce,earn}){
   const cur=config();
   if(b.confirmed!==true||b.revision!==cur.revision)fail(409,'设置已更新，请刷新再操作');
   const nextPool=b.pool!==undefined?b.pool:cur.pool;
-  const c={...normalize({theme:cur.theme,homeMode:cur.homeMode,dayMode:cur.dayMode,liveLabel:cur.liveLabel,...b,pool:nextPool},commerce.catalog()),poolDraft:cur.poolDraft??nextPool,revision:b.revision+1};
+  const nextDraft=b.pool!==undefined?(b.pool.length?nextPool:(cur.poolDraft??[])):(cur.poolDraft??cur.pool);
+  const c={...normalize({theme:cur.theme,homeMode:cur.homeMode,dayMode:cur.dayMode,liveLabel:cur.liveLabel,...b,pool:nextPool},commerce.catalog()),poolDraft:nextDraft,revision:b.revision+1};
   db.prepare('INSERT OR REPLACE INTO winter_settings VALUES(1,?)').run(JSON.stringify(c));
   audit('winter.settings',c);return c
  })}
@@ -126,10 +127,11 @@ export function createFestival({db,now,tx,audit,verify,tickets,commerce,earn}){
  function publishPool(b){return tx(()=>{
   const cur=config();
   if(b.confirmed!==true||b.revision!==cur.revision)fail(409,'奖池版本已变化，请先刷新');
-  if(!Array.isArray(b.pool)||!b.pool.length||b.pool.length>50)fail(400,'发布正式奖池至少需要 1 个奖品（最多 50 个）');
+  const rawPool=Array.isArray(b.pool)?b.pool:(Array.isArray(cur.poolDraft)?cur.poolDraft:cur.pool);
+  if(!Array.isArray(rawPool)||!rawPool.length||rawPool.length>50)fail(400,'发布正式奖池至少需要 1 个奖品（最多 50 个）');
   const catalog=commerce.catalog();
   const counts=drawnCounts();
-  const normalized=b.pool.map(p=>normalizePoolItem(p,catalog));
+  const normalized=rawPool.map(p=>normalizePoolItem(p,catalog));
   if(new Set(normalized.map(x=>x.id)).size!==normalized.length)fail(400,'奖池中不能包含重复奖品');
   const total=normalized.reduce((s,x)=>s+x.weight,0);
   if(total!==10000)fail(400,`奖池总概率当前为 ${(total/100).toFixed(2)}%，必须恰好等于 100.00% 才能发布`);
@@ -168,7 +170,8 @@ export function createFestival({db,now,tx,audit,verify,tickets,commerce,earn}){
  }
  function adminDetail(){
   const c=config(),products=commerce.catalog();
-  return {...status(),config:c,poolStats:enrichPool(c.pool,products)};
+  const draft=Array.isArray(c.poolDraft)?c.poolDraft:c.pool;
+  return {...status(),config:c,poolStats:enrichPool(c.pool,products),poolDraft:enrichPool(draft,products)};
  }
  function stamp(uid){verify(uid);return tx(()=>{
   check();const c=config(),day=local(now()),i=(Date.parse(day)-Date.parse(local(c.start)))/86400000;

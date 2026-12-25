@@ -66,9 +66,18 @@ export async function mountFestival(ctx){
    <label>库存上限 <input id="qp-stock" type="number" min="1" step="1" max="10000000" placeholder="留空不限"></label>
    <button type="button" class="primary" id="qp-create">一键新建并加入奖池</button>
   </div>
-  <small>新建后会自动发布并填入下方奖池列表；全部奖品权重合计 100% 后点最下方「确认并保存活动设置」生效。</small>
+  <small>新建后会自动发布并填入下方奖池列表；全部奖品权重合计 100% 后点下方「发布正式奖池」按钮生效。</small>
  </article>
- <div id="prizes"></div><button type="button" id="add-prize">添加已有奖品行</button> <strong id="total"></strong></div>
+ <div id="pool-sync-banner" style="padding:10px 12px;border-radius:10px;margin-bottom:10px;border:1px solid #b5cceb;background:#eef5ff;font-size:13px"></div>
+ <div id="prizes"></div>
+ <div class="line">
+  <button type="button" id="add-prize">添加已有奖品行</button>
+  <strong id="total"></strong>
+  <button type="button" id="save-pool-draft">保存奖池草稿</button>
+  <button type="button" class="primary" id="publish-pool-now">发布正式奖池（总概率 100%）</button>
+ </div>
+ <p id="pool-action-status" role="status" style="margin:4px 0 8px;font-weight:600"></p>
+ </div>
  <button class="primary">确认并保存活动设置</button> <button id="reload" type="button">重新读取</button></form>
  <div data-pane="4"></div><div data-pane="5"></div><div data-pane="6"></div><div data-pane="7"></div>`;
 
@@ -90,19 +99,39 @@ export async function mountFestival(ctx){
  f.start.onchange=f.end.onchange=days;days();
 
  let liveCatalog=cat;
- const KIND_NAMES={souvenir:'纪念品',badge:'徽章',medal:'勋章',avatar_frame:'头像框',coins:'金币',jiubi:'啾币',makeup_checkin:'补签'};
+ let currentRev=c.revision;
+ const KIND_NAMES={souvenir:'纪念品',badge:'徽章',medal:'勋章',avatar_frame:'头像框',title:'头衔',coins:'金币',jiubi:'啾币',makeup_checkin:'补签'};
 
  function pool(){
   return all('[data-prize]').map(el=>{
    const id=el.querySelector('[data-pid]').value;
-   const weight=Math.round(el.querySelector('[data-wt]').valueAsNumber*100);
+   const weight=Math.round((Number(el.querySelector('[data-wt]').value)||0)*100);
    const toy=el.querySelector('[data-toy]').value||null;
    const rawStock=el.querySelector('[data-stock]').value.trim();
    const stock=rawStock===''?null:Number(rawStock);
    return {id,weight,toy,stock};
   });
  }
- function total(){const sum=pool().reduce((a,r)=>a+r.weight,0);$('#total').textContent=pool().length?'合计 '+(sum/100).toFixed(2)+'%':'已暂停'}
+ function updatePoolBanner(){
+  const items=pool(),sum=items.reduce((a,r)=>a+r.weight,0);
+  const pubCount=(c.pool||[]).length;
+  const banner=$('#pool-sync-banner');
+  const pubBtn=$('#publish-pool-now');
+  $('#total').textContent=items.length?'合计 '+(sum/100).toFixed(2)+'%':'已暂停';
+  if(pubBtn)pubBtn.disabled=!(items.length>0&&sum===10000);
+  if(!banner)return;
+  if(pubCount===0&&items.length>0){
+   banner.style.background='#fff6f0';banner.style.borderColor='#d97757';banner.style.color='#8a2c17';
+   banner.textContent=`⚠️ 当前线上已发布奖池为空（前台显示「奖池筹备中」），已载入 ${items.length} 项草稿。核对总概率为 100.00% 后，请点击下方「发布正式奖池」按钮立即上线！`;
+  }else if(pubCount===0){
+   banner.style.background='#fff6f0';banner.style.borderColor='#d97757';banner.style.color='#8a2c17';
+   banner.textContent='当前线上奖池为空（前台显示「奖池筹备中」）。请添加奖品并使总概率等于 100.00%，然后点击「发布正式奖池」。';
+  }else{
+   banner.style.background='#effaf3';banner.style.borderColor='#48a868';banner.style.color='#155724';
+   banner.textContent=`✓ 当前线上正式奖池已生效（共 ${pubCount} 款奖品）。修改奖池请使用下方「保存奖池草稿」或「发布正式奖池」，保存活动总设置不会清空奖池。`;
+  }
+ }
+ function total(){updatePoolBanner()}
  function prize(p){
   const row=document.createElement('div');row.className='line';row.dataset.prize='';
   const opts=(liveCatalog.products||[]).filter(r=>r.published?.channels.includes('gacha'));
@@ -116,7 +145,33 @@ export async function mountFestival(ctx){
    `<button type="button">移除</button>`;
   row.querySelector('button').onclick=()=>{row.remove();total()};row.oninput=total;$('#prizes').append(row);total()
  }
- c.pool.forEach(prize);total();$('#add-prize').onclick=()=>prize();
+ const initialPool=(c.pool&&c.pool.length)?c.pool:(Array.isArray(s.poolDraft)&&s.poolDraft.length?s.poolDraft:(Array.isArray(c.poolDraft)?c.poolDraft:[]));
+ initialPool.forEach(prize);total();$('#add-prize').onclick=()=>prize();
+
+ const poolStatus=$('#pool-action-status');
+ $('#save-pool-draft').onclick=async()=>{
+  try{
+   const items=pool();
+   if(!await confirmAction(`保存当前 ${items.length} 项奖池草稿？暂不改变线上奖池，也不会覆盖活动时间/签到/首页设置。`))return;
+   poolStatus.style.color='#283f72';poolStatus.textContent='正在保存奖池草稿…';
+   const res=await api('pool/draft',{pool:items,revision:currentRev,confirmed:true});
+   currentRev=res.revision;c.revision=res.revision;
+   poolStatus.style.color='#157347';poolStatus.textContent=`奖池草稿已保存（共 ${res.poolDraft.length} 项，版本 v${res.revision}）。`;
+  }catch(err){poolStatus.style.color='#b42318';poolStatus.textContent='草稿保存失败：'+(err.message||err)+'（已保留当前表单内容）';}
+ };
+ $('#publish-pool-now').onclick=async()=>{
+  try{
+   const items=pool(),sum=items.reduce((a,r)=>a+r.weight,0);
+   if(!items.length)throw Error('奖池为空，请至少添加 1 个奖品');
+   if(sum!==10000)throw Error(`当前总概率为 ${(sum/100).toFixed(2)}%，必须恰好等于 100.00% 才能发布`);
+   if(!await confirmAction(`确认发布正式扭蛋奖池（共 ${items.length} 款奖品，总概率 100.00%）？发布后前台扭蛋屋将立即生效。`))return;
+   poolStatus.style.color='#283f72';poolStatus.textContent='正在校验并发布正式奖池…';
+   const res=await api('pool/publish',{pool:items,revision:currentRev,confirmed:true});
+   currentRev=res.revision;c.revision=res.revision;c.pool=res.poolPublished;
+   updatePoolBanner();
+   poolStatus.style.color='#157347';poolStatus.textContent=`✓ 正式奖池已发布生效！共 ${res.poolPublished.length} 款奖品（总概率 100.00%，版本 v${res.revision}）。`;
+  }catch(err){poolStatus.style.color='#b42318';poolStatus.textContent='发布正式奖池失败：'+(err.message||err)+'（已保留当前草稿，不会丢失）';}
+ };
 
  // Load souvenir assets for quick-create picker & wire quick-create button
  const qpKind=$('#qp-kind'),qpAmtWrap=$('#qp-amt-wrap'),qpAsset=$('#qp-asset');
@@ -156,7 +211,7 @@ export async function mountFestival(ctx){
    }
    prize({id,weight,toy,stock});
    $('#qp-name').value='';
-   msg.textContent=`已新建并发布「${name}」且加入下方奖池列表，请核对权重合计 100% 后点「确认并保存活动设置」。`;
+   msg.textContent=`已新建并发布「${name}」且加入下方奖池列表，请核对权重合计 100% 后点「发布正式奖池」。`;
   }catch(err){feedback(err)}
  };
  $('#reload').onclick=async()=>{if(await confirmAction('重新读取并放弃尚未保存的设置？')&&isCurrent())mountFestival(ctx)};
@@ -167,12 +222,12 @@ export async function mountFestival(ctx){
    collect();
    const body={
     theme:f.theme.value,homeMode:f.homeMode.value,dayMode:f.dayMode.value,liveLabel:f.liveLabel.value,
-    revision:c.revision,enabled:f.enabled.checked,fx:f.fx.checked,start:iso(f.start.value),end:iso(f.end.value),
+    revision:currentRev,enabled:f.enabled.checked,fx:f.fx.checked,start:iso(f.start.value),end:iso(f.end.value),
     manual:+f.manual.value,thresholds:all('[data-step]').map(x=>x.valueAsNumber),
-    rewards:all('[data-day]').map(x=>map.get(x.dataset.day)),pool:pool(),confirmed:true
+    rewards:all('[data-day]').map(x=>map.get(x.dataset.day)),confirmed:true
    };
-   if(!await confirmAction('保存网站主题、首页模式、活动时间、特效、成长、签到与扭蛋设置？开放期内立即生效。'))return;
-   await api('festival',body);if(isCurrent()){await mountFestival(ctx);$('[role=status]').textContent='已保存，岛民端将在一分钟内同步。'}
+   if(!await confirmAction('保存网站主题、首页模式、活动时间、特效、成长与签到设置？（不会覆盖或清空已配置的扭蛋奖池）'))return;
+   await api('festival',body);if(isCurrent()){await mountFestival(ctx);$('[role=status]').textContent='活动设置已保存（未改动扭蛋奖池）；如需发布奖池请点击「发布正式奖池」。'}
   }catch(e){feedback(e)}
  };
 

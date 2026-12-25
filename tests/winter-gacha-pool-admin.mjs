@@ -123,6 +123,17 @@ test('Dedicated gacha pool admin: upload frame & title, isolated pool draft/publ
   assert.equal(afterFest.json.config.theme,'pearl');
   assert.equal(afterFest.json.config.enabled,true);
 
+  // 6b. Saving general festival settings (without pool field) MUST preserve published pool and keep gachaOpen:true
+  const festBeforeSave=await api(base,'/api/admin/winter/festival',{admin:true});
+  const {pool:_omitPool,poolDraft:_omitDraft,...generalOnly}=festBeforeSave.json.config;
+  const saveGeneral=await api(base,'/api/admin/winter/festival',{admin:true,body:{...generalOnly,liveLabel:'冬日直播测试',revision:festBeforeSave.json.config.revision,confirmed:true}});
+  assert.equal(saveGeneral.status,200,JSON.stringify(saveGeneral.json));
+  assert.equal(saveGeneral.json.pool.length,1,'saving festival settings must never wipe published pool');
+  const pubCheck=await api(base,'/api/winter/festival');
+  assert.equal(pubCheck.json.gachaOpen,true,'gachaOpen must stay true after saving general settings');
+  assert.equal(pubCheck.json.pool.length,1,'public pool must stay populated after saving general settings');
+  goodPub.json.revision=saveGeneral.json.revision;
+
   // 7. Launch gate verify-winter-launch-config.mjs MUST pass (GO) with auto-match toy (toy: null)!
   const gateOut=execFileSync(process.execPath,['tools/verify-winter-launch-config.mjs','--db',dbPath,'--assets',assetDir,'--require-enabled'],{encoding:'utf8'});
   const gateJson=JSON.parse(gateOut);
