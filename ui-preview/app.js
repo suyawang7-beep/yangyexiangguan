@@ -668,7 +668,7 @@
       const submit = form.querySelector('button[type=submit]');
       if (submit.disabled) return;
       submit.disabled = true;
-      try{const password=form.elements.password?.value||'';if(password.length<10){toast('密码至少10个字符');return}const result=await liveApi('register',{nickname,password});liveToken=result.token;sessionStorage.setItem('buzhi-online-token',liveToken);takeProfile(result.profile);showRecoveryOnce(result.id,result.recoveryKey)}catch(err){toast(err.message)}finally{submit.disabled=false}
+      try{const password=form.elements.password?.value||'';if(password.length<10){toast('密码至少10个字符');return}if(!form.dataset.regReqId)form.dataset.regReqId='reg-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);const result=await liveApi('register',{nickname,password,requestId:form.dataset.regReqId});delete form.dataset.regReqId;liveToken=result.token;sessionStorage.setItem('buzhi-online-token',liveToken);takeProfile(result.profile);showRecoveryOnce(result.id,result.recoveryKey)}catch(err){toast(err.message)}finally{submit.disabled=false}
     });
   }
 
