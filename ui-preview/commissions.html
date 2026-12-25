@@ -1,1 +1,64 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>岛民事务所 · 海风委托簿</title><link rel="stylesheet" href="commissions.css?v=20261106-ui2"><script src="commissions.js?v=20261106-ui2" defer></script><link rel="stylesheet" href="office-finish.css?v=20261106-r2"><script src="office-finish.js?v=20261106-r2" defer></script><link rel="stylesheet" href="/explore-nav.css?v=20261106-release1"><script defer src="/explore-nav.js?v=20261106-release1"></script></head><body data-motion="off"><header><a href="/" class="office-brand"><img src="assets/island-mark.svg" alt="" width="38" height="38">不吱岛</a><nav><a href="/resident.html">个人中心与创作投稿</a> · <a href="/fusion.html">羽翼融卡工坊</a></nav><button class="office-motion" type="button" aria-pressed="false">动效 · 关</button></header><main><section class="office-welcome"><div><p class="office-kicker">今日也有海风作伴</p><h1>海风委托簿</h1><p>岛民事务所</p><p class="office-intro">记下岛上的小事，让每一次回岛<br>都成为值得收藏的一页。</p><a class="workshop-entry" href="/fusion.html">前往羽翼融卡工坊 ↗</a></div><img src="/assets/island-scenery.svg" alt="海风中的小岛"></section><div class="office-desk"><div class="office-desk-heading"><h2>海风委托簿</h2><p>奖励领取当天有效，北京时间次日00:00失效。</p></div><p id="message" role="status">正在翻开今天的委托簿…</p><p id="quota"></p><nav id="task-filters" aria-label="委托分类"><button data-period="day" aria-pressed="true">每日委托</button><button data-period="week" aria-pressed="false">每周委托</button><button data-period="special" aria-pressed="false">特别委托</button></nav><section id="tasks" aria-label="委托列表"></section><section id="editor" hidden><h2 id="editor-title"></h2><form id="diary-form" hidden><label>观察日记（至少30字，最多2000字）<textarea id="diary" required minlength="30" maxlength="2000"></textarea></label><button>提交日记</button></form><form id="quiz-form" hidden><div id="questions"></div><button>提交答案</button></form></section></div></main></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>岛民事务所 · 海风委托簿 · 不吱岛</title>
+<link rel="stylesheet" href="commissions.css?v=20261225-breeze1">
+<link rel="stylesheet" href="office-finish.css?v=20261106-r2">
+<link rel="stylesheet" href="/explore-nav.css?v=20261106-release1">
+<script src="/winter-ticket-ui.js?v=tk1" defer></script>
+<script src="commissions.js?v=20261225-breeze1" defer></script>
+<script src="office-finish.js?v=20261106-r2" defer></script>
+<script src="/explore-nav.js?v=20261106-release1" defer></script>
+</head>
+<body data-motion="off">
+<header>
+ <a href="/" class="office-brand"><img src="assets/island-mark.svg" alt="" width="38" height="38">不吱岛</a>
+ <nav><a href="/winter-checkin.html">七日签到</a> · <a href="/winter-gacha.html">雪啾扭蛋屋</a> · <a href="/resident.html">个人中心</a></nav>
+ <button class="office-motion" type="button" aria-pressed="false">动效 · 关</button>
+</header>
+<main>
+ <section class="office-welcome">
+  <div>
+   <p class="office-kicker">今日也有海风作伴</p>
+   <h1>海风委托簿</h1>
+   <p>岛民事务所</p>
+   <p class="office-intro">记下岛上的小事，完成每日默契与每周观察，<br>领取金币与永久扭蛋券，让每一次回岛都成为值得收藏的一页。</p>
+   <a class="workshop-entry" href="/winter-gacha.html">前往雪啾冬日扭蛋屋 ↗</a>
+  </div>
+  <img src="/assets/island-scenery.svg" alt="海风中的小岛">
+ </section>
+ <div class="office-desk">
+  <div class="office-desk-heading">
+   <h2>海风委托簿</h2>
+   <p>所有委托由服务端核验后自动记入原金币与永久扭蛋券账本；按北京时间结算。</p>
+  </div>
+  <p id="message" role="status">正在翻开今天的委托簿…</p>
+  <p id="quota"></p>
+  <nav id="task-filters" aria-label="委托分类">
+   <button data-period="all" aria-pressed="true">全部委托</button>
+   <button data-period="day" aria-pressed="false">每日委托</button>
+   <button data-period="week" aria-pressed="false">每周委托</button>
+   <button data-period="special" aria-pressed="false">特别委托</button>
+  </nav>
+  <section id="tasks" aria-label="委托列表"></section>
+  <section id="editor" hidden>
+   <h2 id="editor-title"></h2>
+   <form id="diary-form" hidden>
+    <label>观察日记（有效内容至少 30 字，最多 2000 字）<textarea id="diary" required minlength="30" maxlength="2000" placeholder="记录一件岛上的小事或本周心情…"></textarea></label>
+    <button type="submit">提交观察日记</button>
+   </form>
+   <form id="greeting-form" hidden>
+    <label>海风问候（5～300 字）<textarea id="greeting" required minlength="5" maxlength="300" placeholder="写下一句今天的岛屿问候…"></textarea></label>
+    <button type="submit">送出海风问候</button>
+   </form>
+   <form id="quiz-form" hidden>
+    <div id="questions"></div>
+    <button type="submit">提交答案</button>
+   </form>
+  </section>
+ </div>
+</main>
+</body>
+</html>

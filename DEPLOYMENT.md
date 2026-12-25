@@ -60,7 +60,7 @@
 - `deploy/tencent/backup-production.sh`：强制 `--approved-production` 且校验服务已停机后，使用 SQLite Backup API 备份并校验 `PRAGMA integrity_check` / `foreign_key_check` / `SHA256SUMS`。
 - `deploy/tencent/restore-backup.py`：隔离目录解压恢复与路径穿越拦截，逐表比对 schema 与全量行数据。
 - `deploy/tencent/winter-deploy.py`：校验备份指纹、离线回执与发布包哈希，原子切换软链并更新 `0600` 环境文件，失败自动恢复旧代码/配置且绝不覆盖在线库。
-- `deploy/tencent/winter-verify.py`：零业务写入只读验收旧路由、冬日路由与后台 403 鉴权。
+- `deploy/tencent/winter-verify.py`：零业务写入只读验收旧路由、冬日路由、`/api/site-modules` 模块门禁（默认未开放模块返回 403、`/fusion.html` 返回 410）与后台 403 鉴权。
 - `tools/verify-winter-launch-config.mjs`：只读开服门禁，阻断测试/占位商品、空商店、空奖池、未绑摆件、零库存、缺实图、非 `200 金币 + 8 券` 配置以及缺少无字底图时提前切换 `homeMode='tree'`。
 - `tools/validate-winter-template.mjs` + `docs/winter-2026/official-catalog-template.json`：测试环境官方商品与 9 摆件奖池配置模板及沙箱 `GO` 验收工具。
 - 详细命令清单见 `deploy/tencent/README.md`。

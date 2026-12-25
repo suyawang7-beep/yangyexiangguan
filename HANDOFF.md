@@ -1,3 +1,10 @@
+## 2026-12-25 最终上线整合交付
+- **模块开放管理**：新增 `server/winter/modules.mjs` 与 `admin/v2/modules-management.js`（`/admin/v2/` →「模块开放管理」），支持立即开放、暂未开放、北京时间定时开放，保存后无需重部署即时生效；12/25 默认开放星愿之树首页、雪啾冬日扭蛋屋、岛民事务所、个人中心、七日签到护照及通行证，默认暂未开放周边商店（`winter_shop`）与岛民工坊（`studio`），全站入口、3D 导览、探索菜单与直达 URL/写接口统一拦截，历史作品/订单/库存保留。
+- **取消旧融卡玩法**：关闭 `/fusion.html`（410 归档页）、拦截 `POST /api/fuse`（410）与信箱融卡次数寄送（410），后台「融卡历史归档」保留只读查询，历史卡片与融合记录零删除、零扣回。
+- **岛民事务所 · 海风委托簿**：升级 `server/commissions.mjs`、`server/special-commissions.mjs`、`ui-preview/commissions.{html,js}` 与 `admin/v2/commission-management.js`，第一批默认开放「岛民默契试炼」（每日 ≥3 题 → 5 金币）、「岛屿观察日记」（每周 30–2000 字防重 → 1 张永久扭蛋券）、「岛主特别委托」（限时自定义审核 → 1–2 张扭蛋券/金币组合）；第二批预留「海风问候」「岛民创作」「海岛探索」（未完成服务端验证禁止领取）默认关闭，后台可独立启停并配置奖励/周期/审核；所有奖励原子写入原 `ledger` 与 `winter_ticket_ledger`。
+- **全站清理过期生日文案**：清理常驻页与后台过期生日措辞，确立菜菜与吱吱共同岛主叙事，保留历史纪念卡与归档记录。
+- **回归与门禁**：全部 **21/21** Node 测试（含新增 `tests/launch-consolidation.mjs`）、`tests/backup-restore.py` 与 `validate-winter-template.mjs` 沙箱 `GO` 全部通过。
+
 # HANDOFF.md — 跨代理开发交接记录
 
 ## 2026-12-23（第八批）· 星愿之树双端完整原画闭环（桌面 16:9 + 手机 9:16 日夜底图、4 款透明愿签、肥啾待机与 `tree` 门禁 `GO`）

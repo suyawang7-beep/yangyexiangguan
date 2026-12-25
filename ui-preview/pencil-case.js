@@ -40,7 +40,7 @@
   function postcard(host){
     if(!host||host.querySelector('.pencil-postcard'))return;
     const figure=document.createElement('figure');figure.className='pencil-postcard';
-    figure.innerHTML='<div class="pencil-postcard-title"><span>一封海风的邀请</span><small>BUZHI · 2026</small></div><div class="pencil-reveal" data-playing="false"><img width="640" height="360" alt="钢笔淡彩小画：迎接岛民的灯塔、生日邀请信和海滩贝壳"><video muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video><button class="pencil-replay" type="button">重看插画一笔笔画出 ↺</button></div><figcaption><span>10.20 · 菜菜生日会</span><span>愿海风记得每一次赴约。</span></figcaption>';
+    figure.innerHTML='<div class="pencil-postcard-title"><span>一封海风的邀请</span><small>BUZHI · 2026</small></div><div class="pencil-reveal" data-playing="false"><img width="640" height="360" alt="钢笔淡彩小画：迎接岛民的灯塔、海风邀请信和海滩贝壳"><video muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video><button class="pencil-replay" type="button">重看插画一笔笔画出 ↺</button></div><figcaption><span>不吱岛 · 海风来信</span><span>愿海风记得每一次赴约。</span></figcaption>';
     figure.querySelector('img').src=asset('postcard.png');
     host.append(figure);
     if(reveal&&!reveal.isConnected)stopDrawing();

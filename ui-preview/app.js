@@ -6,7 +6,7 @@
   let livePool=null;
   const PAGE = document.body.dataset.page || 'home';
   const KEY = 'buzhi-ui-preview-v3';
-  const EVENT = { name: '菜菜生日会', birthday: '2026年10月20日', period: '10月18日 — 10月25日' };
+  const EVENT = { name: '不吱岛', birthday: '2026', period: '长期开放' };
   const AVATARS = [
     ['海风蓝', '#a8d8f0'], ['浪花白', '#f5fbff'], ['贝壳粉', '#f9c8e5'],
     ['星光黄', '#f8e5b3'], ['小岛绿', '#c3e4d4'],
@@ -84,7 +84,7 @@
     ...Array.from({length:2},(_,i)=>['SR','星海回忆 '+(20+i),'star']),
     ...Array.from({length:5},(_,i)=>['R','星海回忆 '+(22+i),'star']),
     ...Array.from({length:6},(_,i)=>['N','星海回忆 '+(27+i),'star'])
-  ].map(([rarity,name,motif],i)=>({id:'BZ-'+String(i+17).padStart(2,'0'),rarity,name,motif,characters:'不吱岛',story:'新的生日回忆，等待与你相遇。'})));
+  ].map(([rarity,name,motif],i)=>({id:'BZ-'+String(i+17).padStart(2,'0'),rarity,name,motif,characters:'不吱岛',story:'新的岛屿回忆，等待与你相遇。'})));
   let TASKS = [
     { id: 'arrival', title: '向不吱岛报到', text: '领好通行证，留下你今天赴约的足迹。', reward: 0, motif: 'flag' },
     { id: 'wish', title: '给菜菜写一句生日祝福', text: '每天可完成一次，北京时间次日00:00重置；每日须使用新的任务完成代码。', reward: 25, motif: 'heart' },
@@ -147,7 +147,7 @@
   }
   const link = (key, label = PATHS[key][1], className = 'btn') => `<a class="${className}" href="${PATHS[key][0]}">${key==='draw'&&livePool?.enabled===false?'前往融卡工坊':label}${icon('arrow')}</a>`;
   const heading = (number, english, title, text) => `<div class="page-heading"><div><div class="eyebrow">${english}</div><h1>${title}</h1><p>${text}</p></div><span class="page-number" aria-hidden="true">${number}</span></div>`;
-  function needPassport(title = '先领取一张生日通行证') {
+  function needPassport(title = '先领取一张岛民通行证') {
     return `<section class="glass empty-state">${icon('ticket')}<h2>${title}</h2><p>用一个昵称和一枚庆典头像，记下这次登岛的身份。<br>首次领取，送你恰好够抽一次卡的 50 金币。</p><div class="actions">${link('passport', '去领取通行证', 'btn primary')}${link('home', '先回码头', 'btn')}</div></section>`;
   }
   function cardPicture(card) {
@@ -307,7 +307,7 @@
     const navItem = (key, mobile = false) => `<a href="${PATHS[key][0]}" ${PAGE === key ? 'aria-current="page"' : ''}>${mobile ? icon(PATHS[key][2]) : ''}${mobile ? ({ home: '首页', office: '任务', draw: livePool?.enabled===false?'融卡':'抽卡', collection: '收藏', checkin: '签到' }[key]) : PATHS[key][1]}</a>`;
     document.querySelector('#app').innerHTML = `<div class="world" data-motion="on"><div class="ocean" aria-hidden="true"></div><div class="ambient" aria-hidden="true"></div><i class="bubble b1" aria-hidden="true"></i><i class="bubble b2" aria-hidden="true"></i><i class="bubble b3" aria-hidden="true"></i>
       <a class="skip-link" href="#main">跳到页面内容</a><header class="site-header"><a class="brand" href="index.html" aria-label="不吱岛，返回首页"><span class="brand-mark"><img src="assets/island-mark.svg" alt="" aria-hidden="true" width="44" height="44"></span><span><strong>不吱岛</strong><small>BUZHI ISLAND</small></span></a><nav class="desktop-nav" aria-label="主要导航">${['home', 'office', 'draw', 'collection', 'islanders', 'guide', 'mailbox', 'checkin'].map((key) => navItem(key)).join('')}</nav><nav class="mobile-secondary-nav" aria-label="更多岛上地点"><a href="islanders.html">岛民回廊</a><a href="mailbox.html">岛主信箱</a><a href="guide.html">登岛导览</a><a href="passport.html#membershipApplication">岛民认证</a></nav><div class="header-actions"><a href="resident.html" style="font-size:13px;padding:9px 13px;border:1px solid #b4d8ef;border-radius:30px;background:#ffffff99;color:#497ba0;text-decoration:none">🏝️ 个人中心</a><span class="wallet" aria-label="当前金币">${icon('coin')}<strong data-balance aria-live="polite">${state.balance}</strong></span><button class="motion-toggle" type="button" id="motion-toggle" aria-pressed="true" aria-label="切换页面动效">${icon('wave')}<span>动效 · 开</span></button></div></header>
-      <div class="container"><div class="demo-line"><span><i class="status-dot"></i>${LIVE ? '不吱岛 · 账户数据安全保存' : '本地演示 · 数据仅保存在此浏览器'}</span><span>不吱岛 · 菜菜与吱吱</span></div><div class="storage-alert" id="storage-alert" role="alert" hidden></div><main id="main" tabindex="-1"></main><footer class="site-footer"><div><strong>不吱岛 · 菜菜 ＆ 吱吱</strong><br>从雪啾国出发，在这里与你相遇。</div><div>${LIVE ? '生日回忆 · 与你相遇' : '插画与卡面为示意 · 庆典账户数据由服务器保存'}</div></footer></div><nav class="mobile-nav" aria-label="手机主要导航">${['home', 'office', 'draw', 'collection', 'checkin'].map((key) => navItem(key, true)).join('')}</nav><div class="toast" id="toast" role="status" hidden></div><dialog class="detail-dialog" id="card-detail" aria-labelledby="card-detail-title"></dialog></div>`;
+      <div class="container"><div class="demo-line"><span><i class="status-dot"></i>${LIVE ? '不吱岛 · 账户数据安全保存' : '本地演示 · 数据仅保存在此浏览器'}</span><span>不吱岛 · 菜菜与吱吱</span></div><div class="storage-alert" id="storage-alert" role="alert" hidden></div><main id="main" tabindex="-1"></main><footer class="site-footer"><div><strong>不吱岛 · 菜菜 ＆ 吱吱</strong><br>从雪啾国出发，在这里与你相遇。</div><div>${LIVE ? '岛屿回忆 · 与你相遇' : '插画与卡面为示意 · 庆典账户数据由服务器保存'}</div></footer></div><nav class="mobile-nav" aria-label="手机主要导航">${['home', 'office', 'draw', 'collection', 'checkin'].map((key) => navItem(key, true)).join('')}</nav><div class="toast" id="toast" role="status" hidden></div><dialog class="detail-dialog" id="card-detail" aria-labelledby="card-detail-title"></dialog></div>`;
     if(!LIVE)showStorageError();
     setupMotion();
   }
@@ -320,12 +320,12 @@
   }
 
   function renderPassport() {
-    const title = heading('01', 'Your invitation to the island', '生日通行证', '起一个岛上昵称，选一枚庆典头像，把这次赴约变成专属于你的回忆。');
+    const title = heading('01', 'Your invitation to the island', '岛民通行证', '起一个岛上昵称，选一枚岛屿头像，把这次赴约变成专属于你的回忆。');
     if (state.passport) {
       const [label, color] = AVATARS[state.passport.avatar];
-      return title + `<div class="passport-grid has-pass"><div class="ticket-station"><section class="ticket souvenir-ticket" aria-label="你的生日纪念通行证"><div class="ticket-readable"><h2>${esc(state.passport.nickname)}</h2><dl><dt>参与身份</dt><dd>${LIVE ? '访客 · 未核验' : '演示访客 · 未核验'}</dd><dt>庆典头像</dt><dd>${label}</dd><dt>庆典</dt><dd>${EVENT.name}</dd><dt>正式生日</dt><dd>${EVENT.birthday}</dd><dt>活动期间</dt><dd>${EVENT.period}</dd></dl></div><figure class="ticket-figure"><img id="ticket-image" alt="${esc(state.passport.nickname)}的不吱岛生日通行证，${EVENT.birthday}，参与编号 ${esc(state.passport.id)}，${LIVE ? '访客 · 未核验' : '演示访客 · 未核验'}" width="2400" height="1200" hidden><p id="ticket-render-status" role="status">正在印制你的纪念票根…</p><figcaption><span>一张票根，收藏这次小岛重逢。</span><span>OCEAN POST · KEEP THIS MOMENT</span></figcaption></figure><div class="ticket-tools"><div class="ticket-id"><label for="public-id">唯一参与者编号</label><div class="copy-row"><input id="public-id" readonly value="${esc(state.passport.id)}" aria-describedby="id-help"><button type="button" id="copy-id">${icon('copy')}</button></div><p id="id-help">编号可以私信给岛主核对身份，但不能当作登录密码。</p></div><button class="btn primary" type="button" id="save-pass" disabled>${icon('down')} 保存纪念通行证</button></div><dialog class="detail-dialog" id="ticket-save-dialog" aria-labelledby="ticket-save-title"><button type="button" class="dialog-close" data-ticket-close aria-label="关闭保存图片">${icon('close')}</button><h2 id="ticket-save-title">把这次赴约，存进相册</h2><p>手机可以长按图片保存，也可点击下方下载。图片只作纪念，不能用来登录。</p><img alt="可长按保存的不吱岛生日纪念通行证" width="2400" height="1200"><div class="actions"><a class="btn primary" id="download-pass" download>下载高清图片 ${icon('down')}</a></div><p class="small muted">只包含可公开的通行证信息，不含恢复密钥或平台 UID。图片记录的是保存时的身份，不作为核验凭证。</p></dialog></section><div class="actions ticket-actions">${link('draw', state.history.length ? '去肥啾邮局' : '去抽第一张卡', 'btn')}${link('office', '看看庆典任务', 'btn text')}</div></div><aside><section class="glass panel"><h2>赴约成功，欢迎上岛</h2><p class="small muted">通行证、金币与卡片由服务器保存，请妥善保留恢复密钥。</p><div class="draw-cost"><span>我的庆典金币</span><span><strong data-balance>${state.balance}</strong> 枚</span></div><p class="small muted">领通行证不代表已通过直播粉丝团核验，纪念图片也不能代替登录。</p></section><div class="info-note"></div></aside></div>`;
+      return title + `<div class="passport-grid has-pass"><div class="ticket-station"><section class="ticket souvenir-ticket" aria-label="你的岛民纪念通行证"><div class="ticket-readable"><h2>${esc(state.passport.nickname)}</h2><dl><dt>参与身份</dt><dd>${LIVE ? '访客 · 未核验' : '演示访客 · 未核验'}</dd><dt>岛屿头像</dt><dd>${label}</dd><dt>所属岛屿</dt><dd>${EVENT.name}</dd><dt>共同岛主</dt><dd>菜菜 ＆ 吱吱</dd><dt>开放状态</dt><dd>${EVENT.period}</dd></dl></div><figure class="ticket-figure"><img id="ticket-image" alt="${esc(state.passport.nickname)}的不吱岛岛民通行证，${EVENT.birthday}，参与编号 ${esc(state.passport.id)}，${LIVE ? '访客 · 未核验' : '演示访客 · 未核验'}" width="2400" height="1200" hidden><p id="ticket-render-status" role="status">正在印制你的纪念票根…</p><figcaption><span>一张票根，收藏这次小岛重逢。</span><span>OCEAN POST · KEEP THIS MOMENT</span></figcaption></figure><div class="ticket-tools"><div class="ticket-id"><label for="public-id">唯一参与者编号</label><div class="copy-row"><input id="public-id" readonly value="${esc(state.passport.id)}" aria-describedby="id-help"><button type="button" id="copy-id">${icon('copy')}</button></div><p id="id-help">编号可以私信给岛主核对身份，但不能当作登录密码。</p></div><button class="btn primary" type="button" id="save-pass" disabled>${icon('down')} 保存纪念通行证</button></div><dialog class="detail-dialog" id="ticket-save-dialog" aria-labelledby="ticket-save-title"><button type="button" class="dialog-close" data-ticket-close aria-label="关闭保存图片">${icon('close')}</button><h2 id="ticket-save-title">把这次赴约，存进相册</h2><p>手机可以长按图片保存，也可点击下方下载。图片只作纪念，不能用来登录。</p><img alt="可长按保存的不吱岛岛民纪念通行证" width="2400" height="1200"><div class="actions"><a class="btn primary" id="download-pass" download>下载高清图片 ${icon('down')}</a></div><p class="small muted">只包含可公开的通行证信息，不含恢复密钥或平台 UID。图片记录的是保存时的身份，不作为核验凭证。</p></dialog></section><div class="actions ticket-actions">${link('draw', state.history.length ? '去肥啾邮局' : '去抽第一张卡', 'btn')}${link('office', '看看庆典任务', 'btn text')}</div></div><aside><section class="glass panel"><h2>赴约成功，欢迎上岛</h2><p class="small muted">通行证、金币与卡片由服务器保存，请妥善保留恢复密钥。</p><div class="draw-cost"><span>我的庆典金币</span><span><strong data-balance>${state.balance}</strong> 枚</span></div><p class="small muted">领通行证不代表已通过直播粉丝团核验，纪念图片也不能代替登录。</p></section><div class="info-note"></div></aside></div>`;
     }
-    return title + `<div class="passport-grid"><form class="glass panel" id="passport-form" novalidate><h2>你的登岛信息</h2><div id="form-error" class="form-error" role="alert" tabindex="-1" hidden></div><div class="form-field"><label for="nickname">岛上昵称</label><input id="nickname" name="nickname" placeholder="今天想在岛上叫什么？" autocomplete="nickname" aria-describedby="nickname-hint"><p id="nickname-hint" class="hint">1—20个字符，昵称可以重复，身份由唯一编号区分。</p></div><fieldset><legend>选一枚免费庆典头像</legend><div class="avatar-options">${AVATARS.map(([name, color], index) => `<label class="avatar-option"><input type="radio" name="avatar" value="${index}" ${index === 0 ? 'checked' : ''}><span class="avatar" style="--avatar:${color}">啾</span><span>${name}</span></label>`).join('')}</div></fieldset><div class="privacy-note">这里是外观与流程预览，只需昵称和头像。请勿输入真实平台 UID 或其他私密资料。正式核验入口由主网站接入。</div><button type="submit" class="btn primary full" id="claim-pass">领取我的生日通行证 ${icon('arrow')}</button><p class="small muted">首次登岛赠送 50 金币，恰好够抽一次生日回忆卡。</p></form><aside class="glass pass-preview"><div class="eyebrow">A little promise</div><img class="mini-art" src="${activeAsset('decor/home-poster.webp','assets/island.svg')}" alt="不吱岛庆生示意插画"><h3>在不吱岛，留一个位置</h3><p>菜菜的生日，也是一次重逢的理由。<br>不管你从哪里来，海风都会记得。</p><span class="pill pink">10.18 — 10.25 · 菜菜生日会</span><div class="preview-stamp">Your story starts here.</div></aside></div>`;
+    return title + `<div class="passport-grid"><form class="glass panel" id="passport-form" novalidate><h2>你的登岛信息</h2><div id="form-error" class="form-error" role="alert" tabindex="-1" hidden></div><div class="form-field"><label for="nickname">岛上昵称</label><input id="nickname" name="nickname" placeholder="今天想在岛上叫什么？" autocomplete="nickname" aria-describedby="nickname-hint"><p id="nickname-hint" class="hint">1—20个字符，昵称可以重复，身份由唯一编号区分。</p></div><fieldset><legend>选一枚免费庆典头像</legend><div class="avatar-options">${AVATARS.map(([name, color], index) => `<label class="avatar-option"><input type="radio" name="avatar" value="${index}" ${index === 0 ? 'checked' : ''}><span class="avatar" style="--avatar:${color}">啾</span><span>${name}</span></label>`).join('')}</div></fieldset><div class="privacy-note">这里是外观与流程预览，只需昵称和头像。请勿输入真实平台 UID 或其他私密资料。正式核验入口由主网站接入。</div><button type="submit" class="btn primary full" id="claim-pass">领取我的岛民通行证 ${icon('arrow')}</button><p class="small muted">首次登岛赠送 50 金币，恰好够拆开一张星海回忆卡。</p></form><aside class="glass pass-preview"><div class="eyebrow">A little promise</div><img class="mini-art" src="${activeAsset('decor/home-poster.webp','assets/island.svg')}" alt="不吱岛海风示意插画"><h3>在不吱岛，留一个位置</h3><p>菜菜与吱吱共同守护着这座小岛，期待与你重逢。<br>不管你从哪里来，海风都会记得。</p><span class="pill pink">不吱岛 · 菜菜 ＆ 吱吱</span><div class="preview-stamp">Your story starts here.</div></aside></div>`;
   }
 
   function renderOffice() {
@@ -367,7 +367,7 @@
   }
 
   function drawBack() {
-    return `<div class="memory-card card-back"><img class="card-back-art" src="assets/memory-card-back.svg?v=20261018-arcana1" alt="" aria-hidden="true" width="300" height="425" draggable="false"><div class="card-back-label"><span class="card-back-kicker">CELESTIAL ARCHIVE</span><h2>不吱岛</h2><p>星海秘藏 · 生日回忆</p></div><span class="card-back-edition">BUZHI ISLAND · 2026</span></div>`;
+    return `<div class="memory-card card-back"><img class="card-back-art" src="assets/memory-card-back.svg?v=20261018-arcana1" alt="" aria-hidden="true" width="300" height="425" draggable="false"><div class="card-back-label"><span class="card-back-kicker">CELESTIAL ARCHIVE</span><h2>不吱岛</h2><p>星海秘藏 · 岛屿回忆</p></div><span class="card-back-edition">BUZHI ISLAND · 2026</span></div>`;
   }
   function drawPoolInfo() {
     const cards=LIVE&&liveCatalogReady?liveCatalog:CARDS,counts={UR:0,SSR:0,SR:0,R:0,N:0};
@@ -381,19 +381,19 @@
     const first = state.history.length === 0;
     const pool=drawPoolInfo();
     return `<section class="postal-experience" aria-labelledby="postal-title">
-      <header class="postal-masthead"><span class="postal-location">${icon('mail')} 肥啾邮局 <span>／生日抽卡</span></span><span class="postal-edition">庆典限定 · 10.18—10.25</span></header>
+      <header class="postal-masthead"><span class="postal-location">${icon('mail')} 肥啾邮局 <span>／星海回忆</span></span><span class="postal-edition">不吱岛 · 星海回忆</span></header>
       <div class="postal-intro"><h1 id="postal-title">把这一刻，<em>寄给你。</em></h1><p>海风送来一封信，里面藏着我们相遇的某个瞬间。</p></div>
       <div class="postal-scene">
         <p class="postal-margin-note" aria-hidden="true">来自不吱岛<br><span>留给未来的你</span><i></i>每一次相遇，都值得被收藏。</p>
-        <section class="draw-stage" id="draw-stage" aria-label="开卡舞台"><div class="draw-result-label" id="draw-result-label" role="status">一封生日回忆，正在等你拆开</div><div id="stage-card">${drawBack()}</div><span class="stage-caption">${LIVE ? '生日回忆 · 小岛珍藏' : '示意卡面 · 正式角色卡面待接入'}</span></section>
-        <div class="postal-postmark" aria-hidden="true"><span>不吱岛 · 生日来信</span><strong>10.20</strong><span>愿相遇，常留心间</span></div>
+        <section class="draw-stage" id="draw-stage" aria-label="开卡舞台"><div class="draw-result-label" id="draw-result-label" role="status">一封星海回忆，正在等你拆开</div><div id="stage-card">${drawBack()}</div><span class="stage-caption">${LIVE ? '星海回忆 · 小岛珍藏' : '示意卡面 · 正式角色卡面待接入'}</span></section>
+        <div class="postal-postmark" aria-hidden="true"><span>不吱岛 · 海风来信</span><strong>BUZHI</strong><span>愿相遇，常留心间</span></div>
       </div>
-      <section class="glass draw-info" aria-label="抽取生日回忆">
+      <section class="glass draw-info" aria-label="抽取星海回忆">
         <div class="draw-cost"><span>每次单抽 <strong>50</strong> 金币</span><i aria-hidden="true"></i><span>我的金币 <strong data-balance>${state.balance}</strong> 枚</span></div>
-        ${state.passport ? `<button type="button" class="btn primary full" id="draw-button" ${state.balance < 50 || (LIVE&&!liveCatalogReady) ? 'disabled' : ''}>${first ? '拆开第一份生日回忆' : '抽取一张生日回忆'} ${icon('sparkles')}</button>` : link('passport', '先领取生日通行证', 'btn primary full')}
+        ${state.passport ? `<button type="button" class="btn primary full" id="draw-button" ${state.balance < 50 || (LIVE&&!liveCatalogReady) ? 'disabled' : ''}>${first ? '拆开第一份星海回忆' : '抽取一张回忆卡'} ${icon('sparkles')}</button>` : link('passport', '先领取岛民通行证', 'btn primary full')}
         <p class="draw-status" id="draw-status" role="status">${state.passport ? state.balance < 50 ? '金币不足50枚，可以去签到或岛民事务所看看。' : '重复卡会保留，并计入持有数量。' : '领取通行证即可获得够抽一次卡的50金币。'}</p>
         <div class="postal-next"><a href="office.html">去岛民事务所 ${icon('arrow')}</a><a href="collection.html">查看收藏 ${icon('cards')}</a></div>
-        <div class="postal-pool-note"><span class="pill pink" id="draw-pool-label">${!pool.ready?'正在读取卡池…':first ? '首次赴约 · SR / SSR 保障' : `生日回忆卡池 · ${pool.total} 张`}</span></div>
+        <div class="postal-pool-note"><span class="pill pink" id="draw-pool-label">${!pool.ready?'正在读取卡池…':first ? '首次赴约 · SR / SSR 保障' : `星海回忆卡池 · ${pool.total} 张`}</span></div>
         <p class="draw-description" id="draw-pool-description">${!pool.ready?'正在读取公开卡池与概率…':first ? `首次抽卡从公开的${pool.counts.SSR}张SSR与${pool.counts.SR}张SR中抽取，每张概率为1/${pool.first}。把第一份相遇，留得特别一点。` : pool.description}</p>
         <details><summary>公开概率与首抽说明</summary><p class="small muted">首抽从公开SSR与SR卡片中等概率抽取，保证SR及以上；${pool.ready?`之后正常卡池${pool.total}张，各1/${pool.total}。`:'正在读取卡池概率…'}</p><ul class="probability-list">${Object.entries(pool.counts).map(([rarity,count])=>`<li><span>${rarity} · ${pool.ready?count:'…'} 张</span><strong>${pool.ready?Number((100*count/pool.total).toFixed(3)):'—'}%</strong></li>`).join('')}</ul><p class="small muted">金币为活动积分，不可充值、提现或兑换现金。</p></details>
       </section>
@@ -419,10 +419,10 @@
     const title = heading('05', 'Keep the moments that matter', '回忆收藏室', '不是每一个瞬间都会重来，但我们可以把它好好收起来。');
     const owned = Object.values(state.collection).filter((entry) => entry.quantity > 0).length;
     const total = Object.values(state.collection).reduce((n, entry) => n + (Number(entry.quantity) || 0), 0);
-    return title + `<section class="glass collection-summary"><div><strong>${LIVE&&!liveCatalogReady?'…':owned}<span> / ${CARDS.length}</span></strong><span>种生日回忆</span></div><div><strong>${LIVE&&!liveCatalogReady?'…':total}</strong><span>张珍藏卡片</span></div><a class="summary-action" href="draw.html">去邮局，继续收藏回忆 ↗</a></section><div class="filter-bar"><div class="filter-tabs" aria-label="拥有状态">${[['all', '全部回忆'], ['owned', '已拥有'], ['missing', '待相遇']].map(([id, label]) => `<button type="button" data-filter="${id}" aria-pressed="${filters.ownership === id}">${label}</button>`).join('')}</div><div class="filter-controls"><input id="card-search" type="search" placeholder="寻找一张回忆…" aria-label="搜索卡名或角色"><select id="rarity-filter" aria-label="筛选稀有度"><option value="all">全部稀有度</option>${['UR', 'SSR', 'SR', 'R', 'N'].map((r) => `<option>${r}</option>`).join('')}</select></div></div><div class="collection-grid" id="collection-grid"></div><p class="collection-note">未获得的卡片以淡色展示。点击卡片可以阅读故事，查看角色与持有数量。</p><div class="section-heading"><div><div class="eyebrow">Your postmarks</div><h2>最近的开信记录</h2></div><small>每一次相遇，都有迹可循</small></div><div class="glass history-list">${state.history.length ? state.history.slice(0, 8).map((entry) => {
+    return title + `<section class="glass collection-summary"><div><strong>${LIVE&&!liveCatalogReady?'…':owned}<span> / ${CARDS.length}</span></strong><span>种岛屿回忆</span></div><div><strong>${LIVE&&!liveCatalogReady?'…':total}</strong><span>张珍藏卡片</span></div><a class="summary-action" href="draw.html">去邮局，继续收藏回忆 ↗</a></section><div class="filter-bar"><div class="filter-tabs" aria-label="拥有状态">${[['all', '全部回忆'], ['owned', '已拥有'], ['missing', '待相遇']].map(([id, label]) => `<button type="button" data-filter="${id}" aria-pressed="${filters.ownership === id}">${label}</button>`).join('')}</div><div class="filter-controls"><input id="card-search" type="search" placeholder="寻找一张回忆…" aria-label="搜索卡名或角色"><select id="rarity-filter" aria-label="筛选稀有度"><option value="all">全部稀有度</option>${['UR', 'SSR', 'SR', 'R', 'N'].map((r) => `<option>${r}</option>`).join('')}</select></div></div><div class="collection-grid" id="collection-grid"></div><p class="collection-note">未获得的卡片以淡色展示。点击卡片可以阅读故事，查看角色与持有数量。</p><div class="section-heading"><div><div class="eyebrow">Your postmarks</div><h2>最近的开信记录</h2></div><small>每一次相遇，都有迹可循</small></div><div class="glass history-list">${state.history.length ? state.history.slice(0, 8).map((entry) => {
       const card = CARDS.find((item) => item.id === entry.cardId);
-      return card ? `<div class="history-row"><span class="rarity">${esc(entry.rarity||card.rarity)}</span><p>${esc(card.name)}</p><span class="muted">${entry.first ? '初次赴约' : '生日回忆'}</span><time>${timeText(entry.at)}</time></div>` : '';
-    }).join('') : '<p class="small muted">还没有开信记录。去肥啾邮局，拆开你的第一份生日回忆吧。</p>'}</div>`;
+      return card ? `<div class="history-row"><span class="rarity">${esc(entry.rarity||card.rarity)}</span><p>${esc(card.name)}</p><span class="muted">${entry.first ? '初次赴约' : '星海回忆'}</span><time>${timeText(entry.at)}</time></div>` : '';
+    }).join('') : '<p class="small muted">还没有开信记录。去肥啾邮局，拆开你的第一份星海回忆吧。</p>'}</div>`;
   }
 
   function fillCollection() {
@@ -446,7 +446,7 @@
     }catch(e){console.warn('公告更新失败',e)}
   }
   function renderMailbox() {
-    return heading('06', 'Letters from the island', '岛主信箱', '不吱岛的近况、庆典的小消息，还有那些想认真说给你听的话。') + `<div class="mailbox-layout"><aside class="glass mailbox-side">${icon('mail')}<h2>风替我们寄信</h2><p>来自菜菜与吱吱的庆典来信。<br>${LIVE ? '最新公告以岛主发布的来信为准。' : '目前是公告样例，正式公告由主网站接入。'}</p></aside><div class="letters"><article class="glass letter"><span class="pill pink">置顶 · 生日邀请</span><h2>把生日，过成一次小岛重逢</h2><time>2026.10.17 / BUZHI ISLAND</time><p>亲爱的岛民：<br>你收到这封信的时候，不吱岛的生日庆典就已经开始啦。</p><p>10月20日是菜菜的生日。吱吱已经把派对的小灯挂好了，海风也把每一张邀请送到了你身边。这一次，想邀请你来做一点小任务、拆一封回忆，然后把我们相遇的瞬间好好收藏。</p><p>活动期间是10月18日至25日，首尾两天都算。无论什么时候登岛，都希望你带走一点快乐。</p><p class="signature">等你赴约的，菜菜 ＆ 吱吱 ♡</p></article><article class="glass letter"><span class="pill">庆典小贴士</span><h2>一张通行证，一份属于你的回忆</h2><time>2026.10.17 / ISLAND GUIDE</time><p>浏览不需要登录。参与前先领取生日通行证，昵称可以重复，但参与者编号不会相同。首次登岛的50金币，恰好够拆开一张生日回忆卡。</p><p>正式岛民任务与实体卡申请需要核验。实体卡将由多张虚拟卡组合兑换，具体规则后续公布，当前预览不开放申请。</p><div class="actions">${link('passport', '领取我的通行证', 'btn')}${link('draw', '前往肥啾邮局', 'btn text')}</div></article></div></div>`;
+    return heading('06', 'Letters from the island', '岛主信箱', '不吱岛的近况、庆典的小消息，还有那些想认真说给你听的话。') + `<div class="mailbox-layout"><aside class="glass mailbox-side">${icon('mail')}<h2>风替我们寄信</h2><p>来自菜菜与吱吱的庆典来信。<br>${LIVE ? '最新公告以岛主发布的来信为准。' : '目前是公告样例，正式公告由主网站接入。'}</p></aside><div class="letters"><article class="glass letter"><span class="pill pink">置顶 · 岛主来信</span><h2>海风替我们寄来一封小岛邀请</h2><time>BUZHI ISLAND</time><p>亲爱的岛民：<br>欢迎回到不吱岛，菜菜与吱吱一直在这里守着海风与星光。</p><p>无论什么时候登岛，都可以在这里领取岛民通行证、在海风委托簿记下日常小事、在肥啾邮局拆开星海回忆卡，把我们相遇的瞬间好好收藏。</p><p class="signature">一直等你回岛的，菜菜 ＆ 吱吱 ♡</p></article><article class="glass letter"><span class="pill">庆典小贴士</span><h2>一张通行证，一份属于你的回忆</h2><time>2026.10.17 / ISLAND GUIDE</time><p>浏览不需要登录。参与前先领取岛民通行证，昵称可以重复，但参与者编号不会相同。首次登岛的50金币，恰好够拆开一张星海回忆卡。</p><p>正式岛民任务与实体卡申请需要核验。实体卡将由多张虚拟卡组合兑换，具体规则后续公布，当前预览不开放申请。</p><div class="actions">${link('passport', '领取我的通行证', 'btn')}${link('draw', '前往肥啾邮局', 'btn text')}</div></article></div></div>`;
   }
 
   function setupMotion() {
@@ -676,7 +676,7 @@
     const login = document.createElement('section');
     login.id = 'returning-islander-panel'; login.className = 'glass panel';
     login.setAttribute('role', 'tabpanel'); login.setAttribute('aria-labelledby', 'passport-returning-tab');
-    login.innerHTML = '<h2>找回你的生日通行证</h2><p class="small muted">使用岛民编号与自己设置的密码登录；旧岛民也可先用原恢复密钥登录并设置新密码。</p><form id="live-login" class="returning-islander-form"><div class="form-field"><label for="returning-method">登录方式</label><select id="returning-method" name="method"><option value="password">使用登录密码</option><option value="recovery">使用原恢复密钥</option></select></div><div class="form-field"><label for="returning-id">岛民参与者编号</label><input id="returning-id" name="id" required autocomplete="username" placeholder="BZI-..." spellcheck="false"></div><div class="form-field"><label for="returning-key">登录密码</label><input id="returning-key" name="key" required type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" placeholder="输入自己设置的密码"><button type="button" class="btn text" id="toggle-returning-key" aria-pressed="false">显示</button></div><button class="btn primary full" type="submit">登录不吱岛 →</button><p class="small muted">旧恢复密钥仍可用于账户迁移，请勿向他人透露。</p></form>';
+    login.innerHTML = '<h2>找回你的岛民通行证</h2><p class="small muted">使用岛民编号与自己设置的密码登录；旧岛民也可先用原恢复密钥登录并设置新密码。</p><form id="live-login" class="returning-islander-form"><div class="form-field"><label for="returning-method">登录方式</label><select id="returning-method" name="method"><option value="password">使用登录密码</option><option value="recovery">使用原恢复密钥</option></select></div><div class="form-field"><label for="returning-id">岛民参与者编号</label><input id="returning-id" name="id" required autocomplete="username" placeholder="BZI-..." spellcheck="false"></div><div class="form-field"><label for="returning-key">登录密码</label><input id="returning-key" name="key" required type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" placeholder="输入自己设置的密码"><button type="button" class="btn text" id="toggle-returning-key" aria-pressed="false">显示</button></div><button class="btn primary full" type="submit">登录不吱岛 →</button><p class="small muted">旧恢复密钥仍可用于账户迁移，请勿向他人透露。</p></form>';
     if (LIVE) {
       const recovery = document.createElement('div');
       recovery.className = 'glass panel';
@@ -908,10 +908,10 @@
     const modeLabel = document.querySelector('.demo-line > span:first-child');
     if (LIVE && modeLabel) modeLabel.innerHTML = '<i class="status-dot"></i>正式账户 · 数据由服务器保存';
     const footerNote = document.querySelector('.site-footer > div:last-child')?.lastChild;
-    if (footerNote?.nodeType === Node.TEXT_NODE) footerNote.textContent = LIVE ? '生日回忆 · 与你相遇' : 'UI 演示预览 · 数据仅保存在当前浏览器';
+    if (footerNote?.nodeType === Node.TEXT_NODE) footerNote.textContent = LIVE ? '岛屿回忆 · 与你相遇' : 'UI 演示预览 · 数据仅保存在当前浏览器';
     const replaceOpening = (markup) => { const old = main.querySelector('.page-heading'); if (old) old.outerHTML = markup; };
     if (PAGE === 'passport') {
-      replaceOpening(`<header class="ticket-office-head"><span class="room-emblem">${icon('ticket')}</span><div><span class="room-label">不吱岛 · 登岛登记处</span><h1>把名字留在小岛</h1><p>领一张生日通行证，留一份属于你的回忆。</p></div><span class="ticket-gift">${icon('coin')} 首次登岛 +50</span></header>`);
+      replaceOpening(`<header class="ticket-office-head"><span class="room-emblem">${icon('ticket')}</span><div><span class="room-label">不吱岛 · 登岛登记处</span><h1>把名字留在小岛</h1><p>领一张岛民通行证，留一份属于你的回忆。</p></div><span class="ticket-gift">${icon('coin')} 首次登岛 +50</span></header>`);
       const privacy = main.querySelector('#passport-form .privacy-note');
       if (privacy) privacy.textContent = LIVE ? '请勿填写平台 UID 等私密资料。注册不代表岛民核验；头像可从庆典提供的款式中选择。' : '仅供演示，请勿填写平台 UID 等私密资料。正式核验由主网站接入。';
       const hint = main.querySelector('#nickname-hint'); if (hint) hint.textContent = `1—${LIVE ? 20 : 24}个字符，昵称可重复，身份由唯一编号区分。`;
@@ -921,7 +921,7 @@
       if (recoveryNote) recoveryNote.innerHTML = LIVE ? '<strong>妥善保留恢复密钥</strong><br>恢复密钥只在注册时显示一次。重新登录需要参与者编号和恢复密钥；公开编号本身不是密码。' : '<strong>请使用同一浏览器继续体验</strong><br>本地预览没有正式账户或恢复密钥，换设备不能恢复。正式版不会公开完整平台 UID。';
       main.querySelector('#copy-id')?.setAttribute('aria-label', '复制参与者编号');
       const formTitle = main.querySelector('#passport-form h2');
-      if (formTitle) formTitle.textContent = '领取你的生日通行证';
+      if (formTitle) formTitle.textContent = '领取你的岛民通行证';
     } else if (PAGE === 'office') {
       replaceOpening(`<header class="notice-board-head"><div class="office-sign"><span class="room-label">庆典筹备公告栏 · ISLAND OFFICE</span><h1>岛民事务所</h1><p>做一点小事，把快乐和金币一起装进口袋。</p></div><div class="board-wallet">${icon('coin')}<span>我的庆典金币<strong data-balance>${state.balance}</strong></span></div></header>`);
       const notice = main.querySelector('.office-layout > div > .info-note');
@@ -939,7 +939,7 @@
       const seventh = main.querySelector('.sidebar-card h3'); if (seventh) seventh.textContent = '七日纪念角';
       const notice = main.querySelector('main > .info-note'); if (LIVE && notice) notice.textContent = '签到与金币由服务器按北京时间记录，页面以正式账户返回的状态为准。';
     } else if (PAGE === 'collection') {
-      replaceOpening(`<header class="album-cover"><div><span class="room-label">一册属于你的生日回忆</span><h1>${icon('cards')} 回忆收藏室</h1><p>把相遇的瞬间，慢慢收藏。</p></div></header>`);
+      replaceOpening(`<header class="album-cover"><div><span class="room-label">一册属于你的岛屿回忆</span><h1>${icon('cards')} 回忆收藏室</h1><p>把相遇的瞬间，慢慢收藏。</p></div></header>`);
       const summary = main.querySelector('.collection-summary'); if (summary) main.querySelector('.album-cover').append(summary);
     } else if (PAGE === 'islanders') {
       replaceOpening(`<header class="cast-room-head"><div class="cast-heading-copy"><span class="room-label">住在不吱岛的人们 · ISLAND PORTRAITS</span><h1><span>岛民</span><span>画廊</span></h1></div><p>每一位岛民，<br>都有自己的故事。</p><span class="pill pink">${LIVE ? '更多岛民故事陆续开放' : '角色示意 · 正式 OC 待接入'}</span></header>`);
@@ -951,7 +951,7 @@
       replaceOpening(`<header class="letter-room-head"><span class="letter-room-mark">${icon('mail')}</span><div><span class="room-label">给亲爱的岛民</span><h1>岛主来信</h1><p>岛上的近况，和想认真说给你听的话。</p></div><span class="mail-seal" aria-hidden="true">不吱岛<br>寄给你 ♡</span></header>`);
       const letters = main.querySelectorAll('.letter'); letters.forEach((letter, i) => { letter.id = `island-letter-${i + 1}`; });
       const side = main.querySelector('.mailbox-side');
-      side.innerHTML = `${icon('mail')}<h2>今天，拆一封信</h2><p>来自菜菜与吱吱</p><nav aria-label="信件目录"><a href="#island-letter-1">生日邀请 ${icon('arrow')}</a><a href="#island-letter-2">庆典小贴士 ${icon('arrow')}</a></nav>`;
+      side.innerHTML = `${icon('mail')}<h2>今天，拆一封信</h2><p>来自菜菜与吱吱</p><nav aria-label="信件目录"><a href="#island-letter-1">岛主来信 ${icon('arrow')}</a><a href="#island-letter-2">庆典小贴士 ${icon('arrow')}</a></nav>`;
       if (LIVE) {
         main.querySelector('.letters').id = 'live-notices';
         side.innerHTML = `${icon('mail')}<h2>来自岛主的消息</h2><p>公告由服务器更新</p><nav aria-label="信件目录"><a href="#live-notices">查看最新来信 ${icon('arrow')}</a></nav>`;
@@ -1009,13 +1009,13 @@
 
   function renderGuide() {
     const stops = [
-      ['全岛总览', '一片群岛，一起慢慢逛', '山间的风越过海湾，石桥与栈道连接着有人居住的小岛。主要庆典地点都在主岛；左右滑动地图，也看看远处的海岸。', 'passport', '领取生日通行证', 0, 0, 'island'],
+      ['全岛总览', '一片群岛，一起慢慢逛', '山间的风越过海湾，石桥与栈道连接着有人居住的小岛。主要庆典地点都在主岛；左右滑动地图，也看看远处的海岸。', 'passport', '领取岛民通行证', 0, 0, 'island'],
       // Actual ground anchors and separate label positions, in the approved image's viewBox.
       ['庆典码头', '海风把你，带到这里', '灯塔为来客引路，客船与渔船在开放的港湾停靠。沿宽阔码头走进庆典广场，菜菜与吱吱为你留好了位置。', 'passport', '去领取通行证', 582, 690, 'anchor', 540, 642],
       ['岛民事务所', '把小小心意，装进口袋', '完成庆典任务，收下属于你的金币。让参与庆典的每一步，都变成下一份相遇的期待。', 'office', '去看看庆典任务', 861, 552, 'flag', 934, 480],
-      ['肥啾邮局', '让肥啾，替你寄出期待', '一只肥啾，一封来信。花 50 金币拆开生日回忆卡，把今天的心愿寄给未来的自己。', 'draw', '去抽生日回忆卡', 510, 592, 'mail', 440, 515],
+      ['肥啾邮局', '让肥啾，替你寄出期待', '一只肥啾，一封来信。花 50 金币拆开星海回忆卡，把今天的心愿寄给未来的自己。', 'draw', '去抽回忆卡', 510, 592, 'mail', 440, 515],
       ['回忆收藏室', '相遇的瞬间，都有位置', '在这里翻翻已经收好的回忆。那些抽中的卡、喜欢的故事，会陪你一起留在小岛。', 'collection', '打开我的收藏室', 865, 660, 'cards', 850, 704],
-      ['生日庆典', '今天的主角，正在等你', '小小的双人石雕在花坛里，生日横幅与气球迎着海风。10 月 20 日，带上通行证来主岛广场一起赴约吧。', 'passport', '带上通行证赴约', 673, 568, 'cake', 691, 611],
+      ['主岛广场', '菜菜与吱吱，正在等你', '小小的双人石雕在花坛里，海风拂过主岛广场。带上你的岛民通行证，随时来岛上一起赴约吧。', 'passport', '带上通行证赴约', 673, 568, 'cake', 691, 611],
     ];
     const residentialIslands = [
       ['🌊','潮汐岛','海滩、贝壳与海边市集','tide'],
@@ -1045,7 +1045,7 @@
 
   function renderIslanders() {
     const official = [
-      ['菜菜','生日主角 / 共同岛主','不吱岛的共同岛主，也是这场生日庆典的主角。与吱吱一起欢迎每一位登岛的朋友。','pink','/assets/characters/caicai.webp','oc-official-caicai'],
+      ['菜菜','共同岛主','不吱岛的共同岛主，与吱吱一起守护小岛、欢迎每一位登岛的朋友。','pink','/assets/characters/caicai.webp','oc-official-caicai'],
       ['吱吱','共同岛主','不吱岛的共同岛主，与菜菜一起筹备庆典，收藏岛上每一份相遇与故事。','blue','/assets/characters/zhizhi.webp','oc-official-zhizhi']
     ];
     const officialIds=new Set(official.map(p=>p[5]));
@@ -1064,11 +1064,11 @@
     return heading('✦', 'A little playground of light', '不吱岛 · 特效体验', '从这里逐个打开效果。右上角可以统一关闭动效，手机以触控方式体验。') + `<div class="effects-intro glass"><span class="effect-big-star">✦</span><div><h2>海风动起来，回忆展开来。</h2><p>电脑上移动鼠标看看星光。正式角色素材还未接入，当前是可操作的多页面预览。</p></div></div><div class="effects-index">${[
       ['01', '首页水面折射', '流动的水面扭曲与细碎光纹，作为首页海面背景。', 'home', 'wave'],
       ['02', '星光鼠标与点击反馈', '电脑跟随鼠标，手机点击短暂绽放；输入时保留文字光标。', 'home', 'sparkles'],
-      ['03', '展开一册生日回忆', '当前开放扇形展馆，可拖动、翻页、筛选和查看卡片；其他排列由设置控制。', 'collection', 'cards'],
+      ['03', '展开一册岛屿回忆', '当前开放扇形展馆，可拖动、翻页、筛选和查看卡片；其他排列由设置控制。', 'collection', 'cards'],
       ['04', '肥啾任务进度', '完成真实演示任务后，小肥啾向3／6／9任务里程碑前进。', 'office', 'bird'],
       ['05', '沿着地图登岛', '在大地图上点选地名，或用下一站轻轻巡游。', 'guide', 'anchor'],
       ['06', '岛民画廊', '横向欣赏角色海报，阅读名字与身份，预留未来个人 OC 入口。', 'islanders', 'heart'],
-      ['07', '肥啾叼卡与生日流星雨', '肥啾叼着来信轻轻浮动，抽取时带着大流星送达，揭晓后停在卡片旁庆祝。', 'draw', 'mail'],
+      ['07', '肥啾叼卡与星海流星雨', '肥啾叼着来信轻轻浮动，抽取时带着大流星送达，揭晓后停在卡片旁庆祝。', 'draw', 'mail'],
       ['08', '签到的小小星光', '每日签到完成时短暂绽放，不持续干扰阅读。', 'checkin', 'sun'],
     ].map(([n, name, text, key, motif]) => `<a class="glass effect-entry" href="${key === 'collection' ? 'collection.html#appreciate' : PATHS[key][0]}"><span class="effect-entry-top"><span class="mono">${n}</span>${icon(motif)}</span><h2>${name}</h2><p>${text}</p><span class="effect-entry-bottom">打开体验 ${icon('arrow')}</span></a>`).join('')}</div><div class="info-note">根据你提供的参考代码重写、适配到不吱岛。缩略图网格原案例尚未拿到完整源码；当前卡片放大采用本地实现，没有声称复刻该案例。所有数据仍为本地演示。</div>`;
   }

@@ -6,8 +6,8 @@ export const CORE_LANDMARKS = [
     building: 'harbor_arcade',
     shortLabel: '岛民事务所',
     title: '港口拱廊 · 岛民事务所',
-    badge: '委托与融卡',
-    description: '海滨广场正前方的双层石拱廊，办理每日海风委托、周常任务与羽翼融卡工坊。',
+    badge: '海风委托簿',
+    description: '海滨广场正前方的双层石拱廊，办理每日默契试炼、每周观察日记与岛主特别委托。',
     href: '/office.html',
     ctaLabel: '进入岛民事务所',
   },
@@ -172,21 +172,45 @@ export function describeBuilding(name, type = '', winterState = { enabled: false
 
   const winterEnabled = !!winterState?.enabled;
   const winterActive = !!winterState?.active;
+  const mods = winterState?.modules || null;
+  const modForHref = (href) => ({
+    '/winter-shop.html': 'winter_shop',
+    '/studio/': 'studio',
+    '/winter-gacha.html': 'winter_gacha',
+    '/winter-checkin.html': 'winter_checkin',
+    '/office.html': 'office',
+    '/resident.html': 'resident',
+  }[href] || null);
+
+  let resolvedHref = base.href === '/winter-shop.html' && !winterEnabled ? (base.fallbackHref || '/collection.html') : base.href;
+  let resolvedCta = base.href === '/winter-shop.html' && !winterEnabled ? '查看藏品图鉴' : base.ctaLabel;
+  let resolvedBadge = base.badge || '主岛地标';
+  let locked = false;
+
+  const primaryMod = modForHref(resolvedHref);
+  if (primaryMod && mods && mods[primaryMod] && !mods[primaryMod].isOpen) {
+    locked = true;
+    resolvedBadge = mods[primaryMod].label || '即将开放';
+    resolvedCta = mods[primaryMod].openAtBeijing ? `即将开放 · ${mods[primaryMod].openAtBeijing}` : '即将开放 · 敬请期待';
+    resolvedHref = null;
+  }
+
   const resolved = {
     building: name,
     title: base.title,
-    badge: base.badge || '主岛地标',
+    badge: resolvedBadge,
     description: base.description,
-    href: base.href === '/winter-shop.html' && !winterEnabled ? (base.fallbackHref || '/collection.html') : base.href,
-    ctaLabel: base.href === '/winter-shop.html' && !winterEnabled ? '查看藏品图鉴' : base.ctaLabel,
+    href: resolvedHref,
+    ctaLabel: resolvedCta,
+    locked,
     secondaryHref: null,
     secondaryLabel: null,
   };
 
-  if (base.winterHref === '/winter-gacha.html' && winterEnabled) {
+  if (base.winterHref === '/winter-gacha.html' && winterEnabled && (!mods?.winter_gacha || mods.winter_gacha.isOpen)) {
     resolved.secondaryHref = '/winter-gacha.html';
     resolved.secondaryLabel = base.winterLabel;
-  } else if (base.winterHref === '/winter-checkin.html' && winterEnabled && winterActive) {
+  } else if (base.winterHref === '/winter-checkin.html' && winterEnabled && winterActive && (!mods?.winter_checkin || mods.winter_checkin.isOpen)) {
     resolved.secondaryHref = '/winter-checkin.html';
     resolved.secondaryLabel = base.winterLabel;
   }

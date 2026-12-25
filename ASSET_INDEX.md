@@ -26,6 +26,8 @@
 - **周边商店（1 项，默认海岸图已落盘）**：`decor/winter-pool-coast.webp`
 - **岛民事务所 & 个人中心（2 项，默认冬日 WebP 已落盘）**：`decor/winter-office-sea.webp`（261 KB）、`decor/winter-space-desk.webp`（171 KB）
 - **岛民工坊自由编辑器（8 项，可独立热替换）**：`decor/studio-char-duo.webp`、`decor/studio-bg-{pearl,snow}.webp`、`decor/studio-frame-{pearl,polaroid}.webp`、`decor/studio-sticker-{ribbon,sparkle,badge}.webp`（未上传时自动使用内置高清透明图/矢量框或隐藏待补槽位）
+- **永久扭蛋券素材（2 项，已落盘并支持后台热替换，加载失败自动回退 SVG）**：`decor/gacha-ticket-full.webp`（完整票券，1200×516 透明底，用于签到领奖、投券动效、资产详情弹窗）、`decor/gacha-ticket-icon.webp`（简化透明图标，256×256，用于顶部余额、签到、扭蛋屋、海风委托簿与个人中心资产栏）
+- **星愿之树无树底图与动效几何（已落盘）**：`ui-preview/assets/winter-tree/bg-notree-{night,day,mobile-night,mobile-day}.webp`（像素级对齐无树原画，支撑双星聚合与星尘由无到有成树动画）
 
 ## 3. 已接入的静态美术与自托管字体
 

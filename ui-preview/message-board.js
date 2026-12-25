@@ -25,7 +25,7 @@
     const send=make('button','','投递留言');send.type='submit';const status=make('p','board-status');status.setAttribute('role','status');
     form.append(title,note,textarea,identity,send,status);const list=make('div','board-list');boardArea.append(form,list);
     form.onsubmit=async e=>{e.preventDefault();send.disabled=true;status.textContent='投递中…';try{
-      const token=sessionStorage.getItem('buzhi-online-token');if(!token)throw Error('请先前往生日通行证登记或登录，再留言');
+      const token=sessionStorage.getItem('buzhi-online-token');if(!token)throw Error('请先前往岛民通行证登记或登录，再留言');
       const resp=await fetch('/api/messages',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({body:textarea.value,anonymous:anonInput.checked})});
       const result=await resp.json();if(!resp.ok)throw Error(result.error||'提交失败');textarea.value='';status.textContent='投递成功！';await load();
     }catch(error){status.textContent=error.message}finally{send.disabled=false}};

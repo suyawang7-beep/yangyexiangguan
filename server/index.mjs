@@ -1,4 +1,5 @@
 import {createFestival} from './winter/festival.mjs';
+import {createSiteModules} from './winter/modules.mjs';
 import {createTickets} from './winter/tickets.mjs';
 import {createCommerce} from './winter/commerce.mjs';
 import {WINTER_ASSET_HELP} from './winter/assets.mjs';
@@ -69,7 +70,7 @@ const schema=[
 for(const statement of schema)db.exec(statement);
 if(!db.prepare('PRAGMA table_info(users)').all().some(c=>c.name==='password_hash'))db.exec('ALTER TABLE users ADD COLUMN password_hash TEXT');
 db.exec("CREATE TABLE IF NOT EXISTS site_maintenance (id INTEGER PRIMARY KEY CHECK(id=1), enabled INTEGER NOT NULL DEFAULT 0 CHECK(enabled IN (0,1)), message TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL)");
-function maintenanceState(){const row=db.prepare('SELECT enabled,message,updated_at FROM site_maintenance WHERE id=1').get();return {enabled:!!row?.enabled,message:row?.message||'岛主正在整理海风送来的生日礼物，小岛暂时休港，请稍后再来赴约 ♡',updatedAt:row?.updated_at||null}}
+function maintenanceState(){const row=db.prepare('SELECT enabled,message,updated_at FROM site_maintenance WHERE id=1').get();return {enabled:!!row?.enabled,message:row?.message||'岛主正在整理海风送来的冬日礼物，小岛暂时休港，请稍后再来赴约 ♡',updatedAt:row?.updated_at||null}}
 function saveSiteMaintenance(b){if(typeof b.enabled!=='boolean'||typeof b.message!=='string'||b.message.length>300)throw error(400,'请输入有效的维护设置，公告最多300字');const t=now();db.prepare('INSERT INTO site_maintenance(id,enabled,message,updated_at) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled,message=excluded.message,updated_at=excluded.updated_at').run(b.enabled?1:0,b.message.trim(),t);auditAdmin('site.maintenance',{enabled:b.enabled});return maintenanceState()}
 function maintenanceHtml(message){const escaped=message.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>不吱岛 · 暂时休港</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font-family:system-ui,"Microsoft YaHei",sans-serif;color:#285b7a;background:radial-gradient(circle at 20% 20%,#fff8 0,transparent 38%),linear-gradient(145deg,#b8e9f5,#d8effd 55%,#e9e2ff)}main{width:min(100%,640px);padding:clamp(30px,7vw,70px);border:1px solid #fff;border-radius:34px;text-align:center;background:#ffffff80;box-shadow:0 20px 75px #3e81ab26;backdrop-filter:blur(12px)}h1{font-size:clamp(30px,6vw,49px);margin:18px 0}p{font-size:17px;line-height:2;white-space:pre-wrap;overflow-wrap:anywhere}.symbol{font-size:48px}small{color:#6084a0}</style></head><body><main><div class="symbol">🌊</div><h1>不吱岛 · 暂时休港</h1><p>'+escaped+'</p><small>海风会替我们守着这座小岛，稍后再见 ♡</small></main></body></html>'}
 
@@ -82,7 +83,7 @@ const CARDS=[...Array.from({length:1},(_,i)=>({id:'UR-'+(i+1),rarity:'UR'})),...
   ...Array.from({length:6},(_,i)=>({id:'N-'+(i+6),rarity:'N'})),
   ...Array.from({length:28},(_,i)=>{const id='LOCK-'+String(i+33).padStart(2,'0');return TODAY_CARDS.find(c=>c.id===id)||PLANNED_SIXTY_CARDS.find(c=>c.id===id)||{id,rarity:'N',unreleased:true}})];
 const CARD_TITLES=['岛屿与永恒','许愿的瞬间','与你共赴星海','海风来信','今日晴朗','雪啾旧梦','岛上的花','贝壳耳语','停靠的心愿','漂流的旋律','一片新绿','浪花一朵','小岛邮戳','口袋星光','来客留名','晚安小啾'];
-const OFFICIAL_OC=[['oc-official-caicai','菜菜','不吱岛的共同岛主，也是这场生日庆典的主角。与吱吱一起欢迎每一位登岛的朋友。',-200],['oc-official-zhizhi','吱吱','不吱岛的共同岛主，与菜菜一起筹备庆典，收藏岛上每一份相遇与故事。',-199]];
+const OFFICIAL_OC=[['oc-official-caicai','菜菜','不吱岛的共同岛主，与吱吱一起守护小岛、欢迎每一位登岛的朋友。',-200],['oc-official-zhizhi','吱吱','不吱岛的共同岛主，与菜菜一起筹备庆典，收藏岛上每一份相遇与故事。',-199]];
 for(const [id,name,description,sort] of OFFICIAL_OC)db.prepare('INSERT OR IGNORE INTO oc_profiles(id,name,description,sort_order,hidden,updated_at) VALUES(?,?,?,?,0,?)').run(id,name,description,sort,new Date().toISOString());
 function listOc(publicOnly=false){const rows=db.prepare('SELECT id,name,description,sort_order AS sortOrder,hidden,updated_at AS updatedAt FROM oc_profiles '+(publicOnly?'WHERE hidden=0 ':'')+'ORDER BY sort_order ASC,id ASC').all();return rows.map(r=>({...r,hidden:!!r.hidden,image:r.id==='oc-official-caicai'?'/assets/characters/caicai.webp':r.id==='oc-official-zhizhi'?'/assets/characters/zhizhi.webp':'/assets/oc/'+r.id+'.webp'}))}
 function saveOc(b){const id=b.id?String(b.id):'oc-'+rand(9);if(!/^oc-[A-Za-z0-9_-]{8,30}$/.test(id))throw error(400,'OC 编号无效');const name=String(b.name||'').trim(),description=String(b.description||'').trim(),sortOrder=Number(b.sortOrder??0);if(!name||name.length>60||description.length>2000||!Number.isSafeInteger(sortOrder)||Math.abs(sortOrder)>100000)throw error(400,'OC 资料格式不正确');const hidden=b.hidden===true?1:0;db.prepare('INSERT INTO oc_profiles(id,name,description,sort_order,hidden,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,description=excluded.description,sort_order=excluded.sort_order,hidden=excluded.hidden,updated_at=excluded.updated_at').run(id,name,description,sortOrder,hidden,now());auditAdmin('oc.save',{id,hidden});return {id}}
@@ -141,7 +142,7 @@ function islandItems(id,before){membership.requireVerified(id);return mailPage(d
 function validateIslandMail(b){
  const userId=String(b.userId||'').trim(),title=String(b.title||'').trim(),message=String(b.message||'').trim(),kind=String(b.kind||''),itemName=String(b.itemName||'').trim(),requestId=String(b.requestId||'');
  const amount=typeof b.amount==='number'?coinTenths(b.amount)/10:b.amount,reason=typeof b.reason==='string'?b.reason.trim():'';
- if(kind==='fusion'&&(reason.length<3||!message.trim()))throw error(400,'融卡次数邮件必须填写赠送原因和留言');
+ if(kind==='fusion')throw error(410,'旧融卡玩法已关闭，不再寄送融卡次数；如需发放奖励请改用金币或永久扭蛋券');
  if(b.reason!==undefined&&(typeof b.reason!=='string'||reason.length<3||reason.length>150))throw error(400,'请填写3至150字的赠送原因');
  if(!/^BZI-[A-Za-z0-9_-]{8,100}$/.test(userId)||title.length<2||title.length>80||message.length>500||!['coins','item','fusion'].includes(kind)||!/^[0-9a-f-]{36}$/i.test(requestId)||kind==='coins'&&(!validCoinAmount(amount))||kind==='fusion'&&(!Number.isSafeInteger(b.amount)||b.amount<1||b.amount>100)||kind==='item'&&(!itemName||itemName.length>80))throw error(400,'请核对岛民编号、信件标题与奖励内容');
  return {userId,title,message,kind,itemName,requestId,amount,reason};
@@ -194,7 +195,7 @@ function cardInventory(id){
  return Object.fromEntries([...owned].filter(([,count])=>count>0));
 }
 function fuseCards(id,b){
- membership.requireVerified(id);
+ throw error(410,'旧融卡工坊已关闭，历史卡片与融合记录均已完整保留在回忆收藏室');
  const first=String(b?.first||''),second=String(b?.second||''),requestId=String(b?.requestId||'');
  if(!/^[a-f0-9-]{20,80}$/i.test(requestId))throw error(400,'融卡请求编号无效');
  return tx(()=>{
@@ -245,7 +246,7 @@ db.exec("CREATE TABLE IF NOT EXISTS task_writings (user_id TEXT NOT NULL REFEREN
 function submitWriting(id,b){if(longTermOperations)throw error(410,'生日文字任务已归档，请使用海风委托簿');membership.requireVerified(id);featureAccess.requireActive('office');const task=String(b.taskId||'');if(task!=='letter'&&task!=='memory')throw error(400,'任务类型不支持直接填写');const body=String(b.content||'').trim(),length=Array.from(body.replace(/\s/g,'')).length;if(length<15||length>2000)throw error(400,'请填写至少15个字，最多2000字');return tx(()=>{featureAccess.requireActive('office');const key=task==='letter'?'letter:'+day():task;if(db.prepare('SELECT 1 FROM tasks WHERE user_id=? AND task_id=?').get(id,key))throw error(409,task==='letter'?'今日生日来信已领取金币，明天再来吧':'岛屿回忆已经领取过金币');const stamp=now();db.prepare('INSERT INTO task_writings(user_id,task_key,body,created_at) VALUES(?,?,?,?)').run(id,key,body,stamp);db.prepare('INSERT INTO tasks VALUES(?,?,?)').run(id,key,stamp);earn(id,25,'文字任务 '+task);const n=completedTaskCount(id);for(const threshold of [3,6,9])if(n>=threshold&&!db.prepare('SELECT 1 FROM bonuses WHERE user_id=? AND threshold=?').get(id,threshold)){db.prepare('INSERT INTO bonuses VALUES(?,?)').run(id,threshold);earn(id,25,'阶段奖励 '+threshold)}return state(id)})}
 function redeem(id,b){if(longTermOperations)throw error(410,'旧生日任务已归档，请使用海风委托簿');membership.requireVerified(id);featureAccess.requireActive('office');const task=String(b.taskId||''),code=String(b.code||'').trim();if(!TASKS.has(task))throw error(400,'任务不存在');if(task==='quiz')throw error(400,'默契小测已改为直接答题领取金币');if(task==='letter'||task==='memory')throw error(400,'此任务已改为直接填写文字领取金币');return tx(()=>{featureAccess.requireActive('office');const row=db.prepare('SELECT task_id,redeemed_by FROM codes WHERE hash=?').get(sha(code));if(!row||row.task_id!==task||row.redeemed_by)throw error(400,'完成代码无效或已兑换');const taskKey=task==='letter'?'letter:'+day():task;if(db.prepare('SELECT 1 FROM tasks WHERE user_id=? AND task_id=?').get(id,taskKey))throw error(409,task==='letter'?'今日生日来信奖励已领取，明天北京时间00:00后可再次领取':'该任务已完成');db.prepare('UPDATE codes SET redeemed_by=?,redeemed_at=? WHERE hash=?').run(id,now(),sha(code));db.prepare('INSERT INTO tasks VALUES(?,?,?)').run(id,taskKey,now());earn(id,25,'任务 '+taskKey);const n=completedTaskCount(id);for(const threshold of [3,6,9])if(n>=threshold&&!db.prepare('SELECT 1 FROM bonuses WHERE user_id=? AND threshold=?').get(id,threshold)){db.prepare('INSERT INTO bonuses VALUES(?,?)').run(id,threshold);earn(id,25,'阶段奖励 '+threshold)}return state(id)})}
 function redeemCoinCode(id,b){membership.requireVerified(id);featureAccess.requireActive('office');const code=String(b.code||'').trim().toUpperCase();if(!code||code.length>80)throw error(400,'请输入有效的金币兑换码');return tx(()=>{featureAccess.requireActive('office');const campaign=db.prepare('SELECT id,amount_tenths AS amountTenths,max_uses AS maxUses,redeemed_count AS redeemedCount,active FROM coin_redemption_campaigns WHERE code_hash=?').get(sha(code));if(!campaign||!campaign.active)throw error(400,'金币兑换码无效或已失效');if(db.prepare('SELECT 1 FROM coin_redemption_claims WHERE campaign_id=? AND user_id=?').get(campaign.id,id))throw error(409,'每位岛民只能兑换该兑换码一次');if(campaign.redeemedCount>=campaign.maxUses)throw error(409,'该兑换码的40次兑换额度已用完');const amount=campaign.amountTenths/10;db.prepare('INSERT INTO coin_redemption_claims(campaign_id,user_id,amount_tenths,redeemed_at) VALUES(?,?,?,?)').run(campaign.id,id,campaign.amountTenths,now());const updated=db.prepare('UPDATE coin_redemption_campaigns SET redeemed_count=redeemed_count+1 WHERE id=? AND active=1 AND redeemed_count<max_uses').run(campaign.id);if(!updated.changes)throw error(409,'该兑换码的40次兑换额度已用完');earn(id,amount,'金币兑换码奖励 '+campaign.id);auditAdmin('coin-code.redeem',{campaignId:campaign.id,userId:id,amount,remainingUses:campaign.maxUses-campaign.redeemedCount-1});return {amount,remainingUses:campaign.maxUses-campaign.redeemedCount-1,profile:state(id)}})}
-function checkin(id){if(winterFestival?.status().active){winterFestival.stamp(id);return state(id)}if(longTermOperations){commissions.checkin(id);return state(id)}membership.requireVerified(id);requireActiveActivity();return tx(()=>{const today=day();if(db.prepare('SELECT 1 FROM checkins WHERE user_id=? AND day=?').get(id,today))throw error(409,'今日已签到');db.prepare('INSERT INTO checkins VALUES(?,?)').run(id,today);earn(id,10,'签到 '+today);return state(id)})}
+function checkin(id){if(winterFestival?.status().active){siteModules.requireOpen('winter_checkin');winterFestival.stamp(id);return state(id)}membership.requireVerified(id);requireActiveActivity();return tx(()=>{const today=day();if(db.prepare('SELECT 1 FROM checkins WHERE user_id=? AND day=?').get(id,today))throw error(409,'今日已签到');db.prepare('INSERT INTO checkins VALUES(?,?)').run(id,today);earn(id,10,'签到 '+today);return state(id)})}
 function draw(id){membership.requireVerified(id);featureAccess.requireActive('pool');return tx(()=>{featureAccess.requireActive('pool');if(balance(id)<50)throw error(409,'金币不足');const first=db.prepare('SELECT COUNT(*) AS n FROM draws WHERE user_id=?').get(id).n===0;const visible=getCards().filter(c=>!c.unreleased).map(({id,rarity})=>({id,rarity})),pool=first?visible.filter(c=>c.rarity==='SSR'||c.rarity==='SR'):visible;if(!pool.length)throw error(409,'卡池暂未准备好，请稍后再试');const card=pool[randomInt(pool.length)];earn(id,-50,'抽卡 '+card.id);db.prepare('INSERT INTO draws(user_id,card_id,rarity,created_at) VALUES(?,?,?,?)').run(id,card.id,card.rarity,now());return {card,profile:state(id)}})}
 const coinCodeAdmin=createCoinCodeAdmin({db,tx,sha,rand,now,error,audit:auditAdmin});
 function codes(b){if(longTermOperations)throw error(410,'旧生日任务完成码已归档');if(b.kind==='coins'||b.taskId==='commission')throw error(410,'人工金币赠送已统一改为信箱领取；已发出的兑换码仍按原规则有效');if(b.kind&&b.kind!=='task')throw error(400,'兑换码类型无效');const task=String(b.taskId||''),count=Number(b.count||1);if(task==='quiz')throw error(400,'默契小测已改为直接答题，无需生成完成代码');if(!TASKS.has(task)||!Number.isInteger(count)||count<1||count>100)throw error(400,'任务或数量无效');return tx(()=>{const out=[];for(let i=0;i<count;i++){const c='ISL-'+rand(18);db.prepare('INSERT INTO codes(hash,task_id) VALUES(?,?)').run(sha(c),task);out.push(c)}return {taskId:task,codes:out}})}
@@ -259,17 +260,19 @@ const operations=createOperations(db,DB_PATH,auditAdmin);
 const membership=createMembership(db,auditAdmin,tx);
 const residentCenter=createResidentCenter(db,membership);
 function awardTaskStages(id){const n=completedTaskCount(id);for(const threshold of [3,6,9])if(n>=threshold&&!db.prepare('SELECT 1 FROM bonuses WHERE user_id=? AND threshold=?').get(id,threshold)){db.prepare('INSERT INTO bonuses VALUES(?,?)').run(id,threshold);earn(id,25,'阶段奖励 '+threshold)}}
-const quiz=createQuiz(db,{membership,requireActiveActivity:()=>featureAccess.requireActive('office'),tx,earn,state,awardTaskStages,longTerm:longTermOperations});
-const commissions=longTermOperations?createCommissions({db,tx,now,error,audit:auditAdmin,quota:fusionQuota,verify:id=>membership.requireVerified(id),requireOpen:()=>featureAccess.requireActive('office')}):null;
-const residentTitles=longTermOperations?createResidentTitles({db,tx,now,error,audit:auditAdmin,verify:id=>membership.requireVerified(id)}):null;
-const requireTitles=()=>{if(!residentTitles)throw error(404,'称号系统尚未启用');return residentTitles};
-const requireCommissions=()=>{if(!commissions)throw error(404,'长期委托尚未启用');return commissions};
-const accountRecovery=createAccountRecovery(db,auditAdmin,tx);
-const messageBoard=createMessageBoard(db,auditAdmin,tx);
-const maintenance=createMaintenance(db,operations,auditAdmin,tx);
+const siteModules=createSiteModules({db,tx,now,audit:auditAdmin});
 const winterTickets=process.env.ENABLE_WINTER_COMMERCE==='1'?createTickets({db,now,tx,audit:auditAdmin}):null;
 const winterCommerce=process.env.ENABLE_WINTER_COMMERCE==='1'?createCommerce({db,tx,now,verify:id=>membership.requireVerified(id),balanceTenths:id=>coinTenths(balance(id)),debit:(id,tenths,reason)=>earn(id,-tenths/10,reason),audit:auditAdmin,assetExists:url=>existsSync(resolve(ASSET_DIR,'souvenirs',url.split('/').pop()))}):null;
 const winterFestival=winterCommerce?createFestival({db,tx,now,verify:id=>membership.requireVerified(id),tickets:winterTickets,commerce:winterCommerce,earn,audit:auditAdmin}):null;
+const officeOpenGuard=()=>{siteModules.requireOpen('office');featureAccess.requireActive('office')};
+const quiz=createQuiz(db,{membership,requireActiveActivity:officeOpenGuard,tx,earn,state,awardTaskStages,longTerm:true});
+const commissions=createCommissions({db,tx,now,error,audit:auditAdmin,earn,grantTickets:winterTickets?(uid,opt)=>winterTickets.change(uid,opt):null,getBalances:uid=>({coins:balance(uid),tickets:winterTickets?winterTickets.balance(uid):0}),verify:id=>membership.requireVerified(id),requireOpen:officeOpenGuard});
+const residentTitles=longTermOperations?createResidentTitles({db,tx,now,error,audit:auditAdmin,verify:id=>membership.requireVerified(id)}):null;
+const requireTitles=()=>{if(!residentTitles)throw error(404,'称号系统尚未启用');return residentTitles};
+const requireCommissions=()=>commissions;
+const accountRecovery=createAccountRecovery(db,auditAdmin,tx);
+const messageBoard=createMessageBoard(db,auditAdmin,tx);
+const maintenance=createMaintenance(db,operations,auditAdmin,tx);
 function withWinter(html){
  if(!winterFestival)return html;
  const files='<link rel="stylesheet" href="/winter-theme.css?v=pearl1"><script defer src="/winter-theme.js?v=pearl1"></script>';
@@ -353,6 +356,7 @@ const previewRoot=fileURLToPath(new URL('../ui-preview/',import.meta.url)).repla
 const suffix=path==='/'?'index.html':path.startsWith('/ui-preview/')?path.slice('/ui-preview/'.length):path.slice(1);
 if((req.method==='GET'||req.method==='HEAD')&&['/studio','/studio/','/studio/index.html'].includes(path)){
  if(maintenanceState().enabled){res.writeHead(503,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','retry-after':'300'});return res.end(req.method==='HEAD'?undefined:maintenanceHtml(maintenanceState().message))}
+ if(!siteModules.isOpen('studio')){res.writeHead(403,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(req.method==='HEAD'?undefined:siteModules.closedHtml('studio'))}
  if(path==='/studio'){res.writeHead(302,{location:'/studio/'});return res.end()}
  const body=readFileSync(resolve(previewRoot,'studio/index.html'),'utf8');
  res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});
@@ -370,11 +374,15 @@ if(req.method==='GET'&&(path==='/weather'||path==='/weather/')){if(path==='/weat
 if(req.method==='GET'&&/^\/weather\/(?:weather\.js|weather\.css|collectible-material\.css|launch-finish\.css|sky-birds\.css|layout-finish\.css|assets\/cloud-observatory\.webp)$/.test(path)){const file=resolve(previewRoot,'.'+path);res.writeHead(200,{'content-type':path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'image/webp','cache-control':'public,max-age=120','x-content-type-options':'nosniff'});return res.end(readFileSync(file))}
 if(req.method==='GET'&&path.startsWith('/assets/weather-scenes/')){const body=weatherContent.file(path.split('/').pop());res.writeHead(200,{'content-type':'image/webp','cache-control':'public,max-age=31536000,immutable','x-content-type-options':'nosniff'});return res.end(body)}
 if((req.method==='GET'||req.method==='HEAD')&&/^\/guide3d\/[a-zA-Z0-9_./-]+\.(?:glb|wasm|jpg|jpeg|png|webp|svg|js|mjs|css|json)$/.test(path)){const g3Root=resolve(previewRoot,'guide3d');const rel=path.slice('/guide3d/'.length);if(rel.includes('..'))throw error(404,'3D 导览资源不存在');const file=resolve(g3Root,rel);if(!file.startsWith(g3Root+sep)||!existsSync(file))throw error(404,'3D 导览资源不存在');const ext=extname(file).toLowerCase();const mime={'.glb':'model/gltf-binary','.wasm':'application/wasm','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8'}[ext];const cache=(rel.startsWith('src/')||rel.startsWith('data/'))?'public, max-age=300':'public, max-age=86400';const body=readFileSync(file);res.writeHead(200,{'content-type':mime,'content-length':body.length,'cache-control':cache,'x-content-type-options':'nosniff'});return res.end(req.method==='HEAD'?undefined:body);}
-if(req.method==='GET'&&!path.startsWith('/api/')&&winterPages.has(suffix)){if(!winterCommerce)throw error(404,'冬日庆典模块尚未开放');const html=readFileSync(resolve(previewRoot,suffix),'utf8');res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(html);}
+const winterPageModule={'winter-shop.html':'winter_shop','winter-gacha.html':'winter_gacha','winter-checkin.html':'winter_checkin','winter-tree.html':'winter_tree'};
+if(req.method==='GET'&&!path.startsWith('/api/')&&winterPages.has(suffix)){if(!winterCommerce)throw error(404,'冬日庆典模块尚未开放');const modId=winterPageModule[suffix];if(modId&&!siteModules.isOpen(modId)){res.writeHead(403,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(siteModules.closedHtml(modId));}const html=readFileSync(resolve(previewRoot,suffix),'utf8');res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(html);}
 if(req.method==='GET'&&!path.startsWith('/api/')&&pageNames.has(suffix)&&path!=='/legacy'){
- if(suffix==='index.html'&&winterFestival&&winterFestival.status().homeMode==='tree'&&winterFestival.status().active){const treeHtml=readFileSync(resolve(previewRoot,'winter-tree.html'),'utf8');res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(treeHtml);}
+ if(suffix==='fusion.html'){res.writeHead(410,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>羽翼融卡工坊已下线 · 不吱岛</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#1b3554;background:linear-gradient(155deg,#e6f3ff 0%,#f7f4ff 52%,#eef6ff 100%)}main{width:min(100%,520px);padding:clamp(28px,6vw,48px);border:1px solid #fff;border-radius:28px;text-align:center;background:#ffffffcc;box-shadow:0 20px 60px rgba(34,68,118,.12)}h1{font-size:clamp(22px,5vw,30px);margin:10px 0}p{line-height:1.8;color:#4a6382;font-size:15px}.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}.actions a{display:inline-flex;align-items:center;min-height:42px;padding:0 20px;border-radius:999px;text-decoration:none;font-weight:600;font-size:14px}.p{background:#2a4b82;color:#fff}.s{background:#fff;color:#2a4b82;border:1px solid #c5daf5}</style></head><body><main><h1>旧融卡工坊已关闭</h1><p>原融卡玩法已正式下线，不再开放新的融卡操作。您所有的历史卡片、融合结果与记录均完好保留，不会删除或重置。</p><div class="actions"><a class="p" href="/collection.html">前往回忆收藏室</a><a class="s" href="/">返回首页</a></div></main></body></html>');}
+ if(suffix==='office.html'&&!siteModules.isOpen('office')){res.writeHead(403,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(siteModules.closedHtml('office'));}
+ if(suffix==='resident.html'&&!siteModules.isOpen('resident')){res.writeHead(403,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(siteModules.closedHtml('resident'));}
+ if(suffix==='index.html'&&winterFestival&&winterFestival.status().homeMode==='tree'&&winterFestival.status().active&&siteModules.isOpen('winter_tree')){const treeHtml=readFileSync(resolve(previewRoot,'winter-tree.html'),'utf8');res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(treeHtml);}
  if(suffix==='guide.html'&&process.env.GUIDE_MODE!=='legacy'){const gHtml=readFileSync(resolve(previewRoot,'guide.html'),'utf8');res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(gHtml);}
- const targetPage=(suffix==='guide.html'&&process.env.GUIDE_MODE==='legacy')?'guide-legacy.html':(longTermOperations&&suffix==='office.html'?'commissions.html':suffix);
+ const targetPage=(suffix==='guide.html'&&process.env.GUIDE_MODE==='legacy')?'guide-legacy.html':(suffix==='office.html'?'commissions.html':suffix);
  const html=readFileSync(resolve(previewRoot,targetPage),'utf8').replace('<head>','<head><script>window.__BUZHI_PRODUCTION__=true</script>').replace('</head>','<script src="/membership-client.js" defer></script></head>');
  res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});
  return res.end(withWinter(html));
@@ -410,11 +418,11 @@ if(path.startsWith('/api/winter/')||path.startsWith('/api/admin/winter/')){
  else if(path==='/api/admin/winter/review'&&post)data=winterFestival.review(b);
  else if(get&&['/api/admin/winter/wishes','/api/admin/winter/records'].includes(path))data=winterFestival.page(path.split('/').pop(),Number(url.searchParams.get('offset')));
  else if(path==='/api/winter/festival'&&get)data=winterFestival.view();
- else if(path==='/api/winter/wish'&&post)data=winterFestival.submit(auth(req),b);
+ else if(path==='/api/winter/wish'&&post){siteModules.requireOpen('winter_tree');data=winterFestival.submit(auth(req),b)}
  else if(path==='/api/winter/my-wish'&&get)data=winterFestival.myWish(auth(req));
  else if(path==='/api/winter/passport'&&get)data=winterFestival.passport(auth(req));
- else if(path==='/api/winter/stamp'&&post)data=winterFestival.stamp(auth(req));
- else if(path==='/api/winter/roll'&&post)data=winterFestival.roll(auth(req),b);
+ else if(path==='/api/winter/stamp'&&post){siteModules.requireOpen('winter_checkin');data=winterFestival.stamp(auth(req))}
+ else if(path==='/api/winter/roll'&&post){siteModules.requireOpen('winter_gacha');data=winterFestival.roll(auth(req),b)}
  else if(path==='/api/admin/winter/catalog'&&get)data=winterCommerce.adminList();
  else if(path==='/api/admin/winter/products/draft'&&post)data=winterCommerce.saveProduct(b);
  else if(path==='/api/admin/winter/products/publish'&&post)data=winterCommerce.publishProduct(b);
@@ -422,8 +430,8 @@ if(path.startsWith('/api/winter/')||path.startsWith('/api/admin/winter/')){
  else if(path==='/api/admin/winter/offers/publish'&&post)data=winterCommerce.publishOffer(b);
  else if(path==='/api/winter/catalog'&&get)data={items:winterCommerce.catalog()};
  else if(path==='/api/winter/shop/offers'&&get)data={items:winterCommerce.offers(),serverTime:now(),timezone:'Asia/Shanghai'};
- else if(path==='/api/winter/shop/quote'&&post)data=winterCommerce.quote(auth(req),b);
- else if(path==='/api/winter/shop/buy'&&post)data=winterCommerce.buy(auth(req),b);
+ else if(path==='/api/winter/shop/quote'&&post){siteModules.requireOpen('winter_shop');data=winterCommerce.quote(auth(req),b)}
+ else if(path==='/api/winter/shop/buy'&&post){siteModules.requireOpen('winter_shop');data=winterCommerce.buy(auth(req),b)}
  else if(path==='/api/winter/inventory'&&get){const userId=auth(req);membership.requireVerified(userId);data={items:winterCommerce.inventory(userId)}}
  else if(path==='/api/winter/tickets'&&get){const userId=auth(req);membership.requireVerified(userId);data={balance:winterTickets.balance(userId)}}
  else if(path==='/api/winter/orders'&&get){const userId=auth(req);membership.requireVerified(userId);data={items:winterCommerce.orders(userId)}}
@@ -449,8 +457,8 @@ else if(path==='/api/password'&&req.method==='POST')data=updatePassword(auth(req
 else if(path==='/api/admin/residents'&&req.method==='GET'){admin(req);data=residentCenter.adminList()}
 else if(path==='/api/admin/residents/review'&&req.method==='POST'){admin(req);data=residentCenter.adminReview(b)}
 else if(path==='/api/resident'&&req.method==='GET')data=residentCenter.read(auth(req));
-else if(path==='/api/resident/profile'&&req.method==='POST')data=residentCenter.save(auth(req),b);
-else if(path==='/api/resident/work'&&req.method==='POST')data=residentCenter.work(auth(req),b);
+else if(path==='/api/resident/profile'&&req.method==='POST'){siteModules.requireOpen('resident');data=residentCenter.save(auth(req),b)}
+else if(path==='/api/resident/work'&&req.method==='POST'){siteModules.requireOpen('resident');data=residentCenter.work(auth(req),b)}
 else if(path==='/api/membership'&&req.method==='GET')data=membership.get(auth(req));
 else if(path==='/api/membership/apply'&&req.method==='POST')data=membership.apply(auth(req),b);
 else if(path==='/api/admin/memberships'&&req.method==='GET'){admin(req);data=membership.list(new URL(req.url,'http://localhost').searchParams)}
@@ -466,13 +474,18 @@ else if(path==='/api/titles/equip'&&req.method==='POST')data=requireTitles().equ
 else if(path==='/api/admin/titles'&&req.method==='GET'){admin(req);data={catalogue:requireTitles().catalogue()}}
 else if(path==='/api/admin/titles/configure'&&req.method==='POST'){admin(req);data=requireTitles().configure(b)}
 else if(path==='/api/admin/titles/change'&&req.method==='POST'){admin(req);data=requireTitles().adminChange(b)}
+else if(path==='/api/site-modules'&&req.method==='GET')data=siteModules.list();
+else if(path==='/api/admin/site-modules'&&req.method==='GET'){admin(req);data=siteModules.list()}
+else if(path==='/api/admin/site-modules'&&req.method==='POST'){admin(req);data=siteModules.save(b)}
 else if(path==='/api/admin/commissions'&&req.method==='GET'){admin(req);data=requireCommissions().adminList()}
+else if(path==='/api/admin/commissions/task'&&req.method==='POST'){admin(req);data=requireCommissions().configureTask(b)}
 else if(path==='/api/admin/commissions/configure'&&req.method==='POST'){admin(req);data=requireCommissions().configure(b)}
 else if(path==='/api/admin/commissions/review'&&req.method==='POST'){admin(req);data=requireCommissions().reviewSpecial(b)}
 else if(path==='/api/commissions/special'&&req.method==='POST')data=requireCommissions().submitSpecial(auth(req),b);
 else if(path==='/api/commissions'&&req.method==='GET')data=requireCommissions().list(auth(req));
 else if(path==='/api/commissions/claim'&&req.method==='POST')data=requireCommissions().claim(auth(req),b);
 else if(path==='/api/commissions/diary'&&req.method==='POST')data=requireCommissions().diary(auth(req),b);
+else if(path==='/api/commissions/greeting'&&req.method==='POST')data=requireCommissions().greeting(auth(req),b);
 else if(path==='/api/quiz'&&req.method==='GET')data=quiz.today(auth(req));
 else if(path==='/api/quiz/submit'&&req.method==='POST')data=quiz.submit(auth(req),b);
 else if(path==='/api/admin/quiz-results'&&req.method==='GET'){admin(req);data=quiz.adminList(new URL(req.url,'http://localhost').searchParams)}

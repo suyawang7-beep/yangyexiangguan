@@ -8,11 +8,21 @@ let lowQuality = new URLSearchParams(location.search).get('lite') === '1';
 
 async function loadWinterState() {
   try {
-    const r = await fetch('/api/winter/festival', { cache: 'no-store' });
-    if (r.ok) {
+    const [r, mr] = await Promise.all([
+      fetch('/api/winter/festival', { cache: 'no-store' }).catch(() => null),
+      fetch('/api/site-modules', { cache: 'no-store' }).catch(() => null),
+    ]);
+    let enabled = false, active = false, modules = null;
+    if (r && r.ok) {
       const data = await r.json();
-      winterState = { enabled: true, active: !!data.active };
+      enabled = true;
+      active = !!data.active;
     }
+    if (mr && mr.ok) {
+      const mdata = await mr.json();
+      modules = mdata.modules || null;
+    }
+    winterState = { enabled, active, modules };
   } catch {}
 }
 
@@ -62,11 +72,21 @@ function showCard(detail) {
 
   const actions = $('g3d-card-actions');
   actions.replaceChildren();
-  const primary = document.createElement('a');
-  primary.className = 'g3d-cta';
-  primary.href = info.href;
-  primary.textContent = `${info.ctaLabel} ↗`;
-  actions.append(primary);
+  if (info.locked || !info.href) {
+    const disabled = document.createElement('span');
+    disabled.className = 'g3d-cta secondary';
+    disabled.setAttribute('aria-disabled', 'true');
+    disabled.style.opacity = '0.7';
+    disabled.style.cursor = 'not-allowed';
+    disabled.textContent = info.ctaLabel;
+    actions.append(disabled);
+  } else {
+    const primary = document.createElement('a');
+    primary.className = 'g3d-cta';
+    primary.href = info.href;
+    primary.textContent = `${info.ctaLabel} ↗`;
+    actions.append(primary);
+  }
 
   if (info.secondaryHref && info.secondaryLabel) {
     const sec = document.createElement('a');
@@ -88,13 +108,18 @@ function openFallback(message) {
   grid.replaceChildren();
   for (const item of CORE_LANDMARKS) {
     const info = describeBuilding(item.building, '', winterState);
-    const a = document.createElement('a');
-    a.className = 'g3d-fb-card';
-    a.href = info.href;
-    a.innerHTML =
+    const el = document.createElement(info.locked || !info.href ? 'div' : 'a');
+    el.className = 'g3d-fb-card';
+    if (!info.locked && info.href) {
+      el.href = info.href;
+    } else {
+      el.setAttribute('aria-disabled', 'true');
+      el.style.opacity = '0.68';
+    }
+    el.innerHTML =
       `<div><span class="g3d-badge">${info.badge}</span><br><strong>${info.title}</strong><p>${info.description}</p></div>` +
-      `<span>${info.ctaLabel} ↗</span>`;
-    grid.append(a);
+      `<span>${info.locked ? info.ctaLabel : `${info.ctaLabel} ↗`}</span>`;
+    grid.append(el);
   }
   panel.hidden = false;
 }

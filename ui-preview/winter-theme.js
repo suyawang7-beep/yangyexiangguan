@@ -283,7 +283,27 @@
  const remain=Date.parse(s.active?s.end:s.start)-Date.parse(s.serverTime);
  if(remain>0)delay=Math.min(delay,remain+50);
  if(s.active)deadline=setTimeout(()=>update({active:false,pearl:s.theme==='pearl'}),Math.max(0,Math.min(remain,125000)))
- }catch{}finally{tick=setTimeout(sync,delay)}
+  }catch{}finally{tick=setTimeout(sync,delay)}
  }
+ function lockClosedLinks(mods){
+  if(!mods)return;
+  const map={'/winter-shop.html':'winter_shop','/studio/':'studio','/studio':'studio','/winter-gacha.html':'winter_gacha','/winter-checkin.html':'winter_checkin','/office.html':'office','/resident.html':'resident'};
+  document.querySelectorAll('a[href]').forEach(a=>{
+   let p;try{p=new URL(a.href,location.origin).pathname}catch{return}
+   if(p==='/fusion.html'){a.remove();return}
+   const id=map[p];if(!id||!mods[id]||mods[id].isOpen)return;
+   if(a.dataset.modLocked==='1')return;
+   a.dataset.modLocked='1';a.setAttribute('aria-disabled','true');a.style.opacity='0.62';a.style.cursor='not-allowed';
+   a.title=mods[id].name+(mods[id].openAtBeijing?' · 预计 '+mods[id].openAtBeijing+' 开放':' · 即将开放');
+   if(!a.textContent.includes('即将开放'))a.textContent=a.textContent.replace(/\s*↗$/,'').trim()+'（即将开放）';
+   a.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});
+  });
+ }
+ let cachedMods=null;
+ async function syncModules(){
+  try{const r=await fetch('/api/site-modules',{cache:'no-store'});if(r.ok){const d=await r.json();cachedMods=d.modules||null;window.__BUZHI_MODULES__=cachedMods;lockClosedLinks(cachedMods)}}catch{}
+ }
+ new MutationObserver(()=>{if(cachedMods)lockClosedLinks(cachedMods)}).observe(document.documentElement,{childList:true,subtree:true});
+ syncModules();
  sync();
 })();

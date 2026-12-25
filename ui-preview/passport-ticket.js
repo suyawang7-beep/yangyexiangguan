@@ -76,14 +76,14 @@
     text(ctx,'赴约纪念',160,398,29,{align:'center',family:'"Buzhi Hand", sans-serif'});
     text(ctx,'ADMIT ONE · KEEP FOREVER',160,426,11,{align:'center'});
     line(ctx,68,451,252,451);
-    text(ctx,data.demo?'静态体验 · 纪念样票':'生日庆典 · 纪念票根',160,491,17,{align:'center'});
+    text(ctx,data.demo?'静态体验 · 纪念样票':'不吱岛 · 纪念票根',160,491,17,{align:'center'});
     const dateParts=data.birthday.match(/(\d{4})年(\d{1,2})月(\d{1,2})日/);
     text(ctx,`${dateParts?.[1] || ''}  /  BUZHI ISLAND`,160,527,13,{align:'center'});
 
     text(ctx,'BUZHI ISLAND  /  BIRTHDAY RENDEZVOUS',342,83,15);
-    text(ctx,'生日通行证',342,153,51,{family:'"Buzhi Hand", sans-serif'});
+    text(ctx,'岛民通行证',342,153,51,{family:'"Buzhi Hand", sans-serif'});
     text(ctx,'海风已经记住你的名字。',344,195,22,{color:'#6a8790'});
-    text(ctx,dateParts?`${dateParts[2].padStart(2,'0')}.${dateParts[3].padStart(2,'0')}`:'生日庆典',1118,159,86,{align:'right',family:'Georgia, serif',width:265});
+    text(ctx,dateParts?`${dateParts[2].padStart(2,'0')}.${dateParts[3].padStart(2,'0')}`:'不吱岛',1118,159,86,{align:'right',family:'Georgia, serif',width:265});
     text(ctx,data.birthday,1115,195,18,{align:'right',width:260});
     text(ctx,data.nickname,342,274,50,{width:690,family:'"Buzhi Signature", "Buzhi Rounded", sans-serif'});
     text(ctx,data.demo?'演示访客 · 未核验':data.verified?'已认证岛民':'访客 · 未核验',344,310,19,{color:'#637c91'});
@@ -135,7 +135,7 @@
       clearMotion=installMotion(host,preview);
       const dialog=host.querySelector('#ticket-save-dialog');dialog.querySelector('img').src=objectUrl;
       const download=dialog.querySelector('#download-pass');download.href=objectUrl;
-      download.download=`不吱岛-生日纪念通行证-${data.id.replace(/[^a-z0-9_-]/gi,'').slice(0,48)||'birthday'}.png`;
+      download.download=`不吱岛-岛民通行证-${data.id.replace(/[^a-z0-9_-]/gi,'').slice(0,48)||'birthday'}.png`;
       button.addEventListener('click',()=>dialog.showModal());
       dialog.querySelector('[data-ticket-close]').addEventListener('click',()=>dialog.close());
       dialog.addEventListener('close',()=>button.focus());

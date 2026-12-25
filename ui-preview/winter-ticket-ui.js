@@ -133,6 +133,54 @@
       '<svg viewBox="0 0 24 24" aria-hidden="true"' + (has ? ' hidden' : '') + '>' + SVG_PATH + '</svg></div>';
   }
 
+  function applySiteModules() {
+    fetch('/api/site-modules', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const mods = data && data.modules;
+        if (!mods) return;
+        window.__BUZHI_MODULES__ = mods;
+        const map = {
+          '/winter-shop.html': 'winter_shop',
+          '/studio/': 'studio',
+          '/studio': 'studio',
+          '/winter-gacha.html': 'winter_gacha',
+          '/winter-checkin.html': 'winter_checkin',
+          '/office.html': 'office',
+          '/resident.html': 'resident',
+        };
+        const mark = () => {
+          document.querySelectorAll('a[href]').forEach((a) => {
+            let p;
+            try { p = new URL(a.href, location.origin).pathname; } catch { return; }
+            if (p === '/fusion.html') { a.remove(); return; }
+            const id = map[p];
+            if (!id || !mods[id] || mods[id].isOpen) return;
+            if (a.dataset.modLocked === '1') return;
+            a.dataset.modLocked = '1';
+            a.setAttribute('aria-disabled', 'true');
+            a.style.opacity = '0.62';
+            a.style.cursor = 'not-allowed';
+            const hint = mods[id].openAtBeijing ? '即将开放 · ' + mods[id].openAtBeijing : '即将开放';
+            a.title = mods[id].name + ' ' + hint;
+            if (!a.textContent.includes('即将开放')) {
+              const span = a.querySelector('span:last-child');
+              if (span) span.textContent = span.textContent.trim() + '（即将开放）';
+              else a.textContent = a.textContent.replace(/\s*↗$/, '').trim() + '（即将开放）';
+            }
+            a.addEventListener('click', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            });
+          });
+        };
+        mark();
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mark, { once: true });
+      })
+      .catch(() => {});
+  }
+  applySiteModules();
+
   window.BuzhiTicketUI = {
     ICON_KEY,
     FULL_KEY,
@@ -142,6 +190,7 @@
     createFull,
     iconHtml,
     fullHtml,
+    applySiteModules,
     get iconUrl() { return state.iconUrl; },
     get fullUrl() { return state.fullUrl; },
   };

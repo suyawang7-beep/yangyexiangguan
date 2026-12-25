@@ -704,7 +704,7 @@ export const QUIZ_BANK = [
  }
 ];
 const fail=(status,message)=>Object.assign(new Error(message),{status});
-const titles=['岛主的来历','小岛是怎么来的','认出菜菜','认出吱吱','菜菜的生日邀约','让相遇留在岛上','今天也一起回岛'];
+const titles=['岛主的来历','小岛是怎么来的','认出菜菜','认出吱吱','小岛的星海邀约','让相遇留在岛上','今天也一起回岛'];
 export function dailyQuiz(at=Date.now()){
  const date=new Date(at+8*3600000).toISOString().slice(0,10);
  const index=((Math.floor((Date.parse(date+'T00:00:00Z')-Date.parse('2026-10-21T00:00:00Z'))/86400000)%7)+7)%7;
@@ -716,7 +716,7 @@ export function createQuiz(db,{membership,requireActiveActivity,tx,earn,state,aw
  function rewarded(id,date){if(longTerm)return !!db.prepare("SELECT 1 FROM commission_claims WHERE user_id=? AND task_id='quiz' AND period=?").get(id,date);return !!db.prepare("SELECT 1 FROM tasks WHERE user_id=? AND (task_id=? OR (task_id='quiz' AND date(redeemed_at,'+8 hours')=?))").get(id,'quiz:'+date,date)}
  function latest(id,date){const r=db.prepare('SELECT score,feedback_json,rewarded,attempts FROM quiz_attempts WHERE user_id=? AND day=?').get(id,date);return r?{score:r.score,passed:r.score>=3,rewarded:!!r.rewarded,feedback:JSON.parse(r.feedback_json),attempts:r.attempts}:null}
  function status(id){const {date,nextUpdateAt}=dailyQuiz();return{date,rewarded:rewarded(id,date),nextUpdateAt}}
- function today(id){membership.requireVerified(id);const d=dailyQuiz();return{date:d.date,groupIndex:d.groupIndex,title:d.title,timezone:'Asia/Shanghai',nextUpdateAt:d.nextUpdateAt,reward:longTerm?0:25,fusionReward:longTerm?1:0,passScore:3,rewarded:rewarded(id,d.date),latest:latest(id,d.date),questions:d.questions.map(q=>({id:q.id,prompt:q.prompt,options:shuffled(q.options)}))}}
+ function today(id){membership.requireVerified(id);const d=dailyQuiz();return{date:d.date,groupIndex:d.groupIndex,title:d.title,timezone:'Asia/Shanghai',nextUpdateAt:d.nextUpdateAt,reward:longTerm?5:25,passScore:3,rewarded:rewarded(id,d.date),latest:latest(id,d.date),questions:d.questions.map(q=>({id:q.id,prompt:q.prompt,options:shuffled(q.options)}))}}
  function submit(id,b){
   membership.requireVerified(id);requireActiveActivity();
   return tx(()=>{
@@ -731,7 +731,7 @@ export function createQuiz(db,{membership,requireActiveActivity,tx,earn,state,aw
    const score=feedback.filter(q=>q.correct).length,passed=score>=3,stamp=new Date().toISOString();
    db.prepare('INSERT INTO quiz_attempts(user_id,day,group_index,score,answers_json,feedback_json,attempts,rewarded,created_at,updated_at) VALUES(?,?,?,?,?,?,1,?,?,?) ON CONFLICT(user_id,day) DO UPDATE SET score=excluded.score,answers_json=excluded.answers_json,feedback_json=excluded.feedback_json,attempts=quiz_attempts.attempts+1,rewarded=excluded.rewarded,updated_at=excluded.updated_at').run(id,d.date,d.groupIndex,score,JSON.stringify(b.answers),JSON.stringify(feedback),passed&&!longTerm?1:0,stamp,stamp);
    if(passed&&!longTerm){db.prepare('INSERT INTO tasks VALUES(?,?,?)').run(id,'quiz:'+d.date,stamp);earn(id,25,'每日默契小测 '+d.date);awardTaskStages(id)}
-   return{date:d.date,score,passed,rewarded:longTerm?false:passed,feedback,rewardGranted:passed&&!longTerm?25:0,fusionRewardAvailable:longTerm&&passed,profile:state(id)};
+   return{date:d.date,score,passed,rewarded:longTerm?false:passed,feedback,rewardGranted:passed&&!longTerm?25:0,commissionRewardAvailable:longTerm&&passed,profile:state(id)};
   });
  }
  function adminList(params){

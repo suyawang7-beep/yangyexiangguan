@@ -151,6 +151,7 @@ test('commit-then-dropped-response for winter/roll and winter/shop/buy recovers 
   }
 
   // === CASE 2: winter/shop/buy commits on server, response drops in transit ===
+  await api(base,'admin/site-modules',{id:'winter_shop',state:'open',openAt:null,expectedRevision:0,confirmed:true},token);
   const quote=await api(base,'winter/shop/quote',{offerId:'drop-offer',quantity:1},u.token);
   const buyPayload={offerId:quote.offerId,quantity:quote.quantity,quoteId:quote.quoteId,requestId:'buy-drop-exact-01'};
   await assert.rejects(()=>fetch(proxyBase+'/api/winter/shop/buy',{

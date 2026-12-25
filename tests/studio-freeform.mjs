@@ -52,6 +52,16 @@ test('/studio/ routes, real asset library HTTP 200 integrity, and admin-replacea
   try {
     await srv.ready;
 
+    // 0. Studio is closed by default on Dec 25 launch; open via admin API to test editor routes
+    const lockedRes = await fetch(`${srv.base}/studio/`, { redirect: 'manual' });
+    assert.equal(lockedRes.status, 403);
+    const openRes = await fetch(`${srv.base}/api/admin/site-modules`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${ADMIN_TOKEN}` },
+      body: JSON.stringify({ id: 'studio', state: 'open', openAt: null, expectedRevision: 0, confirmed: true }),
+    });
+    assert.equal(openRes.status, 200);
+
     // 1. /studio redirects cleanly to /studio/, and static assets return exact MIME types
     const redir = await fetch(`${srv.base}/studio`, { redirect: 'manual' });
     assert.equal(redir.status, 302);

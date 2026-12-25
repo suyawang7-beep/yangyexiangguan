@@ -56,6 +56,8 @@ test('winter operations export, guest FK-safe deletion, theme assets and full fe
   assert.equal((await fetch(base+'/assets/winter-duo.png')).status,200);
   assert.equal((await fetch(base+'/assets/pearl-flake.svg')).status,200);
 
+  assert.equal((await fetch(base+'/winter-shop.html')).status,403,'winter-shop closed by default');
+  await api(base,'admin/site-modules',{id:'winter_shop',state:'open',openAt:null,expectedRevision:0,confirmed:true},token);
   for(const page of ['/winter-checkin.html','/winter-gacha.html','/winter-shop.html']){
    const res=await fetch(base+page);
    assert.equal(res.status,200,page);

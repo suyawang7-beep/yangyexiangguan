@@ -121,9 +121,11 @@ test('/guide.html, /guide3d/ MIME types, path traversal guard, homepage preserva
     for (const item of CORE_LANDMARKS) {
       assert.ok(mainIsland.buildings.some(b => b.name === item.building), `Core landmark missing in islands.json: ${item.building}`);
     }
+    const closedByDefault = new Set(['/winter-shop.html', '/studio/']);
     for (const route of uniqueRoutes) {
       const r = await fetch(`${base}${route}`);
-      assert.equal(r.status, 200, `Mapped destination route failed: ${route}`);
+      const expected = closedByDefault.has(route) ? 403 : 200;
+      assert.equal(r.status, expected, `Mapped destination route unexpected status: ${route}`);
     }
   } finally {
     await stopServer(proc);
