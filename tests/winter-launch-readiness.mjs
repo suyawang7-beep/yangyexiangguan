@@ -179,12 +179,13 @@ test('verify-winter-launch-config.mjs blocks test items, empty/zero-stock pools,
     const tickets = createTickets({ db, tx, now, verify, audit });
     const festival = createFestival({ db, now, tx, audit, verify, tickets, commerce, earn: () => {} });
 
-    // Case 1: Fresh DB with empty catalog & empty pool -> NO-GO
+    // Case 1: Fresh DB with empty catalog & empty pool (winter_shop closed by default) -> NO-GO due to empty pool, shop is warning only
     const r1 = runGuard(dbPath, assetsDir);
     assert.equal(r1.code, 2);
     assert.equal(r1.report.verdict, 'NO-GO');
     assert.ok(r1.report.blockers.some(b => b.includes('扭蛋奖池为空')));
-    assert.ok(r1.report.blockers.some(b => b.includes('周边商店')));
+    assert.ok(!r1.report.blockers.some(b => b.includes('周边商店')), 'Closed winter_shop must not block launch');
+    assert.ok(r1.report.warnings.some(w => w.includes('周边商店')));
 
     // Case 2: Publish a synthetic/test product -> NO-GO
     commerce.saveProduct({
@@ -196,18 +197,13 @@ test('verify-winter-launch-config.mjs blocks test items, empty/zero-stock pools,
     assert.equal(r2.code, 2);
     assert.ok(r2.report.blockers.some(b => b.includes('禁止测试/占位商品上线')));
 
-    // Remove test product and seed clean official-format products/offer/pool
+    // Remove test product and seed clean official-format gacha product (0 shop offers while winter_shop is closed)
     db.prepare('DELETE FROM winter_products').run();
     commerce.saveProduct({
       id: 'winter-badge-01', expectedRevision: 0, name: '冬日贝母徽章', description: '2026冬日庆典限定马口铁徽章',
       series: 'winter-2026', rarity: 'SR', channels: ['shop', 'gacha'], assets: { front: assetUrl }, confirmed: true,
     });
     commerce.publishProduct({ id: 'winter-badge-01', expectedRevision: 1, confirmed: true });
-    commerce.saveOffer({
-      id: 'offer-badge-01', expectedRevision: 0, productId: 'winter-badge-01',
-      priceTenths: 1200, stock: 50, perUserLimit: 2, enabled: true, startsAt: null, endsAt: null, confirmed: true,
-    });
-    commerce.publishOffer({ id: 'offer-badge-01', expectedRevision: 1, confirmed: true });
 
     const baseCfg = festival.adminDetail().config;
     festival.save({
@@ -219,13 +215,44 @@ test('verify-winter-launch-config.mjs blocks test items, empty/zero-stock pools,
       revision: baseCfg.revision,
     });
 
-    // Case 3: Clean official-format config with pearl homeMode & 200 coins + 8 tickets -> GO
+    // Case 3A: Day-1 phased launch: winter_shop closed + 0 shop offers + valid gacha pool -> GO!
+    const r3Day1 = runGuard(dbPath, assetsDir, ['--require-enabled']);
+    assert.equal(r3Day1.code, 0, JSON.stringify(r3Day1.report));
+    assert.equal(r3Day1.report.verdict, 'GO');
+    assert.equal(r3Day1.report.summary.shopOffersRequired, false);
+    assert.equal(r3Day1.report.summary.activeShopOffers, 0);
+
+    // Case 3B: Open winter_shop with 0 offers -> NO-GO!
+    db.exec("CREATE TABLE IF NOT EXISTS site_modules(id TEXT PRIMARY KEY, state TEXT NOT NULL, open_at TEXT, revision INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL)");
+    db.prepare("INSERT OR REPLACE INTO site_modules(id, state, open_at, revision, updated_at) VALUES('winter_shop','open',NULL,1,?)").run(now());
+    const r3ShopEmpty = runGuard(dbPath, assetsDir, ['--require-enabled']);
+    assert.equal(r3ShopEmpty.code, 2);
+    assert.ok(r3ShopEmpty.report.blockers.some(b => b.includes('周边商店模块已开放')));
+
+    // Publish official shop offer -> now GO with shop open too!
+    commerce.saveOffer({
+      id: 'offer-badge-01', expectedRevision: 0, productId: 'winter-badge-01',
+      priceTenths: 1200, stock: 50, perUserLimit: 2, enabled: true, startsAt: null, endsAt: null, confirmed: true,
+    });
+    commerce.publishOffer({ id: 'offer-badge-01', expectedRevision: 1, confirmed: true });
+
     const r3 = runGuard(dbPath, assetsDir, ['--require-enabled']);
     assert.equal(r3.code, 0, JSON.stringify(r3.report));
     assert.equal(r3.report.verdict, 'GO');
     assert.equal(r3.report.summary.homeMode, 'pearl');
     assert.equal(r3.report.summary.checkinTotalCoins, 200);
     assert.equal(r3.report.summary.checkinTotalTickets, 8);
+
+    // Case 3C: Altered day-by-day distribution (still summing to 200+8) -> NO-GO!
+    const cfgBadDay = festival.adminDetail().config;
+    const badRewards = cfgBadDay.rewards.map(r => ({ ...r }));
+    badRewards[0].coins = 30; badRewards[1].coins = 20;
+    festival.save({ ...cfgBadDay, rewards: badRewards, confirmed: true, revision: cfgBadDay.revision });
+    const rBadDay = runGuard(dbPath, assetsDir);
+    assert.equal(rBadDay.code, 2);
+    assert.ok(rBadDay.report.blockers.some(b => b.includes('第 1 天签到奖励')));
+    const cfgRestore = festival.adminDetail().config;
+    festival.save({ ...cfgRestore, rewards: baseCfg.rewards, confirmed: true, revision: cfgRestore.revision });
 
     // Case 4A: Switching homeMode to 'tree' without clean day/night art (neither uploaded nor bundled) -> NO-GO
     const cfgTree = festival.adminDetail().config;

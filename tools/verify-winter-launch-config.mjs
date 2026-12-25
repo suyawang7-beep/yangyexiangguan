@@ -3,10 +3,12 @@
  * Read-only pre-launch configuration guard for Buzhi Island 2026 Winter Celebration.
  * Refuses go-live (exit code 2, verdict "NO-GO") if:
  *  - Any published winter product or offer contains test/synthetic/placeholder markers
- *  - Published shop offers are missing or sold out
+ *  - winter_shop module is open/scheduled while published shop offers are missing or sold out
+ *    (when winter_shop is closed for Day-1 phased launch, 0 shop offers does NOT block GO)
  *  - Gacha pool is empty, weights != 10000, misses toy binding, references unpublished product, or has 0 remaining stock
  *  - Referenced souvenir asset files do not exist in ASSET_DIR (when --assets is provided)
- *  - 7-day check-in rewards do not sum to 200 coins + 8 tickets (latest approved economic rule)
+ *  - Festival window is not Beijing 2026-12-25 00:00:00 .. 2027-01-01 00:00:00 (free gacha cutoff)
+ *  - 7-day check-in day-by-day rewards do not strictly match [20+3, 30, 20+2, 30, 30, 30, 40+3] (200 coins + 8 tickets)
  *  - homeMode === 'tree' while clean Wishing Tree day/night assets are missing from ASSET_DIR
  *
  * Strictly read-only: opens SQLite with { readOnly: true } and never modifies any file or table.
@@ -19,6 +21,8 @@ import { DatabaseSync } from 'node:sqlite';
 const DEFAULT_BUNDLED_ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'assets');
 const TEST_MARKER_RE = /(测试|合成|占位|示例|演练|demo|fixture|smoke|synthetic|placeholder|dummy|(^|[-_])test([-_]|$))/i;
 const TOY_KEYS = new Set(['bird', 'cat', 'lighthouse', 'tree', 'house', 'star', 'zhizhi', 'caicai', 'prince']);
+const EXPECTED_START_ISO = '2026-12-24T16:00:00.000Z'; // 2026-12-25 00:00:00 Asia/Shanghai
+const EXPECTED_END_ISO = '2026-12-31T16:00:00.000Z';   // 2027-01-01 00:00:00 Asia/Shanghai (exclusive; free gacha cutoff)
 const DEFAULT_REWARDS = [
   { coins: 20, tickets: 3 },
   { coins: 30, tickets: 0 },
@@ -30,6 +34,16 @@ const DEFAULT_REWARDS = [
 ];
 const EXPECTED_COINS = 200;
 const EXPECTED_TICKETS = 8;
+
+const DEFAULT_MODULE_STATES = {
+  winter_tree: 'open',
+  winter_gacha: 'open',
+  office: 'open',
+  resident: 'open',
+  winter_checkin: 'open',
+  winter_shop: 'closed',
+  studio: 'closed',
+};
 
 function parseArgs(argv) {
   const opts = { db: '', assets: '', bundledAssets: DEFAULT_BUNDLED_ASSETS, requireEnabled: false };
@@ -76,18 +90,27 @@ try {
     process.exit(2);
   }
 
+  // Read module states (defaults match server/winter/modules.mjs if table/row not yet saved)
+  const moduleStates = { ...DEFAULT_MODULE_STATES };
+  if (tables.has('site_modules')) {
+    for (const r of db.prepare('SELECT id, state FROM site_modules').all()) {
+      if (Object.hasOwn(moduleStates, r.id)) moduleStates[r.id] = r.state;
+    }
+  }
+  const shopRequired = moduleStates.winter_shop !== 'closed';
+
   const rawSetting = db.prepare('SELECT config FROM winter_settings WHERE id=1').get()?.config;
   const cfg = rawSetting
     ? JSON.parse(rawSetting)
     : {
         enabled: false,
-        start: '2026-12-24T16:00:00.000Z',
-        end: '2026-12-31T16:00:00.000Z',
+        start: EXPECTED_START_ISO,
+        end: EXPECTED_END_ISO,
         rewards: DEFAULT_REWARDS,
         pool: [],
         homeMode: 'pearl',
       };
-  if (!rawSetting) warnings.push('winter_settings 尚未在后台保存，当前仅使用默认配置');
+  if (!rawSetting) warnings.push('winter_settings 尚未在后台保存，当前仅使用默认配置（活动默认关闭）');
   if (opts.requireEnabled && !cfg.enabled) blockers.push('冬日庆典总开关 enabled 尚未开启');
 
   // 0. Check homeMode safety: do not switch to 'tree' without clean day/night art (uploaded or bundled)
@@ -100,16 +123,32 @@ try {
     }
   }
 
-  // 1. Check 7-day window & latest approved 200 coins + 8 tickets economic rule
+  // 1. Strict Beijing 2026-12-25..2026-12-31 window, free gacha cutoff (2027-01-01 00:00:00 BJ), and day-by-day check-in rewards
+  const startMs = Date.parse(cfg.start);
+  const endMs = Date.parse(cfg.end);
   const startBj = bjDate(cfg.start);
-  const endInclusiveBj = bjDate(new Date(Date.parse(cfg.end) - 1).toISOString());
+  const endInclusiveBj = bjDate(new Date(endMs - 1).toISOString());
   const days = 1 + (Date.parse(endInclusiveBj) - Date.parse(startBj)) / 86400000;
+  if (startMs !== Date.parse(EXPECTED_START_ISO) || endMs !== Date.parse(EXPECTED_END_ISO)) {
+    blockers.push(
+      `活动与每日免费扭蛋周期须严格为北京时间 2026-12-25 00:00:00 至 2027-01-01 00:00:00（当前 ${cfg.start} .. ${cfg.end}）`
+    );
+  }
   const rewards = Array.isArray(cfg.rewards) ? cfg.rewards : [];
   const totalCoins = rewards.reduce((s, r) => s + (r?.coins || 0), 0);
   const totalTickets = rewards.reduce((s, r) => s + (r?.tickets || 0), 0);
   if (rewards.length !== days) blockers.push(`签到天数 (${rewards.length}) 与活动日期天数 (${days}) 不一致`);
   if (totalCoins !== EXPECTED_COINS || totalTickets !== EXPECTED_TICKETS) {
     blockers.push(`七日签到累计奖励为 ${totalCoins} 金币 + ${totalTickets} 券，与最新核准规则 ${EXPECTED_COINS} 金币 + ${EXPECTED_TICKETS} 券不符`);
+  }
+  if (rewards.length === DEFAULT_REWARDS.length) {
+    for (let i = 0; i < DEFAULT_REWARDS.length; i++) {
+      const got = rewards[i] || {};
+      const exp = DEFAULT_REWARDS[i];
+      if (got.coins !== exp.coins || got.tickets !== exp.tickets) {
+        blockers.push(`第 ${i + 1} 天签到奖励为 ${got.coins ?? 0} 金币 + ${got.tickets ?? 0} 券，须为 ${exp.coins} 金币 + ${exp.tickets} 券`);
+      }
+    }
   }
 
   // 2. Inspect products & prohibit test/synthetic items in production
@@ -144,7 +183,7 @@ try {
     }
   }
 
-  // 3. Inspect published offers
+  // 3. Inspect published offers (strictly required ONLY when winter_shop module is open or scheduled)
   const offerRows = db.prepare('SELECT id, product_id, published, sold FROM winter_offers ORDER BY id').all();
   let activeOffers = 0;
   for (const row of offerRows) {
@@ -163,10 +202,14 @@ try {
     else if (off.enabled && remaining <= 0) warnings.push(`上架记录 ${off.id} 剩余库存为 0`);
   }
   if (activeOffers === 0) {
-    blockers.push('周边商店当前没有可用且库存大于 0 的已发布正式商品');
+    if (shopRequired) {
+      blockers.push('周边商店模块已开放/定时开放，但当前没有可用且库存大于 0 的已发布正式商品');
+    } else {
+      warnings.push('周边商店当前为暂未开放状态，首日不要求上架商店商品；后续开启周边商店前请先上架正式商品');
+    }
   }
 
-  // 4. Inspect gacha pool
+  // 4. Inspect gacha pool (always required when winter_gacha is open/scheduled)
   const pool = Array.isArray(cfg.pool) ? cfg.pool : [];
   const drawnMap = new Map(
     db.prepare('SELECT product_id, COUNT(*) AS n FROM winter_rolls GROUP BY product_id').all().map(r => [r.product_id, r.n])
@@ -204,11 +247,13 @@ try {
     summary: {
       enabled: !!cfg.enabled,
       homeMode,
+      modules: moduleStates,
+      shopOffersRequired: shopRequired,
       windowBeijing: `${startBj} .. ${endInclusiveBj}`,
       days,
       checkinTotalCoins: totalCoins,
       checkinTotalTickets: totalTickets,
-      dailyFreeRollRule: '12.25-12.31 每日免费 1 次，活动结束后取消免费抽并保持常驻用券抽',
+      dailyFreeRollRule: '12.25-12.31 每日免费 1 次，2027-01-01 00:00（北京时间）起自动取消免费抽并保持常驻用券抽',
       publishedProducts: publishedProducts.size,
       activeShopOffers: activeOffers,
       gachaPoolEntries: pool.length,
