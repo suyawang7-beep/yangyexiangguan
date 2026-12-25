@@ -51,7 +51,7 @@ body[data-theme="night"] .celestial-btn{background:radial-gradient(circle at 35%
 .wish-tag:hover{transform:translate(-50%,-14%) scale(1.1);animation-play-state:paused}
 @keyframes wishSway{0%,100%{transform:translate(-50%,-10%) rotate(-2.2deg)}50%{transform:translate(-50%,-10%) rotate(2.4deg)}}
 
-.tree-feijiu{position:absolute;left:57%;bottom:18%;z-index:3;padding:0;border:0;background:transparent;cursor:pointer;transform:translateX(-50%);transition:transform .2s ease}
+.tree-feijiu{position:absolute;left:57%;bottom:14%;z-index:3;padding:0;border:0;background:transparent;cursor:pointer;transform:translateX(-50%);transition:transform .2s ease}
 .tree-feijiu img{display:block;width:clamp(64px,6.2vw,88px);height:auto;filter:drop-shadow(0 8px 14px rgba(24,42,78,.28));pointer-events:none}
 .tree-feijiu:hover{transform:translateX(-50%) translateY(-4px) scale(1.04)}
 .feijiu-bubble{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);white-space:nowrap;padding:6px 12px;border-radius:16px;background:rgba(255,254,251,.94);border:1px solid #fff;color:#243c64;font-size:12.5px;box-shadow:0 8px 20px rgba(28,50,92,.18);pointer-events:none}
@@ -96,7 +96,7 @@ body[data-theme="day"] .tree-world.has-clean-bg .tree-title,body[data-theme="day
   .tree-center{min-height:290px}
   .wish-tag.has-art{min-width:28px;min-height:56px}
   .wish-tag.has-art img{width:28px;height:56px}
-  .tree-feijiu{left:56%;bottom:24%}
+  .tree-feijiu{left:56%;bottom:22%}
   .tree-feijiu img{width:58px}
   .tree-actions{margin:8px 0 12px;gap:10px}
   .cta-primary,.cta-secondary{min-height:42px;padding:9px 20px;font-size:15px}

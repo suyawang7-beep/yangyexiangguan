@@ -7,10 +7,10 @@ from PIL import Image
 random.seed(7)
 ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'
 CFG = {
-  'desktop': dict(file='assets/decor/winter-tree-night.webp', box=(14, 8, 83, 47.5), n=1400,
-                  exclude=[(30, 35, 37, 41), (59, 41, 67, 50)]),  # snow buddy & street lamp
-  'mobile': dict(file='assets/decor/winter-tree-mobile-night.webp', box=(2, 29, 97, 54.5), n=1100,
-                 exclude=[(65, 51, 75, 60)]),
+  'desktop': dict(file='assets/decor/winter-tree-night.webp', box=(15, 14, 82, 52.5), n=1400,
+                  exclude=[(31, 40, 38, 46), (58, 45, 66, 55)]),  # snow buddy & street lamp
+  'mobile': dict(file='assets/decor/winter-tree-mobile-night.webp', box=(3, 31, 96, 56.5), n=1100,
+                 exclude=[(64, 52, 74, 62)]),
 }
 # Hand-calibrated against the painted art (percent of image width/height).
 # trunk: root -> crown. branches: parent = -1 (trunk) or branch index; pts start near parent.
@@ -44,6 +44,24 @@ PATHS = {
     wishes=[[24,51.4],[74,37.9],[50,32],[70,46.6],[28,41.4],[85,36.9],[14,49.4],[57,31.4],[35,52.6],[79,48.6],[38,35.6]],
     sea=dict(y=72, x0=10, x1=92), lamp=[70,55]),
 }
+REFRAME = {'desktop': (0.955, 6.5), 'mobile': (0.97, 3.0)}
+def tf_pt(q, sc, dy):
+    return [round(50.0 + (q[0] - 50.0) * sc, 2), round(q[1] * sc + dy, 2)]
+
+for k, (sc, dy) in REFRAME.items():
+    P = PATHS[k]
+    P['trunk'] = [tf_pt(q, sc, dy) for q in P['trunk']]
+    P['trunkW'] = [round(w * sc, 2) for w in P['trunkW']]
+    for b in P['branches']:
+        b['pts'] = [tf_pt(q, sc, dy) for q in b['pts']]
+    P['wishes'] = [tf_pt(q, sc, dy) for q in P['wishes']]
+    P['sea'] = dict(
+        y=round(P['sea']['y'] * sc + dy, 2),
+        x0=round(50.0 + (P['sea']['x0'] - 50.0) * sc, 2),
+        x1=round(50.0 + (P['sea']['x1'] - 50.0) * sc, 2),
+    )
+    P['lamp'] = tf_pt(P['lamp'], sc, dy)
+
 out = {}
 for k, c in CFG.items():
     im = Image.open(f"{ROOT}/{c['file']}").convert('RGB')
@@ -61,9 +79,9 @@ for k, c in CFG.items():
             xp, yp = x / sw * 100, y / sh * 100
             if any(a <= xp <= c2 and b2 <= yp <= d for a, b2, c2, d in c['exclude']):
                 continue
-            if lum > 178 and r > 175 and (r - g) > 6:  # pink-white petals (warmer than sky/snow)
+            if lum > 142 and r > 142 and (r - g) > 5:  # pink-white petals (warmer than sky/snow)
                 pts.append((round(xp, 2), round(yp, 2), 1))
-            elif lum > 200 and b > 215:                  # frost / snow on branches
+            elif lum > 164 and b > 176:                  # frost / snow on branches
                 pts.append((round(xp, 2), round(yp, 2), 0))
     random.shuffle(pts)
     pts = pts[:c['n']]

@@ -239,7 +239,14 @@
       return { x, y: L.seaY + Math.pow(Math.random(), 1.6) * (st.H - L.seaY) * .85, w: rnd(6, 26) * (L.mobile ? .7 : 1), ph: Math.random() * TAU, sp: rnd(.6, 1.6), lamp: lampSide, life: init ? Math.random() * 6 : 0, max: rnd(4, 9) };
     }
     function newFlake(init) {
-      return { x: Math.random() * st.W, y: init ? Math.random() * st.H : -6, r: rnd(.8, 2.4), v: rnd(10, 26), sw: rnd(6, 18), ph: Math.random() * TAU, a: rnd(.45, .85) };
+      const p = Math.random();
+      // 三层景深雪花：远景(45%) 细小慢飘 / 中景(40%) 清透自然 / 近景(15%) 柔和虚化
+      const layer = p < .45 ? 0 : p < .85 ? 1 : 2;
+      const r = layer === 0 ? rnd(.6, 1.05) : layer === 1 ? rnd(1.2, 1.9) : rnd(2.8, 4.4);
+      const v = layer === 0 ? rnd(6, 11) : layer === 1 ? rnd(13, 21) : rnd(22, 33);
+      const a = layer === 0 ? rnd(.20, .36) : layer === 1 ? rnd(.42, .66) : rnd(.26, .44);
+      const sw = layer === 0 ? rnd(4, 10) : layer === 1 ? rnd(8, 16) : rnd(14, 24);
+      return { layer, x: Math.random() * st.W, y: init ? Math.random() * st.H : -8, r, v, sw, ph: Math.random() * TAU, a };
     }
     function launchComet(ri, opts = {}) {
       const L = st.lay, r = L.routes[ri];
@@ -338,22 +345,125 @@
       }
       return out;
     }
-    function drawFlake(ctx, c, R, rot, alpha, crack) {
-      ctx.save(); ctx.translate(c[0], c[1]); ctx.rotate(rot);
-      ctx.globalAlpha = alpha; ctx.strokeStyle = 'rgba(226,238,255,.85)'; ctx.lineWidth = 1.1; ctx.lineCap = 'round';
+    function drawFlake(ctx, c, R, rot, alpha, peel, nowMs) {
+      // peel: 0 = 完整冰晶，0→1 = 从晶枝末端向中心逐段剥落化为星尘
+      const keep = clamp(1 - peel);
+      if (keep <= .02 || alpha <= .01) return;
+      const pulse = ((nowMs || 0) / 2600) % 1; // 沿晶枝缓慢流动的光芒
+      ctx.save();
+      ctx.translate(c[0], c[1]);
+      ctx.rotate(rot);
+      ctx.globalCompositeOperation = st.theme === 'day' ? 'source-over' : 'lighter';
+
+      // 1. 中心柔和冰晶微光（中心稍亮，绝非刺眼大光球）
+      const coreA = clamp(keep * 1.4) * alpha;
+      ctx.globalAlpha = coreA * .28;
+      ctx.drawImage(SOFT, -R * .42, -R * .42, R * .84, R * .84);
+
+      // 2. 六角晶体切面核心（折射明暗层次 + 冰蓝边缘）
+      const hexR = R * .24 * clamp(keep * 1.6);
+      for (let a = 0; a < 6; a++) {
+        const a0 = a / 6 * TAU - Math.PI / 2, a1 = (a + 1) / 6 * TAU - Math.PI / 2;
+        const facetBright = .14 + .14 * Math.sin(a * 1.7 + (nowMs || 0) / 1400);
+        ctx.fillStyle = a % 2 === 0 ? `rgba(220,238,255,${(facetBright * coreA).toFixed(3)})` : `rgba(165,212,255,${(facetBright * .85 * coreA).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a0) * hexR, Math.sin(a0) * hexR);
+        ctx.lineTo(Math.cos(a1) * hexR, Math.sin(a1) * hexR);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.strokeStyle = `rgba(170,218,255,${(.68 * coreA).toFixed(3)})`;
+      ctx.lineWidth = .9;
       ctx.beginPath();
       for (let a = 0; a < 6; a++) {
-        const ang = a / 6 * TAU - Math.PI / 2, ca = Math.cos(ang), sa = Math.sin(ang), g = crack * R * .25;
-        ctx.moveTo(ca * g, sa * g); ctx.lineTo(ca * R * (1 - crack * .2), sa * R * (1 - crack * .2));
-        for (const bt of [.42, .68]) for (const s of [-1, 1]) {
-          const bx = ca * R * bt, by = sa * R * bt, ba = ang + s * Math.PI / 3, l = R * .28 * (1 - bt * .4);
-          ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(ba) * l, by + Math.sin(ba) * l);
-        }
+        const ang = a / 6 * TAU - Math.PI / 2;
+        if (a === 0) ctx.moveTo(Math.cos(ang) * hexR, Math.sin(ang) * hexR);
+        else ctx.lineTo(Math.cos(ang) * hexR, Math.sin(ang) * hexR);
       }
+      ctx.closePath();
       ctx.stroke();
-      ctx.globalAlpha = alpha * .18; ctx.fillStyle = 'rgba(200,225,255,1)';
-      ctx.beginPath(); for (let a = 0; a < 6; a++) { const ang = a / 6 * TAU; ctx.lineTo(Math.cos(ang) * R * .2, Math.sin(ang) * R * .2); } ctx.fill();
-      ctx.restore(); ctx.globalAlpha = 1;
+
+      // 3. 六条雕塑感冰晶主枝 + 细小分叉 + 沿晶枝流动的银白高光
+      for (let a = 0; a < 6; a++) {
+        ctx.save();
+        ctx.rotate(a / 6 * TAU - Math.PI / 2);
+        const armL = R * keep;
+        const wBase = Math.max(1.4, R * .042);
+        // 冰晶主枝菱形半透明切面（冰蓝外缘 + 银白脊线）
+        ctx.fillStyle = `rgba(195,228,255,${(.34 * alpha).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(150,208,255,${(.78 * alpha).toFixed(3)})`;
+        ctx.lineWidth = .85;
+        ctx.beginPath();
+        ctx.moveTo(hexR * .6, 0);
+        ctx.lineTo(armL * .38, -wBase);
+        ctx.lineTo(armL, 0);
+        ctx.lineTo(armL * .38, wBase);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 银白中心脊线
+        ctx.strokeStyle = `rgba(246,250,255,${(.88 * alpha).toFixed(3)})`;
+        ctx.lineWidth = .9;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(armL, 0);
+        ctx.stroke();
+
+        // 流动光点沿晶枝滑行
+        const px = pulse * armL;
+        if (px > 4 && px < armL - 2) {
+          ctx.globalAlpha = alpha * .55 * Math.sin(pulse * Math.PI);
+          ctx.drawImage(SOFT, px - R * .11, -R * .11, R * .22, R * .22);
+          ctx.globalAlpha = 1;
+        }
+
+        // 二级与三级精致晶体分叉（从末端开始随 keep 逐段剥落）
+        const forks = [[.36, .30, 1], [.58, .26, 1], [.78, .17, .85]];
+        for (const [bt, lenK, wK] of forks) {
+          if (bt >= keep) continue;
+          const localKeep = clamp((keep - bt) / .18);
+          const bx = R * bt, bl = R * lenK * localKeep, bw = wBase * .62 * wK;
+          for (const s of [-1, 1]) {
+            ctx.save();
+            ctx.translate(bx, 0);
+            ctx.rotate(s * Math.PI / 3);
+            ctx.fillStyle = `rgba(205,232,255,${(.30 * alpha * localKeep).toFixed(3)})`;
+            ctx.strokeStyle = `rgba(165,216,255,${(.72 * alpha * localKeep).toFixed(3)})`;
+            ctx.lineWidth = .75;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(bl * .45, -bw);
+            ctx.lineTo(bl, 0);
+            ctx.lineTo(bl * .45, bw);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = `rgba(245,250,255,${(.82 * alpha * localKeep).toFixed(3)})`;
+            ctx.lineWidth = .7;
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(bl, 0); ctx.stroke();
+            // 三级微晶须
+            if (bt < .65 && localKeep > .6) {
+              const tx = bl * .55, tl = bl * .34;
+              ctx.strokeStyle = `rgba(215,236,255,${(.65 * alpha * localKeep).toFixed(3)})`;
+              ctx.lineWidth = .6;
+              ctx.beginPath();
+              ctx.moveTo(tx, 0); ctx.lineTo(tx + tl * .5, -tl * .86);
+              ctx.moveTo(tx, 0); ctx.lineTo(tx + tl * .5, tl * .86);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+      }
+
+      // 4. 中心晶核银白高光
+      ctx.fillStyle = `rgba(255,255,255,${(.95 * coreA).toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(1.5, R * .035), 0, TAU); ctx.fill();
+      ctx.restore();
+      ctx.globalAlpha = 1;
     }
 
     /* ---------- 真正的从无到有成树层：在无树纯背景上沿树干/树枝/花冠路径逐段浮现原画树体 ---------- */
@@ -397,12 +507,26 @@
         rx.globalAlpha = .82 * u;
         rx.drawImage(SOFT, d.hx - r, d.hy - r, r * 2, r * 2);
       }
-      // 8.5–9.8s 平滑补齐最后微隙，无缝衔接完整原画
-      const finish = easeInOut(clamp((T - 8.5) / 1.3));
-      if (finish > 0) {
-        rx.globalAlpha = finish;
-        rx.fillStyle = '#fff';
-        rx.fillRect(0, 0, st.W, st.H);
+      // 4.4–8.8s 海面树影随成树进度由岸边向下自然浮现
+      const refl = easeInOut(clamp((T - 4.4) / 4.4));
+      if (refl > 0) {
+        const rx0 = L.root[0] - L.dw * .22, rw = L.dw * .44;
+        const ry0 = L.seaY - L.unit * 1.5, rh = Math.max(20, (st.H - ry0) * (.35 + .65 * refl));
+        const rgr = rx.createLinearGradient(0, ry0, 0, ry0 + rh);
+        rgr.addColorStop(0, `rgba(255,255,255,${(.85 * refl).toFixed(3)})`);
+        rgr.addColorStop(.75, `rgba(255,255,255,${(.65 * refl).toFixed(3)})`);
+        rgr.addColorStop(1, 'rgba(255,255,255,0)');
+        rx.globalAlpha = 1;
+        rx.fillStyle = rgr;
+        rx.fillRect(rx0, ry0, rw, rh);
+      }
+      // 8.2–9.8s 仅在树体及水面区域柔和补齐最后微隙（绝不整屏突然淡入）
+      const settle = easeInOut(clamp((T - 8.2) / 1.6));
+      if (settle > 0) {
+        const cx = L.root[0], cy = lerp(L.top[1], L.root[1], .48);
+        const rad = Math.max(L.dw * .44, L.dh * .46);
+        rx.globalAlpha = settle;
+        rx.drawImage(SOFT, cx - rad, cy - rad, rad * 2, rad * 2);
       }
       rx.globalAlpha = 1;
       // 2. 用 rMask 裁剪绘制与 CSS cover 完全像素对齐的完整原画
@@ -453,7 +577,7 @@
       // 等待点击：安静冬日海面 + 中央冰晶雪花
       if (st.mode === 'await') {
         const bob = Math.sin(st.now / 900) * 5;
-        drawFlake(ctx, [L.flake[0], L.flake[1] + bob], L.flakeR, st.now / 9000, .95, 0);
+        drawFlake(ctx, [L.flake[0], L.flake[1] + bob], L.flakeR * 1.15, st.now / 11000, .96, 0, st.now);
         ctx.globalCompositeOperation = 'lighter';
         const pts = flakePoints([L.flake[0], L.flake[1] + bob], L.flakeR);
         for (let i = 0; i < pts.length; i += 7) {
@@ -465,7 +589,20 @@
         return;
       }
       // 0–1.2s 雪花碎裂
-      if (T < 1.4) drawFlake(ctx, L.flake, L.flakeR * (1 + T * .15), st.now / 9000, clamp(1 - T / 1.2), clamp(T / .8));
+      if (T < 1.8) {
+        const peel = clamp(T / 1.72);
+        const curR = L.flakeR * 1.15;
+        drawFlake(ctx, L.flake, curR, st.now / 11000, clamp(1 - Math.max(0, peel - .72) / .28), peel, st.now);
+        // 剥落末端持续化出细碎透明星尘
+        if (peel > .02 && peel < .96 && Math.random() < .85) {
+          const armR = curR * (1 - peel);
+          for (let a = 0; a < 6; a++) {
+            const ang = st.now / 11000 + a / 6 * TAU - Math.PI / 2;
+            const tx = L.flake[0] + Math.cos(ang) * armR, ty = L.flake[1] + Math.sin(ang) * armR;
+            motes.push({ kind: 'out', x: tx, y: ty, vx: Math.cos(ang) * rnd(18, 52) + rnd(-10, 10), vy: Math.sin(ang) * rnd(18, 52) + rnd(-10, 10), t: 0, dur: rnd(.7, 1.4), c: a % 3, s: rnd(.55, 1.25) });
+          }
+        }
+      }
 
       // 4–9.4s 独立叠加的树干与逐级分支银白细流光
       const streamFade = clamp(1 - (T - 8.3) / 1.1);
@@ -761,12 +898,18 @@
     function snowFrame(dt) {
       sx.clearRect(0, 0, st.W, st.H);
       const day = st.theme === 'day';
-      sx.fillStyle = day ? 'rgba(255,255,255,1)' : 'rgba(236,242,255,1)';
+      sx.fillStyle = day ? 'rgba(255,255,255,1)' : 'rgba(228,238,255,1)';
       for (const f of flakes) {
-        f.y += f.v * dt; f.ph += dt * .8;
-        if (f.y > st.H + 6) Object.assign(f, newFlake(false));
-        sx.globalAlpha = f.a * (day ? .9 : .8);
-        sx.beginPath(); sx.arc(f.x + Math.sin(f.ph) * f.sw, f.y, f.r, 0, TAU); sx.fill();
+        f.y += f.v * dt; f.ph += dt * (f.layer === 2 ? .55 : .78);
+        if (f.y > st.H + 10) Object.assign(f, newFlake(false));
+        const x = f.x + Math.sin(f.ph) * f.sw;
+        sx.globalAlpha = f.a * (day ? .88 : .85);
+        if (f.layer === 2) {
+          // 近景虚化雪粒（柔焦光斑）
+          sx.drawImage(SOFT, x - f.r, f.y - f.r, f.r * 2, f.r * 2);
+        } else {
+          sx.beginPath(); sx.arc(x, f.y, f.r, 0, TAU); sx.fill();
+        }
       }
       sx.globalAlpha = 1;
     }
