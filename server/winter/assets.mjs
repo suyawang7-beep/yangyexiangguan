@@ -231,11 +231,18 @@ export const WINTER_ASSET_HELP = {
     description: '岛民空间冬日粉紫通行证卡面，未上传时使用随包默认图。'
   },
   'decor/winter-pass-back.webp': {
-    label: '岛民空间 · 通行证共用背面',
+    label: '岛民空间 · 冰川蓝通行证背面',
     pages: ['冬日庆典', '个人中心'],
     region: '通行证翻面背面（1672×941）',
     recommendation: '1672×941 WebP',
-    description: '通行证翻面背面图，未上传时使用随包默认图。'
+    description: '冰川蓝卡面翻面背面图，未上传时使用随包默认图。'
+  },
+  'decor/winter-pass-back-pink.webp': {
+    label: '岛民空间 · 雾粉紫通行证背面',
+    pages: ['冬日庆典', '个人中心'],
+    region: '通行证翻面背面（1672×941）',
+    recommendation: '1672×941 WebP',
+    description: '雾粉紫卡面翻面背面图，未上传时使用随包默认图。'
   },
   'decor/studio-char-duo.webp': {
     label: '岛民工坊 · 吱菜双人透明立绘',

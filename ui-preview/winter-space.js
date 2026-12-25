@@ -25,6 +25,7 @@
     blue: '/assets/winter-duo/blue.webp',
     pink: '/assets/winter-duo/pink.webp',
     back: '/assets/winter-duo/back.webp',
+    backPink: '/assets/winter-duo/pink-back.webp',
     ticketIcon: '',
     ticketFull: '',
   };
@@ -59,6 +60,7 @@
     document.body.style.setProperty('--blue', `url("${ART.blue}")`);
     document.body.style.setProperty('--pink', `url("${ART.pink}")`);
     document.body.style.setProperty('--back', `url("${ART.back}")`);
+    document.body.style.setProperty('--back-pink', `url("${ART.backPink}")`);
   }
 
   async function loadManifest() {
@@ -74,6 +76,7 @@
       ART.blue = pick('decor/winter-pass-blue.webp', ART.blue);
       ART.pink = pick('decor/winter-pass-pink.webp', ART.pink);
       ART.back = pick('decor/winter-pass-back.webp', ART.back);
+      ART.backPink = pick('decor/winter-pass-back-pink.webp', ART.backPink);
       ART.ticketIcon = a['decor/gacha-ticket-icon.webp'] ? `/assets/decor/gacha-ticket-icon.webp?v=${v['decor/gacha-ticket-icon.webp'] || 1}` : '';
       ART.ticketFull = a['decor/gacha-ticket-full.webp'] ? `/assets/decor/gacha-ticket-full.webp?v=${v['decor/gacha-ticket-full.webp'] || 1}` : '';
       applyArtVars();
@@ -209,7 +212,7 @@
 
   function passMarkup(faceIdx, isBack = false) {
     const id = currentIdentity();
-    const bgVar = isBack ? 'var(--back)' : (faceIdx ? 'var(--pink)' : 'var(--blue)');
+    const bgVar = isBack ? (faceIdx ? 'var(--back-pink)' : 'var(--back)') : (faceIdx ? 'var(--pink)' : 'var(--blue)');
     if (isBack) {
       return `<span class="pass" style="background-image:${bgVar}"></span>`;
     }
