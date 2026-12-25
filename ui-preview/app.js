@@ -304,10 +304,9 @@
   }
   function renderShell() {
     document.title = `${PATHS[PAGE][1]} · 不吱岛`;
-    const navItem = (key, mobile = false) => `<a href="${PATHS[key][0]}" ${PAGE === key ? 'aria-current="page"' : ''}>${mobile ? icon(PATHS[key][2]) : ''}${mobile ? ({ home: '首页', office: '任务', draw: livePool?.enabled===false?'融卡':'抽卡', collection: '收藏', checkin: '签到' }[key]) : PATHS[key][1]}</a>`;
     document.querySelector('#app').innerHTML = `<div class="world" data-motion="on"><div class="ocean" aria-hidden="true"></div><div class="ambient" aria-hidden="true"></div><i class="bubble b1" aria-hidden="true"></i><i class="bubble b2" aria-hidden="true"></i><i class="bubble b3" aria-hidden="true"></i>
-      <a class="skip-link" href="#main">跳到页面内容</a><header class="site-header"><a class="brand" href="index.html" aria-label="不吱岛，返回首页"><span class="brand-mark"><img src="assets/island-mark.svg" alt="" aria-hidden="true" width="44" height="44"></span><span><strong>不吱岛</strong><small>BUZHI ISLAND</small></span></a><nav class="desktop-nav" aria-label="主要导航">${['home', 'office', 'draw', 'collection', 'islanders', 'guide', 'mailbox', 'checkin'].map((key) => navItem(key)).join('')}</nav><nav class="mobile-secondary-nav" aria-label="更多岛上地点"><a href="islanders.html">岛民回廊</a><a href="mailbox.html">岛主信箱</a><a href="guide.html">登岛导览</a><a href="passport.html#membershipApplication">岛民认证</a></nav><div class="header-actions"><a href="resident.html" style="font-size:13px;padding:9px 13px;border:1px solid #b4d8ef;border-radius:30px;background:#ffffff99;color:#497ba0;text-decoration:none">🏝️ 个人中心</a><span class="wallet" aria-label="当前金币">${icon('coin')}<strong data-balance aria-live="polite">${state.balance}</strong></span><button class="motion-toggle" type="button" id="motion-toggle" aria-pressed="true" aria-label="切换页面动效">${icon('wave')}<span>动效 · 开</span></button></div></header>
-      <div class="container"><div class="demo-line"><span><i class="status-dot"></i>${LIVE ? '不吱岛 · 账户数据安全保存' : '本地演示 · 数据仅保存在此浏览器'}</span><span>不吱岛 · 菜菜与吱吱</span></div><div class="storage-alert" id="storage-alert" role="alert" hidden></div><main id="main" tabindex="-1"></main><footer class="site-footer"><div><strong>不吱岛 · 菜菜 ＆ 吱吱</strong><br>从雪啾国出发，在这里与你相遇。</div><div>${LIVE ? '岛屿回忆 · 与你相遇' : '插画与卡面为示意 · 庆典账户数据由服务器保存'}</div></footer></div><nav class="mobile-nav" aria-label="手机主要导航">${['home', 'office', 'draw', 'collection', 'checkin'].map((key) => navItem(key, true)).join('')}</nav><div class="toast" id="toast" role="status" hidden></div><dialog class="detail-dialog" id="card-detail" aria-labelledby="card-detail-title"></dialog></div>`;
+      <a class="skip-link" href="#main">跳到页面内容</a><bzi-site-nav></bzi-site-nav>
+      <div class="container"><div class="demo-line"><span><i class="status-dot"></i>${LIVE ? '不吱岛 · 账户数据安全保存' : '本地演示 · 数据仅保存在此浏览器'}</span><span>不吱岛 · 菜菜与吱吱</span></div><div class="storage-alert" id="storage-alert" role="alert" hidden></div><main id="main" tabindex="-1"></main><footer class="site-footer"><div><strong>不吱岛 · 菜菜 ＆ 吱吱</strong><br>从雪啾国出发，在这里与你相遇。</div><div>${LIVE ? '岛屿回忆 · 与你相遇' : '插画与卡面为示意 · 庆典账户数据由服务器保存'}</div></footer></div><div class="toast" id="toast" role="status" hidden></div><dialog class="detail-dialog" id="card-detail" aria-labelledby="card-detail-title"></dialog></div>`;
     if(!LIVE)showStorageError();
     setupMotion();
   }
@@ -323,17 +322,9 @@
     const title = heading('01', 'Your invitation to the island', '岛民通行证', '起一个岛上昵称，选一枚岛屿头像，把这次赴约变成专属于你的回忆。');
     if (state.passport) {
       const [label, color] = AVATARS[state.passport.avatar];
-      const idObj = latestLiveProfile?.identity || {};
-      const nickChar = Array.from(state.passport.nickname || '岛')[0] || '岛';
-      const avHtml = (idObj.avatarSource === 'oc' && idObj.avatarUrl)
-        ? `<img class="av-img" src="${esc(idObj.avatarUrl)}" alt="${esc(state.passport.nickname)}" draggable="false">`
-        : `<span>${esc(nickChar)}</span>`;
-      const frHtml = idObj.avatarFrame?.image
-        ? `<img class="av-frame" src="${esc(idObj.avatarFrame.image)}" alt="头像框" draggable="false">`
-        : '';
-      const regDate = latestLiveProfile?.created_at ? new Date(Date.parse(latestLiveProfile.created_at) + 28800000).toISOString().slice(0, 10).replaceAll('-', '.') : '2026.12.25';
-      const p3dHtml = `<div class="passport-3d-wrap" id="p3d-wrap"><div class="passport-3d-card" id="p3d-card"><div class="passport-3d-face" id="p3d-front" style="background-image:url('/assets/winter-duo/blue.webp')"><span class="p3d-av">${avHtml}${frHtml}</span><b class="p3d-field" style="top:26%">${esc(state.passport.nickname)}</b><b class="p3d-field" style="top:36.7%">${esc(state.passport.id)}</b><b class="p3d-field" style="top:68.8%">${esc(regDate)}</b></div><div class="passport-3d-face passport-3d-back" id="p3d-back" style="background-image:url('/assets/winter-duo/back.webp')"></div></div></div><div class="p3d-controls"><button type="button" class="btn" id="p3d-face-btn">切换冬日卡面（冰川蓝 / 雾粉紫）</button><button type="button" class="btn" id="p3d-flip-btn">3D 翻面</button></div><p class="small muted" style="text-align:center;margin:0 0 12px">左右拖动可 3D 拨卡旋转 · 仅展示真实已授权资料</p>`;
-      return title + `<div class="passport-grid has-pass"><div class="ticket-station"><section class="ticket souvenir-ticket" aria-label="你的岛民纪念通行证">${p3dHtml}<div class="ticket-readable"><h2>${esc(state.passport.nickname)}</h2><dl><dt>参与身份</dt><dd>${LIVE ? '访客 · 未核验' : '演示访客 · 未核验'}</dd><dt>岛屿头像</dt><dd>${label}</dd><dt>所属岛屿</dt><dd>${EVENT.name}</dd><dt>共同岛主</dt><dd>菜菜 ＆ 吱吱</dd><dt>开放状态</dt><dd>${EVENT.period}</dd></dl></div><figure class="ticket-figure"><img id="ticket-image" alt="${esc(state.passport.nickname)}的不吱岛岛民通行证，${EVENT.birthday}，参与编号 ${esc(state.passport.id)}，${LIVE ? '访客 · 未核验' : '演示访客 · 未核验'}" width="2400" height="1200" hidden><p id="ticket-render-status" role="status">正在印制你的纪念票根…</p><figcaption><span>一张票根，收藏这次小岛重逢。</span><span>OCEAN POST · KEEP THIS MOMENT</span></figcaption></figure><div class="ticket-tools"><div class="ticket-id"><label for="public-id">唯一参与者编号</label><div class="copy-row"><input id="public-id" readonly value="${esc(state.passport.id)}" aria-describedby="id-help"><button type="button" id="copy-id">${icon('copy')}</button></div><p id="id-help">编号可以私信给岛主核对身份，但不能当作登录密码。</p></div><button class="btn primary" type="button" id="save-pass" disabled>${icon('down')} 保存纪念通行证</button></div><dialog class="detail-dialog" id="ticket-save-dialog" aria-labelledby="ticket-save-title"><button type="button" class="dialog-close" data-ticket-close aria-label="关闭保存图片">${icon('close')}</button><h2 id="ticket-save-title">把这次赴约，存进相册</h2><p>手机可以长按图片保存，也可点击下方下载。图片只作纪念，不能用来登录。</p><img alt="可长按保存的不吱岛岛民纪念通行证" width="2400" height="1200"><div class="actions"><a class="btn primary" id="download-pass" download>下载高清图片 ${icon('down')}</a></div><p class="small muted">只包含可公开的通行证信息，不含恢复密钥或平台 UID。图片记录的是保存时的身份，不作为核验凭证。</p></dialog></section><div class="actions ticket-actions"><a class="btn primary" href="/resident.html">进入岛民空间 ${icon('arrow')}</a><a class="btn" href="/">返回冬日首页</a><a class="btn" href="/winter-checkin.html">七日签到</a><a class="btn" href="/winter-gacha.html">雪啾扭蛋屋</a><a class="btn text" href="/office.html">岛民事务所</a></div></div><aside><section class="glass panel"><h2>赴约成功，欢迎上岛</h2><p class="small muted">通行证、金币与卡片由服务器保存，请妥善保留恢复密钥。</p><div class="draw-cost"><span>我的金币余额</span><span><strong data-balance>${state.balance}</strong> 枚</span></div><p class="small muted">领通行证不代表已通过直播粉丝团核验，纪念图片也不能代替登录。</p></section><div class="info-note"></div></aside></div>`;
+      const verified = latestLiveProfile?.membership?.status === 'verified' || latestLiveProfile?.status === 'islander';
+      const idLabel = LIVE ? (verified ? '正式岛民 · 已认证' : '访客 · 未核验') : '演示访客 · 未核验';
+      return title + `<div class="passport-grid has-pass"><div class="ticket-station"><section class="ticket souvenir-ticket" aria-label="你的岛民纪念通行证"><div id="bzi-paper-pass-root"></div><div class="ticket-readable"><h2>${esc(state.passport.nickname)}</h2><dl><dt>参与身份</dt><dd>${idLabel}</dd><dt>岛屿头像</dt><dd>${label}</dd><dt>所属岛屿</dt><dd>${EVENT.name}</dd><dt>共同岛主</dt><dd>菜菜 ＆ 吱吱</dd><dt>开放状态</dt><dd>${EVENT.period}</dd></dl></div><div class="ticket-tools"><div class="ticket-id"><label for="public-id">唯一参与者编号</label><div class="copy-row"><input id="public-id" readonly value="${esc(state.passport.id)}" aria-describedby="id-help"><button type="button" id="copy-id">${icon('copy')}</button></div><p id="id-help">编号可以私信给岛主核对身份，但不能当作登录密码。</p></div><button class="btn primary" type="button" id="save-pass" disabled>${icon('down')} 保存纪念通行证</button></div><dialog class="detail-dialog" id="ticket-save-dialog" aria-labelledby="ticket-save-title"><button type="button" class="dialog-close" data-ticket-close aria-label="关闭保存图片">${icon('close')}</button><h2 id="ticket-save-title">把这次赴约，存进相册</h2><p>手机可以长按图片保存，也可点击下方下载。图片只作纪念，不能用来登录。</p><img alt="可长按保存的不吱岛岛民纪念通行证" width="1672" height="941"><div class="actions"><a class="btn primary" id="download-pass" download>下载高清图片 ${icon('down')}</a></div><p class="small muted">只包含可公开的通行证信息，不含恢复密钥或平台 UID。图片记录的是保存时的身份，不作为核验凭证。</p></dialog></section><div class="actions ticket-actions"><a class="btn primary" href="/resident.html">进入岛民空间 ${icon('arrow')}</a><a class="btn" href="/">返回冬日首页</a><a class="btn" href="/winter-checkin.html">七日签到</a><a class="btn" href="/winter-gacha.html">雪啾扭蛋屋</a><a class="btn text" href="/office.html">岛民事务所</a></div></div><aside><section class="glass panel"><h2>赴约成功，欢迎上岛</h2><p class="small muted">通行证、金币与卡片由服务器保存，请妥善保留恢复密钥。</p><div class="draw-cost"><span>我的金币余额</span><span><strong data-balance>${state.balance}</strong> 枚</span></div><p class="small muted">领通行证不代表已通过直播粉丝团核验，纪念图片也不能代替登录。</p></section><div class="info-note"></div></aside></div>`;
     }
     return title + `<div class="passport-grid"><form class="glass panel" id="passport-form" novalidate><div id="form-error" class="form-error" role="alert" tabindex="-1" hidden></div><div class="form-field"><label for="nickname">岛上昵称</label><input id="nickname" name="nickname" placeholder="今天想在岛上叫什么？" autocomplete="nickname" aria-describedby="nickname-hint"><p id="nickname-hint" class="hint">1—20个字符，昵称可以重复，身份由唯一编号区分。</p></div>${LIVE ? '' : `<fieldset><legend>选一枚头像</legend><div class="avatar-options">${AVATARS.map(([name, color], index) => `<label class="avatar-option"><input type="radio" name="avatar" value="${index}" ${index === 0 ? 'checked' : ''}><span class="avatar" style="--avatar:${color}">啾</span><span>${name}</span></label>`).join('')}</div></fieldset>`}<div class="privacy-note">这里是外观与流程预览，只需昵称和头像。请勿输入真实平台 UID 或其他私密资料。正式核验入口由主网站接入。</div><button type="submit" class="btn primary full" id="claim-pass">领取岛民通行证 ${icon('arrow')}</button></form>
       <aside class="landing-art">
@@ -471,13 +462,18 @@
     try { saved = localStorage.getItem('buzhi-ui-motion') !== 'off'; } catch { /* Keep the switch usable. */ }
     function apply() {
       const enabled = saved && !reduced.matches;
-      world.dataset.motion = enabled ? 'on' : 'off';
-      if (!enabled) world.querySelectorAll('.home-sea-ripple').forEach((wave) => wave.remove());
-      button.setAttribute('aria-pressed', String(enabled));
-      button.querySelector('span').textContent = reduced.matches ? '随系统关闭' : `动效 · ${enabled ? '开' : '关'}`;
-      button.disabled = reduced.matches;
+      if (world) {
+        world.dataset.motion = enabled ? 'on' : 'off';
+        if (!enabled) world.querySelectorAll('.home-sea-ripple').forEach((wave) => wave.remove());
+      }
+      if (button) {
+        button.setAttribute('aria-pressed', String(enabled));
+        const sp = button.querySelector('span');
+        if (sp) sp.textContent = reduced.matches ? '随系统关闭' : `动效 · ${enabled ? '开' : '关'}`;
+        button.disabled = reduced.matches;
+      }
     }
-    button.onclick = () => { saved = !saved; try { localStorage.setItem('buzhi-ui-motion', saved ? 'on' : 'off'); } catch { /* Cosmetic preference only. */ } apply(); };
+    if (button) button.onclick = () => { saved = !saved; try { localStorage.setItem('buzhi-ui-motion', saved ? 'on' : 'off'); } catch { /* Cosmetic preference only. */ } apply(); };
     reduced.addEventListener('change', apply);
     apply();
     const motionObserver = new MutationObserver(() => document.dispatchEvent(new CustomEvent('buzhi:motion')));
@@ -673,23 +669,34 @@
 
   function bindLivePassport(){
     document.querySelector('#copy-id')?.addEventListener('click',()=>navigator.clipboard.writeText(state.passport.id).then(()=>toast('编号已复制，请妥善保存恢复密钥')));
-    const p3dWrap=document.querySelector('#p3d-wrap'),p3dCard=document.querySelector('#p3d-card'),p3dFront=document.querySelector('#p3d-front'),p3dBack=document.querySelector('#p3d-back');
-    if(p3dWrap&&p3dCard&&p3dFront){
-      let flip=0,tx=0,ty=0,face=0,drag=false,sx=0,sy=0,moved=false;
-      const apply=()=>{p3dCard.style.transform=`rotateX(${tx.toFixed(1)}deg) rotateY(${(flip+ty).toFixed(1)}deg)`;};
-      p3dWrap.onpointerdown=e=>{drag=true;moved=false;sx=e.clientX;sy=e.clientY;p3dCard.classList.add('dragging');p3dWrap.setPointerCapture?.(e.pointerId)};
-      p3dWrap.onpointermove=e=>{
-        const r=p3dWrap.getBoundingClientRect(),px=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),py=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));
-        p3dCard.querySelectorAll('.passport-3d-face').forEach(el=>{el.style.setProperty('--mx',(px*100).toFixed(1)+'%');el.style.setProperty('--my',(py*100).toFixed(1)+'%');el.style.setProperty('--sheen-op','1')});
-        if(drag){const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)>5||Math.abs(dy)>5)moved=true;ty=Math.max(-180,Math.min(180,dx*0.6));tx=Math.max(-22,Math.min(22,-dy*0.25))}else{ty=(px-0.5)*18;tx=(0.5-py)*14}
-        apply();
-      };
-      const end=()=>{if(!drag)return;drag=false;p3dCard.classList.remove('dragging');if(Math.abs(ty)>65)flip+=ty>0?180:-180;tx=0;ty=0;apply()};
-      p3dWrap.onpointerup=end;p3dWrap.onpointercancel=end;
-      p3dWrap.onpointerleave=()=>{if(!drag){tx=0;ty=0;apply();p3dCard.querySelectorAll('.passport-3d-face').forEach(el=>el.style.setProperty('--sheen-op','0'))}};
-      p3dWrap.onclick=()=>{if(!moved){flip+=180;apply()}};
-      document.querySelector('#p3d-flip-btn')?.addEventListener('click',()=>{flip+=180;apply()});
-      document.querySelector('#p3d-face-btn')?.addEventListener('click',()=>{face=1-face;p3dFront.style.backgroundImage=`url('/assets/winter-duo/${face?'pink':'blue'}.webp')`;if(p3dBack)p3dBack.style.backgroundImage=`url('/assets/winter-duo/${face?'pink-back':'back'}.webp')`});
+    const paperRoot=document.querySelector('#bzi-paper-pass-root');
+    if(paperRoot&&window.BuzhiPaperPassport&&state.passport){
+      const idObj=latestLiveProfile?.identity||{};
+      const regDate=latestLiveProfile?.created_at?new Date(Date.parse(latestLiveProfile.created_at)+28800000).toISOString().slice(0,10).replaceAll('-','.'):'';
+      const saveBtn=document.querySelector('#save-pass');
+      const saveDlg=document.querySelector('#ticket-save-dialog');
+      const dlLink=document.querySelector('#download-pass');
+      const paperApi=window.BuzhiPaperPassport.mount(paperRoot,{
+        nickname:idObj.nickname||state.passport.nickname||'',
+        id:state.passport.id||'',
+        occupation:latestLiveProfile?.occupation||'',
+        birthday:latestLiveProfile?.birthday||'',
+        joinedAt:regDate,
+        avatarUrl:(idObj.avatarSource==='oc'&&idObj.avatarUrl)?idObj.avatarUrl:'',
+        avatarFrameUrl:idObj.avatarFrame?.image||'',
+        onReady:()=>{if(saveBtn)saveBtn.disabled=false;}
+      });
+      saveBtn?.addEventListener('click',()=>{
+        const cv=paperApi?.getActiveCanvas?.();
+        if(!cv||!saveDlg)return;
+        const url=cv.toDataURL('image/png');
+        const img=saveDlg.querySelector('img');
+        if(img)img.src=url;
+        if(dlLink){dlLink.href=url;dlLink.download='buzhi-passport-'+(state.passport.id||'card')+'.png';}
+        if(!saveDlg.open)saveDlg.showModal();
+      });
+      saveDlg?.querySelector('[data-ticket-close]')?.addEventListener('click',()=>saveDlg.close());
+      saveDlg?.addEventListener('click',e=>{if(e.target===saveDlg)saveDlg.close()});
     }
     const form=document.querySelector('#passport-form');
     form?.addEventListener('submit',async e=>{e.preventDefault();const nickname=form.elements.nickname.value.trim();if(!nickname||[...nickname].length>20){toast('昵称请填写 1–20 个字符');return}

@@ -668,10 +668,9 @@
 
     const headerHtml = `
       <header class="wduo-header">
-        <a class="back-link" href="/">${ico(5)}<span class="sep">|</span><span>岛民空间</span></a>
+        <span class="back-link"><span>个人空间</span><span class="sep">·</span><span style="font-weight:500;opacity:.82">临窗收藏桌</span></span>
         ${state.loggedIn && state.verified ? `<button type="button" class="icon-btn" id="w-btn-cos" aria-label="岛民身份与装扮" title="岛民身份与装扮">${ico(7)}</button>` : ''}
         ${state.loggedIn ? `<button type="button" class="icon-btn" id="w-btn-set" aria-label="账号与密码设置" title="账号与密码设置">${ico(6)}</button>` : ''}
-        <a class="pill" href="/office.html">事务所</a>
       </header>
     `;
 

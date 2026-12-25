@@ -7,30 +7,16 @@
 <link rel="icon" href="/assets/island-mark.svg" type="image/svg+xml">
 <title>星愿之树 · 不吱岛冬日庆典</title>
 <link rel="stylesheet" href="/assets/fonts/signature.css">
+<link rel="stylesheet" href="/buzhi-nav.css?v=20261225-nav1">
 <link rel="stylesheet" href="/winter-tree-fx.css?v=20261224-fx8">
-<link rel="stylesheet" href="/winter-tree.css?v=20261224-fx8">
+<link rel="stylesheet" href="/winter-tree.css?v=20261225-nav1">
+<script defer src="/buzhi-nav.js?v=20261225-nav1"></script>
 </head>
 <body data-page="winter-tree" data-theme="day" data-motion="on">
 <div class="tree-world" id="tree-world">
   <div id="tree-fx-stage" class="tree-fx-stage"></div>
 
-  <header class="tree-nav">
-    <a class="tree-brand" href="/"><img src="/assets/island-mark.svg" alt="" width="30" height="30"><span><strong>不吱岛</strong><small>BUZHI ISLAND</small></span></a>
-    <nav class="tree-links" aria-label="主导航">
-      <a href="/" aria-current="page">首页</a>
-      <a href="/office.html">岛民事务所</a>
-      <a href="/islanders.html">岛民回廊</a>
-      <a href="/collection.html">回忆收藏室</a>
-      <a href="/mailbox.html">岛主信箱</a>
-      <a href="/winter-checkin.html">七日签到</a>
-    </nav>
-    <div class="tree-user">
-      <a class="pill" href="/resident.html">个人中心</a>
-      <a class="pill" href="/passport.html" id="wt-wallet">通行证</a>
-      <a class="pill" href="/winter-gacha.html" id="wt-ticket-pill" hidden aria-label="永久扭蛋券余额"></a>
-      <button class="pill" type="button" id="wt-motion" aria-pressed="true">动效 · 开</button>
-    </div>
-  </header>
+  <bzi-site-nav mode="float"></bzi-site-nav>
 
   <main class="tree-stage">
     <section class="tree-info" aria-label="冬日庆典信息">
@@ -41,11 +27,30 @@
       <p class="tree-growth" id="wt-growth">正在读取星愿树状态…</p>
     </section>
 
-    <div class="tree-sky-tools" aria-label="场景控制">
-      <button class="celestial-btn" type="button" id="wt-daynight" aria-label="切换白天与夜晚" title="切换白天 / 夜晚">☀</button>
-      <button class="tool-btn" type="button" id="wt-auto-day" title="恢复北京时间自动日夜">自动</button>
-      <button class="tool-btn" type="button" id="wt-fullscreen" aria-label="全屏" title="全屏">⛶</button>
-      <button class="tool-btn" type="button" id="wt-replay" aria-label="重播星愿开场" title="重播开场演出">↻</button>
+    <div class="tree-sky-tools" id="wt-scene-wrap" aria-label="星愿之树场景设置">
+      <button class="scene-gear-btn" type="button" id="wt-scene-toggle" aria-expanded="false" aria-controls="wt-scene-panel" title="星愿之树场景设置">
+        <span aria-hidden="true">⚙</span><span>场景设置</span>
+      </button>
+      <div class="scene-panel" id="wt-scene-panel" hidden>
+        <div class="scene-row">
+          <span class="scene-lbl">日夜</span>
+          <div class="scene-btns">
+            <button class="scene-opt" type="button" id="wt-daynight" aria-label="切换白天与夜晚">☀ 白天</button>
+            <button class="scene-opt" type="button" id="wt-auto-day" title="恢复北京时间自动日夜">自动</button>
+          </div>
+        </div>
+        <div class="scene-row">
+          <span class="scene-lbl">动效</span>
+          <button class="scene-opt" type="button" id="wt-motion" aria-pressed="true">动效 · 开</button>
+        </div>
+        <div class="scene-row">
+          <span class="scene-lbl">画面</span>
+          <div class="scene-btns">
+            <button class="scene-opt" type="button" id="wt-fullscreen" aria-label="全屏">⛶ 全屏</button>
+            <button class="scene-opt" type="button" id="wt-replay" aria-label="重播星愿开场">↻ 重播</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="tree-center" id="tree-center">
@@ -102,6 +107,6 @@
 <script defer src="/winter-ticket-ui.js?v=20261225-tk1"></script>
 <script defer src="/winter-tree-fx-geometry.js?v=20261224-fx8"></script>
 <script defer src="/winter-tree-fx.js?v=20261224-fx8"></script>
-<script defer src="/winter-tree.js?v=20261225-tk1"></script>
+<script defer src="/winter-tree.js?v=20261225-nav1"></script>
 </body>
 </html>

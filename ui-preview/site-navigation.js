@@ -1,5 +1,41 @@
-/* Route presentation only; existing controls keep their original handlers. */
-(()=>{'use strict';const header=document.querySelector('body[data-coastal="fusion"]>header,body.coastal-weather>header');if(!header)return;header.classList.add('unified-header');const brand=header.querySelector('.brand');const tools=document.createElement('details');tools.className='site-page-tools';const summary=document.createElement('summary');summary.textContent='本页设置';tools.append(summary);const box=document.createElement('div');box.className='site-tools-panel';for(const element of [...header.children])if(element!==brand&&element.tagName!=='BZI-EXPLORE')box.append(element);tools.append(box);
-const toggle=document.createElement('button');toggle.type='button';toggle.className='site-nav-toggle';toggle.textContent='菜单';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','island-site-navigation');
-const nav=document.createElement('nav');nav.id='island-site-navigation';nav.className='site-route-links';nav.setAttribute('aria-label','全站导航');nav.innerHTML='<a href="/">登岛码头</a><a href="/office.html">岛民事务所</a><details class="site-hall"><summary>岛民回廊 <span aria-hidden="true">⌄</span></summary><div class="site-hall-panel"><a href="/islanders.html">岛民人物回廊</a><a href="/collection.html">回忆收藏室</a></div></details><a href="/guide.html">登岛导览</a><a href="/mailbox.html">岛主信箱</a><a href="/winter-checkin.html">七日签到</a><a class="site-account" href="/resident.html">个人中心</a>';
-const explore=header.querySelector(':scope>bzi-explore');if(explore)nav.insertBefore(explore,nav.lastElementChild);header.append(toggle,nav,tools);toggle.onclick=()=>{const open=toggle.getAttribute('aria-expanded')!=='true';toggle.setAttribute('aria-expanded',String(open));header.toggleAttribute('data-nav-open',open)};document.addEventListener('pointerdown',e=>{if(!header.contains(e.target)){header.removeAttribute('data-nav-open');toggle.setAttribute('aria-expanded','false');tools.open=false;nav.querySelector('.site-hall').open=false}});header.addEventListener('keydown',e=>{if(e.defaultPrevented)return;if(e.key==='Escape'){for(const d of header.querySelectorAll('details[open]'))d.open=false;if(header.hasAttribute('data-nav-open')){header.removeAttribute('data-nav-open');toggle.setAttribute('aria-expanded','false');toggle.focus()}}});matchMedia('(max-width:1050px)').addEventListener('change',()=>{header.removeAttribute('data-nav-open');toggle.setAttribute('aria-expanded','false')});})();
+/* Unified navigation bridge for coastal weather / legacy coastal pages */
+(() => {
+  'use strict';
+  const header = document.querySelector('body[data-coastal="fusion"]>header,body.coastal-weather>header');
+  if (!header) return;
+  if (!document.querySelector('link[href*="/buzhi-nav.css"]')) {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = '/buzhi-nav.css?v=20261225-nav1';
+    document.head.append(css);
+  }
+  if (!document.querySelector('script[src*="/buzhi-nav.js"]')) {
+    const js = document.createElement('script');
+    js.src = '/buzhi-nav.js?v=20261225-nav1';
+    document.head.append(js);
+  }
+  header.classList.add('unified-header');
+  const brand = header.querySelector('.brand');
+  const tools = document.createElement('details');
+  tools.className = 'site-page-tools';
+  const summary = document.createElement('summary');
+  summary.textContent = '本页设置';
+  tools.append(summary);
+  const box = document.createElement('div');
+  box.className = 'site-tools-panel';
+  for (const el of [...header.children]) {
+    if (el !== brand && el.tagName !== 'BZI-EXPLORE' && el.tagName !== 'BZI-SITE-NAV') box.append(el);
+  }
+  tools.append(box);
+  if (brand) brand.remove();
+  const navHost = document.createElement('bzi-site-nav');
+  navHost.setAttribute('mode', 'compact');
+  header.prepend(navHost);
+  header.append(tools);
+  document.addEventListener('pointerdown', (e) => {
+    if (!tools.contains(e.target)) tools.open = false;
+  });
+  header.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && tools.open) { tools.open = false; summary.focus(); }
+  });
+})();

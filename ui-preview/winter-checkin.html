@@ -36,6 +36,16 @@ button:disabled{cursor:default}
 .wc-reward strong{display:block;font-size:16px;margin-bottom:4px;color:#244374}
 .wc-reward p{margin:6px 0 0;font-size:13.5px;color:#415c86}
 .wc-reward a{display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:6px 14px;border-radius:20px;background:#eef5ff;border:1px solid #cfe0f5;color:#244374;text-decoration:none;font-size:13px;font-weight:700}
+.wc-makeup-pill{display:inline-flex;align-items:center;gap:5px;color:#203863;background:#ffffffd9;border:1px solid #fff;border-radius:20px;padding:7px 13px;min-height:36px;font-weight:700;box-shadow:0 3px 10px #20386314}
+.wc-free-banner{width:min(100vw,153vh);max-width:780px;margin:0 auto 8px;padding:10px 16px;border-radius:18px;background:linear-gradient(125deg,rgba(255,250,242,.94),rgba(236,245,255,.92));border:1.5px solid #fff;box-shadow:0 8px 24px rgba(32,56,99,.12);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13.5px;color:#213a61}
+.wc-free-banner strong{color:#8c3d5e}
+.wc-free-btn{padding:8px 16px;border-radius:999px;background:linear-gradient(120deg,#4c73b8,#846eb8);color:#fff;font-weight:700;font-size:13px;box-shadow:0 4px 14px rgba(72,98,164,.26);white-space:nowrap}
+.wc-free-btn:disabled{opacity:.6;cursor:not-allowed}
+#days button.makeup{background:rgba(130,114,196,.18);color:#463580;font:700 1.75cqw 'Buzhi Rounded','PingFang SC',sans-serif;align-items:center}
+#days button.makeup.free-makeup{background:rgba(218,128,162,.22);color:#912a52}
+#days button.makeup .mk-tag{display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px;border-radius:10px;background:rgba(255,255,255,.88);border:1px solid rgba(255,255,255,.95);box-shadow:0 3px 8px rgba(42,58,98,.14);line-height:1.15}
+#days button.makeup .mk-tag small{font-size:.74em;opacity:.82;font-weight:600}
+#days button.missed{align-items:center;color:#7a8ea8;font:600 1.45cqw 'Buzhi Rounded','PingFang SC',sans-serif;opacity:.75}
 @keyframes wcPop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .hit img{animation:press .76s both}
 .hit{z-index:2}
@@ -46,26 +56,31 @@ button:disabled{cursor:default}
 @media(max-aspect-ratio:1/1){
   body{justify-content:flex-start}
   .wc-nav,.wc-msg{width:100vw;font-size:13px}
+  .wc-free-banner{width:calc(100vw - 20px);font-size:12.5px}
   main{width:100vw;margin-bottom:47vw}
   #days{top:106%;left:2%;width:96%;height:36%;background:#fffaf4;border-radius:8px;box-shadow:0 4px 16px #20386314}
   #days button{border-right:1px solid #cbd8e5;font-size:3.5vw}
   #days button:last-child{border-right:0}
   #days button:before{content:attr(data-date);position:absolute;top:3%;left:15%;width:70%;height:24%;font:bold 3.6vw serif}
+  #days button.makeup{font-size:2.8vw;padding-top:24%}
+  #days button.missed{font-size:2.5vw;padding-top:24%}
   .on svg{width:6vw}
   #status{top:146%;left:5%;width:90%;display:flex;justify-content:space-around;gap:8px;font-size:4vw}
 }
 </style>
+<link rel="stylesheet" href="/buzhi-nav.css?v=20261225-nav1">
+<script defer src="/buzhi-nav.js?v=20261225-nav1"></script>
 </head>
 <body data-page="winter-checkin">
-<nav class="wc-nav" aria-label="冬日签到导航">
-  <a href="/">← 返回不吱岛</a>
+<bzi-site-nav></bzi-site-nav>
+<nav class="wc-nav" aria-label="七日签到余额">
+  <span style="font-weight:700;color:#203863">七日签到护照</span>
   <div class="links">
+    <span class="wc-makeup-pill" id="wc-makeup-pill" aria-label="我的补签卡数量">🎫 补签卡 <b id="wc-makeup-count">—</b></span>
     <a href="/winter-gacha.html" class="wc-ticket-pill" id="wc-ticket-pill" aria-label="我的永久扭蛋券"><span id="wc-ticket-icon" class="btk-icon" style="width:20px;height:20px"></span><span>扭蛋券 <b id="wc-ticket-count">—</b></span></a>
-    <a href="/winter-gacha.html">冬日扭蛋屋</a>
-    <a href="/winter-shop.html">周边商店</a>
-    <a href="/resident.html">个人中心</a>
   </div>
 </nav>
+<section id="wc-free-banner" class="wc-free-banner" hidden aria-label="首日免费补签入口"></section>
 <section id="wc-identity" hidden style="width:min(100%,680px);display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 14px;border-radius:16px;background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.92);color:#213a61;font-size:13px;box-shadow:0 8px 24px rgba(24,52,96,.08)" aria-label="岛民护照身份"></section>
 <main>
   <img id="base" alt="2026年12月不吱岛七日签到手账日历">
@@ -216,7 +231,29 @@ button:disabled{cursor:default}
     const totalDays = Math.min(7, rewards.length || 7);
     const daysEl = $('days');
     daysEl.replaceChildren();
+    const makeupCards = Number(passport?.makeupCards || 0);
+    const freeMakeup = passport?.freeMakeup || null;
     if ($('wc-ticket-count')) $('wc-ticket-count').textContent = loggedIn ? String(passport.tickets) : '—';
+    if ($('wc-makeup-count')) $('wc-makeup-count').textContent = loggedIn ? String(makeupCards) : '—';
+
+    // Free first-day makeup quick banner (priority for missed 12.25)
+    const banner = $('wc-free-banner');
+    if (banner) {
+      if (festival?.active && loggedIn && freeMakeup?.available) {
+        const freeIdx = Math.round((Date.parse(freeMakeup.day) - Date.parse(startDay)) / 86400000);
+        const freeReward = rewards[freeIdx] || { coins: 20, tickets: 3 };
+        const shortDay = freeMakeup.day.slice(5).replace('-', '.');
+        banner.innerHTML =
+          '<div><strong>✦ 免费首日补签可用（' + shortDay + '）</strong><br>可免费补发该日印章与 ' + rewardLabel(freeReward) + '，不消耗背包补签卡（截止至 12.31 结束）。</div>' +
+          '<button type="button" class="wc-free-btn" id="wc-free-btn"' + (busy ? ' disabled' : '') + '>免费补签 ' + shortDay + '</button>';
+        banner.hidden = false;
+        const fbtn = $('wc-free-btn');
+        if (fbtn) fbtn.onclick = () => doMakeup(freeMakeup.day, true);
+      } else {
+        banner.hidden = true;
+        banner.replaceChildren();
+      }
+    }
 
     let todayReward = null;
     for (let i = 0; i < totalDays; i++) {
@@ -224,21 +261,26 @@ button:disabled{cursor:default}
       const dayNum = Number(dayStr.slice(8, 10));
       const isSigned = passport.days.includes(dayStr);
       const isToday = festival?.active && dayStr === todayStr;
+      const isPastMissed = Boolean(festival?.active && todayStr && dayStr < todayStr && !isSigned);
+      const isFreeDay = Boolean(isPastMissed && loggedIn && freeMakeup?.available && freeMakeup.day === dayStr);
+      const canCardMakeup = Boolean(isPastMissed && loggedIn && !isFreeDay && makeupCards > 0);
       if (isToday) todayReward = rewards[i];
 
       const b = document.createElement('button');
       b.type = 'button';
       b.dataset.date = String(dayNum);
+      b.dataset.day = dayStr;
       b.disabled = true;
-      b.setAttribute('aria-label', dayStr + (isSigned ? ' 已签到' : isToday ? ' 点击今日盖章' : ' 不可签到'));
 
       if (isSigned) {
+        b.setAttribute('aria-label', dayStr + ' 已签到');
         const im = new Image();
         im.src = (i % 2 === 0) ? art.zhizhi : art.caicai;
         im.alt = (i % 2 === 0) ? '吱吱金章' : '菜菜金章';
         b.append(im);
         if (hitDay === dayStr) b.className = 'hit';
       } else if (isToday) {
+        b.setAttribute('aria-label', dayStr + ' 点击今日盖章');
         b.className = 'on';
         b.disabled = busy;
         if (art.prompt) {
@@ -250,6 +292,24 @@ button:disabled{cursor:default}
           b.innerHTML = '<span><svg viewBox="0 0 64 58" fill="#bf4836" aria-hidden="true"><path d="M19 14a13 13 0 1 1 26 0c0 8-9 12-6 21H25c3-9-6-13-6-21M8 38h48v10H8zM5 51h54v4H5z"/></svg>盖章</span>';
         }
         b.onclick = () => doStamp(dayStr);
+      } else if (isFreeDay) {
+        b.className = 'makeup free-makeup';
+        b.disabled = busy;
+        b.setAttribute('aria-label', dayStr + ' 漏签，点击免费首日补签');
+        b.innerHTML = '<span class="mk-tag"><span>免费补签</span><small>免消耗</small></span>';
+        b.onclick = () => doMakeup(dayStr, true);
+      } else if (canCardMakeup) {
+        b.className = 'makeup';
+        b.disabled = busy;
+        b.setAttribute('aria-label', dayStr + ' 漏签，点击使用1张补签卡补签（当前持有 ' + makeupCards + ' 张）');
+        b.innerHTML = '<span class="mk-tag"><span>补签</span><small>卡×' + makeupCards + '</small></span>';
+        b.onclick = () => doMakeup(dayStr, false);
+      } else if (isPastMissed) {
+        b.className = 'missed';
+        b.setAttribute('aria-label', dayStr + ' 漏签，当前无可用补签卡');
+        b.innerHTML = '<span>漏签</span>';
+      } else {
+        b.setAttribute('aria-label', dayStr + ' 尚未到达');
       }
       daysEl.append(b);
     }
@@ -286,6 +346,7 @@ button:disabled{cursor:default}
       const res = await api('winter/stamp', {}, true);
       await refreshState();
       render(dayStr);
+      document.dispatchEvent(new CustomEvent('buzhi:balance-updated'));
       if (res.already) {
         setMsg('今天已经盖过章啦。当前扭蛋券：' + passport.tickets + ' 张。');
       } else {
@@ -306,6 +367,38 @@ button:disabled{cursor:default}
     }
   }
 
+  async function doMakeup(dayStr, isFree) {
+    if (busy) return;
+    if (!token()) { setMsg('请先登录已认证岛民账号再补签。', true); return; }
+    busy = true;
+    render();
+    setMsg(isFree ? ('正在免费补签 ' + dayStr + '…') : ('正在使用 1 张补签卡补签 ' + dayStr + '…'));
+    try {
+      const res = await api('winter/makeup', { day: dayStr }, true);
+      await refreshState();
+      render(dayStr);
+      document.dispatchEvent(new CustomEvent('buzhi:balance-updated'));
+      if (res.already) {
+        setMsg(dayStr + ' 已经盖过章啦，未扣除补签卡。当前扭蛋券：' + passport.tickets + ' 张。');
+      } else {
+        const modeTxt = res.free ? '首日免费补签成功！' : '补签卡使用成功！';
+        setMsg(modeTxt + dayStr + ' 已到账 ' + rewardLabel(res) + '（剩余补签卡 ' + (passport.makeupCards || 0) + ' 张）。');
+        showRewardCard(res);
+      }
+    } catch (e) {
+      if (e.name === 'TimeoutError' || e.name === 'TypeError') {
+        setMsg('网络超时，请刷新核对补签状态与补签卡数量，切勿重复操作。');
+      } else {
+        setMsg(e.message, e.status === 401 || e.status === 403);
+      }
+      await refreshState().catch(() => {});
+      render();
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+
   async function refreshState() {
     festival = await api('winter/festival');
     if (token()) {
@@ -314,12 +407,12 @@ button:disabled{cursor:default}
         loggedIn = true;
       } catch (e) {
         loggedIn = false;
-        passport = { days: [], tickets: 0 };
+        passport = { days: [], tickets: 0, makeupCards: 0, freeMakeup: null, missedDays: [] };
         if (e.status !== 403 && e.status !== 401) throw e;
       }
     } else {
       loggedIn = false;
-      passport = { days: [], tickets: 0 };
+      passport = { days: [], tickets: 0, makeupCards: 0, freeMakeup: null, missedDays: [] };
     }
   }
 

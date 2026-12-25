@@ -49,7 +49,36 @@ export async function mountFestival(ctx){
  <label><input name="fx" type="checkbox" ${c.fx?'checked':''}> 跨年特效 · 透明冰晶星光</label><p>只在活动开放时显示。与主题设置独立。</p></div>
  <div data-pane="1"><h3>树木成长阶段</h3><label>生长方式 <select name="manual">${['按通过审核的愿望数自动生长',...stages].map((n,i)=>`<option value="${i}" ${i===c.manual?'selected':''}>${n}</option>`).join('')}</select></label><p>每个阶段所需的累计愿望数</p>
  ${stages.map((n,i)=>`<label>${n}　<input type="number" min="0" max="10000000" value="${c.thresholds[i]}" data-step required ${i?'':'readonly'}> 份</label>`).join('')}</div>
- <div data-pane="2"><h3>每日签到奖励</h3><p>与日常签到共用每日记录，已发奖励不追溯。最新默认 7 日合计 200 金币 + 8 扭蛋券（第 1 天 20 金币+3 券，第 2/4/5/6 天每日 30 金币，第 3 天 20 金币+2 券，第 7 天 40 金币+3 券），可按日微调。</p><div id="rewards"></div></div>
+ <div data-pane="2"><h3>每日签到奖励与补签管理</h3><p>与日常签到共用每日记录，已发奖励不追溯。最新默认 7 日合计 200 金币 + 8 扭蛋券（第 1 天 20 金币+3 券，第 2/4/5/6 天每日 30 金币，第 3 天 20 金币+2 券，第 7 天 40 金币+3 券），可按日微调。</p><div id="rewards"></div>
+ <article style="border:1px solid #bfd3ec;margin-top:14px">
+  <h4 style="margin:0 0 8px">免费补签设置（优先于背包补签卡）</h4>
+  <label><input name="freeMakeupEnabled" type="checkbox" ${c.freeMakeupEnabled!==false?'checked':''}> 开启免费首日补签</label>
+  <div class="line">
+   <label>免费补签日期 <input type="date" name="freeMakeupDay" value="${esc(c.freeMakeupDay||'2026-12-25')}"></label>
+   <label>免费补签截止时间（北京时间，不含） <input type="datetime-local" name="freeMakeupUntil" value="${cn(c.freeMakeupUntil||c.end).replace(' ','T')}"></label>
+  </div>
+  <small>免费补签与普通签到共用唯一日期记录，每个认证岛民该日奖励仅发放一次，保存请点下方「确认并保存活动设置」。</small>
+ </article>
+ <article id="makeup-grant-box" style="border:1px solid #bfd3ec;margin-top:12px">
+  <h4 style="margin:0 0 8px">批量发放补签卡（makeup_checkin 道具）</h4>
+  <div class="line">
+   <label>发放范围 <select id="mk-scope">
+    <option value="missed_day">仅给指定日期漏签的已认证岛民</option>
+    <option value="all_verified">全部已认证岛民</option>
+    <option value="users">指定岛民编号</option>
+   </select></label>
+   <label id="mk-day-wrap">漏签日期 <input type="date" id="mk-day" value="${esc(c.freeMakeupDay||'2026-12-25')}"></label>
+   <label>每人张数 <input type="number" id="mk-amount" min="1" max="20" step="1" value="1"></label>
+  </div>
+  <label id="mk-users-wrap" hidden>岛民编号（多个用逗号或换行分隔）<textarea id="mk-users" rows="2" placeholder="BZI-..."></textarea></label>
+  <div class="line">
+   <label>发放说明 <input id="mk-reason" maxlength="120" value="冬日七日签到补签卡发放"></label>
+   <label>幂等请求编号 <input id="mk-reqid" value="${newReqId().replace('adm-tk-','adm-mk-')}"></label>
+   <button type="button" class="primary" id="mk-grant-btn">确认批量发放补签卡</button>
+  </div>
+  <p id="mk-grant-status" role="status" style="margin:4px 0 0;font-weight:600"></p>
+ </article>
+ </div>
  <div data-pane="3"><h3>扭蛋奖池、展示摆件与库存配置</h3><p>12.25–12.31 每日免费抽 1 次，额外抽消耗 1 张永久扭蛋券；活动结束后取消每日免费抽，仍可常驻消耗扭蛋券抽取（保留长期任务换券与后台发券）。空奖池或零库存自动禁抽且绝不扣券/不扣免费次数。</p>
  <article id="quick-prize-box" style="border:1.5px solid #9dbce6;margin-bottom:14px">
   <h4 style="margin:0 0 8px">＋ 快速新建奖品并直接加入下方奖池（无需跳转标签页）</h4>
@@ -223,12 +252,42 @@ export async function mountFestival(ctx){
    const body={
     theme:f.theme.value,homeMode:f.homeMode.value,dayMode:f.dayMode.value,liveLabel:f.liveLabel.value,
     revision:currentRev,enabled:f.enabled.checked,fx:f.fx.checked,start:iso(f.start.value),end:iso(f.end.value),
+    freeMakeupEnabled:f.freeMakeupEnabled.checked,
+    freeMakeupDay:f.freeMakeupDay.value||cn(c.start).slice(0,10),
+    freeMakeupUntil:f.freeMakeupUntil.value?iso(f.freeMakeupUntil.value):iso(f.end.value),
     manual:+f.manual.value,thresholds:all('[data-step]').map(x=>x.valueAsNumber),
     rewards:all('[data-day]').map(x=>map.get(x.dataset.day)),confirmed:true
    };
-   if(!await confirmAction('保存网站主题、首页模式、活动时间、特效、成长与签到设置？（不会覆盖或清空已配置的扭蛋奖池）'))return;
+   if(!await confirmAction('保存网站主题、首页模式、活动时间、特效、成长、签到与免费补签设置？（不会覆盖或清空已配置的扭蛋奖池）'))return;
    await api('festival',body);if(isCurrent()){await mountFestival(ctx);$('[role=status]').textContent='活动设置已保存（未改动扭蛋奖池）；如需发布奖池请点击「发布正式奖池」。'}
   }catch(e){feedback(e)}
+ };
+
+ const mkScope=$('#mk-scope'),mkDayWrap=$('#mk-day-wrap'),mkUsersWrap=$('#mk-users-wrap');
+ const syncMkScope=()=>{if(!mkScope)return;mkDayWrap.hidden=mkScope.value!=='missed_day';mkUsersWrap.hidden=mkScope.value!=='users'};
+ if(mkScope){mkScope.onchange=syncMkScope;syncMkScope();}
+ const mkGrantBtn=$('#mk-grant-btn');
+ if(mkGrantBtn)mkGrantBtn.onclick=async()=>{
+  const st=$('#mk-grant-status');
+  try{
+   const scope=$('#mk-scope').value;
+   const payload={
+    scope,
+    targetDay:$('#mk-day').value.trim(),
+    userIds:$('#mk-users').value.trim(),
+    amount:Number($('#mk-amount').value),
+    reason:$('#mk-reason').value.trim(),
+    requestId:$('#mk-reqid').value.trim(),
+    confirmed:true
+   };
+   if(!await confirmAction(`确认批量发放补签卡？（范围：${scope}，每人 ${payload.amount} 张，原因：${payload.reason}）`))return;
+   mkGrantBtn.disabled=true;
+   st.textContent='正在发放补签卡…';
+   const res=await api('makeup-cards/grant',payload);
+   st.textContent=`发放完成：共向 ${res.grantedCount} 位已认证岛民各发放 ${res.amount} 张补签卡（幂等跳过 ${res.skippedCount} 位，道具 ${res.productId}）。`;
+   $('#mk-reqid').value=newReqId().replace('adm-tk-','adm-mk-');
+  }catch(e){st.textContent='发放失败：'+(e.message||e)}
+  finally{mkGrantBtn.disabled=false}
  };
 
  let generation=0;

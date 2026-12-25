@@ -112,7 +112,7 @@
 
   function applyTheme() {
     document.body.dataset.theme = theme;
-    $('wt-daynight').textContent = theme === 'day' ? '☀' : '☾';
+    if ($('wt-daynight')) $('wt-daynight').textContent = theme === 'day' ? '☀ 白天' : '☾ 夜晚';
     const clean = hasCleanArt();
     $('tree-world').classList.toggle('has-clean-bg', clean);
     if (fx) {
@@ -300,6 +300,20 @@
       else await document.documentElement.requestFullscreen();
     } catch {}
   };
+  if ($('wt-scene-toggle') && $('wt-scene-panel')) {
+    const btn = $('wt-scene-toggle'), panel = $('wt-scene-panel'), wrap = $('wt-scene-wrap');
+    const setOpen = (open) => {
+      panel.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+    };
+    btn.onclick = (e) => { e.stopPropagation(); setOpen(panel.hidden); };
+    document.addEventListener('pointerdown', (e) => {
+      if (!panel.hidden && wrap && !wrap.contains(e.target)) setOpen(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !panel.hidden) { setOpen(false); btn.focus(); }
+    });
+  }
   if ($('wt-intro-open')) $('wt-intro-open').onclick = () => fx && fx.playIntro();
   if ($('wt-intro-skip')) $('wt-intro-skip').onclick = () => fx && fx.skipIntro();
 
@@ -412,8 +426,10 @@
         api('me', null, true),
         api('winter/tickets', null, true).catch(() => null),
       ]);
-      $('wt-wallet').textContent = '🪙 ' + me.coins + ' 金币';
-      $('wt-wallet').href = '/resident.html';
+      if ($('wt-wallet')) {
+        $('wt-wallet').textContent = '🪙 ' + me.coins + ' 金币';
+        $('wt-wallet').href = '/resident.html';
+      }
       const pill = $('wt-ticket-pill');
       if (pill && tk && typeof tk.balance === 'number') {
         const iconHtml = window.BuzhiTicketUI ? window.BuzhiTicketUI.iconHtml(18) : '';

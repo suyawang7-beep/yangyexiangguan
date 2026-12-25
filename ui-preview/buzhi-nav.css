@@ -1,0 +1,42 @@
+/* Shared host-level spacing & layering for <bzi-site-nav> */
+bzi-site-nav {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 950;
+  width: 100%;
+  font-family: 'Buzhi Rounded', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+}
+
+bzi-site-nav[mode="compact"] {
+  display: inline-flex;
+  position: relative;
+  top: auto;
+  width: auto;
+  z-index: 950;
+  vertical-align: middle;
+}
+
+bzi-site-nav[mode="float"] {
+  position: relative;
+  top: auto;
+  z-index: 40;
+  width: min(1380px, 100%);
+  margin: 0 auto;
+}
+
+/* Cooperate with Starwish Tree opening intro fade */
+body.wt-intro-active bzi-site-nav {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Hide legacy duplicate headers/mobile bars when unified nav is active */
+body.has-bzi-nav .mobile-nav,
+body.has-bzi-nav .mobile-secondary-nav {
+  display: none !important;
+}
+
+body.has-bzi-nav bzi-explore {
+  display: none !important;
+}

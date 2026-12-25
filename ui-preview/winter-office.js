@@ -505,13 +505,12 @@
 
     const balHtml = state.loggedIn
       ? `<a class="pill" id="w-balance" href="/resident.html" aria-label="当前金币与扭蛋券"><span class="reward">${coinIcon()}<span>${state.balances.coins}</span></span>　<span class="reward">${ticketIcon()}<span>${state.balances.tickets}</span></span></a>`
-      : `<a class="pill" href="/passport.html">登录通行证</a>`;
+      : '';
 
     const headerHtml = `
       <header class="wduo-header">
-        <a class="back-link" href="/">${ico('back')}<span class="sep">|</span><span>岛民事务所</span></a>
+        <span class="back-link"><span>岛民事务所</span><span class="sep">·</span><span style="font-weight:500;opacity:.82">海风委托簿</span></span>
         ${balHtml}
-        <a class="pill" href="/resident.html">岛民空间</a>
       </header>
     `;
 

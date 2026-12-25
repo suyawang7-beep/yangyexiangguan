@@ -13,6 +13,7 @@ const DEFAULT_REWARDS=[
  {coins:40,tickets:3}
 ];
 const defaults={theme:"auto",homeMode:"pearl",dayMode:"auto",liveLabel:"",revision:0,enabled:false,fx:false,start:'2026-12-24T16:00:00.000Z',end:'2026-12-31T16:00:00.000Z',
+ freeMakeupEnabled:true,freeMakeupDay:'2026-12-25',freeMakeupUntil:'2026-12-31T16:00:00.000Z',
  thresholds:[0,10,30,60],manual:0,rewards:DEFAULT_REWARDS,pool:[]};
 
 function normalizePoolItem(p,catalog){
@@ -36,13 +37,18 @@ function normalize(body,catalog){
  if(liveLabel.length>60)fail(400,"今日直播文案最多 60 字");
  const {enabled,fx,start,end,thresholds,manual,rewards,pool}=body;
  if(typeof enabled!=='boolean'||typeof fx!=='boolean'||![start,end].every(d=>typeof d==='string'&&Number.isFinite(Date.parse(d)))||Date.parse(start)>=Date.parse(end))fail(400,'请检查开放时间与开关');
+ const freeMakeupEnabled=body.freeMakeupEnabled===undefined?true:Boolean(body.freeMakeupEnabled);
+ const freeMakeupDay=body.freeMakeupDay===undefined||body.freeMakeupDay===null||body.freeMakeupDay===''?local(start):String(body.freeMakeupDay).trim();
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(freeMakeupDay))fail(400,'免费补签日期格式无效（应为 YYYY-MM-DD）');
+ const freeMakeupUntilRaw=body.freeMakeupUntil===undefined||body.freeMakeupUntil===null||body.freeMakeupUntil===''?end:String(body.freeMakeupUntil).trim();
+ if(!Number.isFinite(Date.parse(freeMakeupUntilRaw)))fail(400,'免费补签截止时间无效');
  const days=1+(Date.parse(local(new Date(Date.parse(end)-1).toISOString()))-Date.parse(local(start)))/86400000;
  if(!Array.isArray(thresholds)||thresholds.length!==4||thresholds[0]!==0||thresholds.some((v,i)=>!integer(v,10000000)||(i&&v<=thresholds[i-1]))||!integer(manual,4))fail(400,'成长门槛须从 0 开始依次递增');
  if(days>31||!Array.isArray(rewards)||rewards.length!==days||rewards.some(r=>!integer(r?.coins)||!integer(r?.tickets,100)))fail(400,'请为每个活动日配置整数奖励，最多 31 天');
  if(!Array.isArray(pool)||pool.length>50)fail(400,'奖池配置无效');
  const normalizedPool=pool.map(p=>normalizePoolItem(p,catalog));
  if(new Set(normalizedPool.map(p=>p.id)).size!==normalizedPool.length||(normalizedPool.length&&normalizedPool.reduce((v,p)=>v+p.weight,0)!==10000))fail(400,'奖品须已发布、可扭蛋且不重复，概率总和必须为 100%');
- return {theme,homeMode,dayMode,liveLabel,enabled,fx,start:new Date(start).toISOString(),end:new Date(end).toISOString(),thresholds,manual,rewards:rewards.map(({coins,tickets})=>({coins,tickets})),pool:normalizedPool};
+ return {theme,homeMode,dayMode,liveLabel,enabled,fx,start:new Date(start).toISOString(),end:new Date(end).toISOString(),freeMakeupEnabled,freeMakeupDay,freeMakeupUntil:new Date(freeMakeupUntilRaw).toISOString(),thresholds,manual,rewards:rewards.map(({coins,tickets})=>({coins,tickets})),pool:normalizedPool};
 }
 
 export function createFestival({db,now,tx,audit,verify,tickets,commerce,earn}){
@@ -87,7 +93,7 @@ export function createFestival({db,now,tx,audit,verify,tickets,commerce,earn}){
   if(b.confirmed!==true||b.revision!==cur.revision)fail(409,'设置已更新，请刷新再操作');
   const nextPool=b.pool!==undefined?b.pool:cur.pool;
   const nextDraft=b.pool!==undefined?(b.pool.length?nextPool:(cur.poolDraft??[])):(cur.poolDraft??cur.pool);
-  const c={...normalize({theme:cur.theme,homeMode:cur.homeMode,dayMode:cur.dayMode,liveLabel:cur.liveLabel,...b,pool:nextPool},commerce.catalog()),poolDraft:nextDraft,revision:b.revision+1};
+  const c={...normalize({theme:cur.theme,homeMode:cur.homeMode,dayMode:cur.dayMode,liveLabel:cur.liveLabel,freeMakeupEnabled:cur.freeMakeupEnabled,freeMakeupDay:cur.freeMakeupDay,freeMakeupUntil:cur.freeMakeupUntil,...b,pool:nextPool},commerce.catalog()),poolDraft:nextDraft,revision:b.revision+1};
   db.prepare('INSERT OR REPLACE INTO winter_settings VALUES(1,?)').run(JSON.stringify(c));
   audit('winter.settings',c);return c
  })}
@@ -236,12 +242,131 @@ export function createFestival({db,now,tx,audit,verify,tickets,commerce,earn}){
    UNION ALL SELECT user_id,day,1,coins||' 金币 / '||tickets||' 券',created_at,'签到',0 FROM winter_stamps ORDER BY created_at DESC,user_id,request_id`;
   const rows=db.prepare(sql+' LIMIT 51 OFFSET ?').all(offset);return {rows:rows.slice(0,50),more:rows.length>50};
  }
+ function makeupCardSlots(uid){
+  const rows=db.prepare(`SELECT i.product_id AS productId, i.quantity
+   FROM winter_inventory i
+   LEFT JOIN winter_products p ON p.id=i.product_id
+   WHERE i.user_id=? AND i.quantity>0
+     AND (json_extract(coalesce(p.published,p.draft),'$.kind')='makeup_checkin' OR i.product_id='makeup-checkin-card')
+   ORDER BY i.product_id`).all(uid);
+  const total=rows.reduce((sum,r)=>sum+Number(r.quantity||0),0);
+  return {total,slots:rows};
+ }
+ function freeMakeupInfo(c,serverTime,signedDays){
+  const startDay=local(c.start);
+  const endDay=local(new Date(Date.parse(c.end)-1).toISOString());
+  const today=local(serverTime);
+  const enabled=c.freeMakeupEnabled!==false;
+  const day=c.freeMakeupDay||startDay;
+  const until=c.freeMakeupUntil||c.end;
+  const inWindow=Boolean(enabled&&day&&serverTime<until&&day>=startDay&&day<=endDay&&day<today);
+  const available=Boolean(inWindow&&!signedDays.includes(day));
+  return {enabled,day,until,inWindow,available};
+ }
+ function makeup(uid,b){verify(uid);return tx(()=>{
+  check();
+  const c=config(),time=now();
+  const targetDay=String(b?.day||'').trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(targetDay))fail(400,'请选择有效的补签日期');
+  const prior=db.prepare('SELECT coins,tickets FROM winter_stamps WHERE user_id=? AND day=?').get(uid,targetDay);
+  if(prior){
+   return {...prior,day:targetDay,already:true,free:false,usedCard:false,makeupCards:makeupCardSlots(uid).total};
+  }
+  const startDay=local(c.start);
+  const endDay=local(new Date(Date.parse(c.end)-1).toISOString());
+  const today=local(time);
+  const i=Math.round((Date.parse(targetDay)-Date.parse(startDay))/86400000);
+  const r=c.rewards[i];
+  if(targetDay<startDay||targetDay>endDay||!r)fail(400,'该日期不在本次七日签到活动范围内');
+  if(targetDay===today)fail(409,'今天请直接使用正常签到盖章，无需消耗补签卡');
+  if(targetDay>today)fail(400,'未来日期不可提前补签');
+
+  const freeInfo=freeMakeupInfo(c,time,[]);
+  const isFree=Boolean(freeInfo.inWindow&&targetDay===freeInfo.day);
+  let usedProductId=null;
+  if(!isFree){
+   const inv=makeupCardSlots(uid);
+   if(!inv.slots.length||inv.total<1)fail(409,'补签卡不足，可通过雪啾扭蛋屋或岛主发放获取');
+   usedProductId=inv.slots[0].productId;
+   const dec=db.prepare('UPDATE winter_inventory SET quantity=quantity-1 WHERE user_id=? AND product_id=? AND quantity>=1').run(uid,usedProductId);
+   if(dec.changes!==1)fail(409,'补签卡不足，请刷新重试');
+   db.prepare('INSERT INTO winter_movements(user_id,product_id,delta,source,created_at) VALUES(?,?,?,?,?)').run(uid,usedProductId,-1,'makeup:'+targetDay,time);
+  }
+
+  const added=db.prepare('INSERT OR IGNORE INTO checkins(user_id,day) VALUES(?,?)').run(uid,targetDay);
+  const paid=added.changes?0:db.prepare("SELECT coalesce(sum(amount),0) n FROM ledger WHERE user_id=? AND reason=?").get(uid,'签到 '+targetDay).n;
+  const coins=Math.max(0,r.coins-paid);
+  db.prepare('INSERT INTO winter_stamps VALUES(?,?,?,?,?)').run(uid,targetDay,coins,r.tickets,time);
+  if(coins)earn(uid,coins,(isFree?'冬日首日免费补签 ':'冬日补签 ')+targetDay);
+  if(r.tickets)tickets.change(uid,{source:'stamp:'+targetDay,delta:r.tickets,reason:isFree?'冬日首日免费补签':'冬日补签'});
+  return {day:targetDay,coins,tickets:r.tickets,free:isFree,usedCard:!isFree,usedProductId,makeupCards:makeupCardSlots(uid).total};
+ })}
+ function grantMakeupCards(b){return tx(()=>{
+  if(b?.confirmed!==true)fail(400,'请勾选确认发放补签卡');
+  const amount=Number(b.amount);
+  if(!integer(amount,20)||amount<1)fail(400,'单次每人发放补签卡数量须为 1 至 20 的整数');
+  const requestId=String(b.requestId||'').trim();
+  if(!/^[-a-zA-Z0-9_]{8,80}$/.test(requestId))fail(400,'发放请求编号须为 8 至 80 位字母数字或连字符');
+  const reason=String(b.reason||'').trim();
+  if(!reason||reason.length>120)fail(400,'请填写 1 至 120 字的发放说明');
+  const scope=String(b.scope||'users').trim();
+  if(!['all_verified','missed_day','users'].includes(scope))fail(400,'发放范围无效');
+
+  const time=now();
+  // Reuse existing makeup_checkin product or ensure standard system card exists
+  let prodRow=db.prepare("SELECT id FROM winter_products WHERE json_extract(coalesce(published,draft),'$.kind')='makeup_checkin' ORDER BY id LIMIT 1").get();
+  let productId=prodRow?.id||'makeup-checkin-card';
+  if(!prodRow){
+   const cardDoc=JSON.stringify({id:productId,name:'七日签到补签卡',description:'可用于补签冬日七日签到中已过去且漏签的任意日期。',series:'冬日庆典',rarity:'SR',kind:'makeup_checkin',grantAmount:1,channels:['special'],assets:{front:'',back:'',thumb:''},sortOrder:0,disabled:false});
+   db.prepare('INSERT OR IGNORE INTO winter_products(id,draft,published,revision,updated_at) VALUES(?,?,?,1,?)').run(productId,cardDoc,cardDoc,time);
+  }
+
+  let targetIds=[];
+  if(scope==='all_verified'){
+   targetIds=db.prepare("SELECT user_id FROM memberships WHERE status='verified' ORDER BY user_id").all().map(r=>r.user_id);
+  }else if(scope==='missed_day'){
+   const targetDay=String(b.targetDay||'').trim();
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(targetDay))fail(400,'请提供有效的漏签日期（YYYY-MM-DD）');
+   targetIds=db.prepare("SELECT m.user_id FROM memberships m WHERE m.status='verified' AND NOT EXISTS(SELECT 1 FROM winter_stamps s WHERE s.user_id=m.user_id AND s.day=?) ORDER BY m.user_id").all(targetDay).map(r=>r.user_id);
+  }else{
+   const raw=Array.isArray(b.userIds)?b.userIds:String(b.userIds||'').split(/[\s,，;；]+/);
+   targetIds=[...new Set(raw.map(x=>String(x||'').trim()).filter(Boolean))];
+   if(!targetIds.length||targetIds.length>500)fail(400,'请提供 1 至 500 个有效的岛民编号');
+   for(const uid of targetIds){
+    const ok=db.prepare("SELECT 1 FROM memberships WHERE user_id=? AND status='verified'").get(uid);
+    if(!ok)fail(400,`岛民 ${uid} 不存在或尚未通过认证`);
+   }
+  }
+
+  let grantedCount=0,skippedCount=0;
+  for(const uid of targetIds){
+   const source='admin-makeup:'+requestId+':'+uid;
+   if(db.prepare('SELECT 1 FROM winter_movements WHERE user_id=? AND source=?').get(uid,source)){
+    skippedCount++;
+    continue;
+   }
+   db.prepare('INSERT INTO winter_inventory VALUES(?,?,?,?) ON CONFLICT(user_id,product_id) DO UPDATE SET quantity=quantity+?').run(uid,productId,amount,time,amount);
+   db.prepare('INSERT INTO winter_movements(user_id,product_id,delta,source,created_at) VALUES(?,?,?,?,?)').run(uid,productId,amount,source,time);
+   grantedCount++;
+  }
+  audit('winter.makeup.grant',{scope,productId,amount,grantedCount,skippedCount,requestId,reason});
+  return {productId,amount,grantedCount,skippedCount,totalTargets:targetIds.length,requestId};
+ })}
  function passport(uid){
   verify(uid);
   const s=status(),c=config(),today=local(s.serverTime);
-  const days=db.prepare("SELECT day FROM winter_stamps WHERE user_id=? AND day BETWEEN ? AND ? ORDER BY day").all(uid,local(c.start),local(new Date(Date.parse(c.end)-1).toISOString())).map(r=>r.day);
+  const startDay=local(c.start),endDay=local(new Date(Date.parse(c.end)-1).toISOString());
+  const days=db.prepare("SELECT day FROM winter_stamps WHERE user_id=? AND day BETWEEN ? AND ? ORDER BY day").all(uid,startDay,endDay).map(r=>r.day);
   const freeRollUsedToday=!!db.prepare('SELECT 1 FROM winter_free_rolls WHERE user_id=? AND day=?').get(uid,today);
-  return {days,tickets:tickets.balance(uid),freeRollAvailable:s.active&&!freeRollUsedToday,freeRollUsedToday,gachaOpen:s.gachaOpen}
+  const inv=makeupCardSlots(uid);
+  const freeMakeup=freeMakeupInfo(c,s.serverTime,days);
+  const missedDays=[];
+  const totalDays=Math.min(31,Array.isArray(c.rewards)?c.rewards.length:7);
+  for(let i=0;i<totalDays;i++){
+   const d=new Date(Date.parse(startDay)+i*86400000).toISOString().slice(0,10);
+   if(d<today&&!days.includes(d))missedDays.push(d);
+  }
+  return {days,tickets:tickets.balance(uid),makeupCards:inv.total,freeMakeup,missedDays,freeRollAvailable:s.active&&!freeRollUsedToday,freeRollUsedToday,gachaOpen:s.gachaOpen}
  }
- return {passport,config,status,view,adminDetail,poolAdmin,savePoolDraft,publishPool,save,submit,myWish,review,page,stamp,roll}
+ return {passport,config,status,view,adminDetail,poolAdmin,savePoolDraft,publishPool,save,submit,myWish,review,page,stamp,makeup,grantMakeupCards,roll}
 }

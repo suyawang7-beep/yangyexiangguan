@@ -1,0 +1,302 @@
+/* Scoped 3D paper-card passport styles (from official 3D paper passport spec) */
+.bzi-paper-pass {
+  border-radius: 28px;
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  background: radial-gradient(ellipse at 50% 37%, rgba(255, 253, 241, 0.72), transparent 63%), rgba(238, 246, 245, 0.42);
+  overflow: hidden;
+  box-shadow: 0 22px 54px rgba(65, 108, 125, 0.10);
+  color: #365963;
+  margin-bottom: 18px;
+}
+
+.bzi-paper-pass * {
+  box-sizing: border-box;
+}
+
+.bzi-paper-pass button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.bzi-paper-pass button:focus-visible {
+  outline: 3px solid #487c93;
+  outline-offset: 3px;
+}
+
+.bzi-pp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 22px 0;
+}
+
+.bzi-pp-brand {
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  color: #6b8d98;
+  font-weight: 600;
+}
+
+.bzi-pp-motion {
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 999px;
+  padding: 6px 13px;
+  background: rgba(255, 255, 255, 0.72);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.bzi-pp-motion:hover {
+  background: #fff;
+}
+
+.bzi-pp-stage {
+  height: clamp(270px, 38vw, 455px);
+  position: relative;
+  perspective: 1100px;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+  overflow: visible;
+  isolation: isolate;
+}
+
+.bzi-pp-stage.dragging {
+  cursor: grabbing;
+}
+
+.bzi-pp-stage::before {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 5%;
+  height: 84px;
+  background: radial-gradient(ellipse, rgba(102, 133, 140, 0.22) 0%, transparent 70%);
+  filter: blur(15px);
+  pointer-events: none;
+}
+
+.bzi-pp-ring {
+  position: absolute;
+  inset: 0;
+  perspective: 1100px;
+  pointer-events: none;
+}
+
+.bzi-pp-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(74%, 660px);
+  aspect-ratio: 1672 / 941;
+  transform-style: preserve-3d;
+  transform-origin: center;
+  pointer-events: none;
+  will-change: transform;
+  transition: transform 520ms cubic-bezier(.16, .85, .28, 1), opacity 350ms;
+  opacity: 0;
+}
+
+.bzi-pp-stage.dragging .bzi-pp-card,
+.bzi-paper-pass.no-motion .bzi-pp-card {
+  transition: none;
+}
+
+.bzi-pp-paper {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.bzi-pp-paper .bzi-pp-edge,
+.bzi-pp-paper canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  pointer-events: none;
+}
+
+.bzi-pp-paper .bzi-pp-edge {
+  background: var(--edge, #d0ccc1);
+  mask-image: var(--mask);
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-image: var(--mask);
+  -webkit-mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+}
+
+.bzi-pp-paper canvas {
+  transform: translateZ(6px);
+}
+
+.bzi-pp-card .bzi-pp-shadow {
+  position: absolute;
+  inset: 9% 3% 0;
+  background: rgba(37, 77, 85, 0.20);
+  border-radius: 16px;
+  filter: blur(18px);
+  transform: translateZ(-6px) translateY(15px);
+  pointer-events: none;
+}
+
+.bzi-pp-controls {
+  padding: 4px 18px 22px;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bzi-pp-caption {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.bzi-pp-caption h3 {
+  margin: 0;
+  min-width: 176px;
+  text-align: center;
+  font-size: 17.5px;
+  font-weight: 650;
+  color: #2c4c58;
+}
+
+.bzi-pp-arrow {
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 4px 9px rgba(65, 108, 125, 0.08);
+  font-size: 22px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+
+.bzi-pp-arrow:hover,
+.bzi-pp-pill:hover {
+  background: #fff;
+}
+
+.bzi-pp-dots {
+  display: flex;
+  gap: 8px;
+}
+
+.bzi-pp-dot {
+  width: 9px;
+  height: 9px !important;
+  min-width: 9px !important;
+  min-height: 9px !important;
+  border: 0;
+  border-radius: 999px;
+  background: #a4bac1;
+  padding: 0 !important;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.bzi-pp-dot.active {
+  width: 24px;
+  background: #507c8a;
+}
+
+.bzi-pp-tabs {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.bzi-pp-pill {
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.65);
+  border-radius: 99px;
+  padding: 8px 15px;
+  font-size: 13px;
+  min-height: 38px;
+  font-weight: 600;
+}
+
+.bzi-pp-pill.active {
+  background: #456d7e;
+  color: #fff;
+  border-color: #456d7e;
+}
+
+.bzi-pp-pill:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.bzi-pp-tip {
+  font-size: 12px;
+  color: #6b8892;
+  margin: 0;
+  text-align: center;
+}
+
+.bzi-pp-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #5c7d88;
+  font-size: 13.5px;
+}
+
+@media (max-width: 680px) {
+  .bzi-paper-pass {
+    border-radius: 22px;
+  }
+  .bzi-pp-top {
+    padding: 12px 14px 0;
+  }
+  .bzi-pp-stage {
+    height: clamp(210px, 60vw, 330px);
+    perspective: 850px;
+  }
+  .bzi-pp-card {
+    width: 86%;
+  }
+  .bzi-pp-controls {
+    padding: 0 12px 18px;
+    gap: 10px;
+  }
+  .bzi-pp-caption {
+    gap: 8px;
+  }
+  .bzi-pp-caption h3 {
+    min-width: 152px;
+    font-size: 15.5px;
+  }
+  .bzi-pp-arrow {
+    width: 38px;
+    height: 38px;
+  }
+  .bzi-pp-pill {
+    padding: 7px 12px;
+    font-size: 12.5px;
+    min-height: 36px;
+  }
+  .bzi-pp-tip {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bzi-pp-card {
+    transition: none !important;
+  }
+}

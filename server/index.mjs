@@ -395,7 +395,7 @@ if(req.method==='GET'&&!path.startsWith('/api/')&&pageNames.has(suffix)&&path!==
  return res.end(withWinter(html));
 }
 if(req.method==='GET'&&path==='/legacy'){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});return res.end(SITE_HTML)}
-if(req.method==='GET'&&!path.startsWith('/assets/souvenirs/')&&!(path.startsWith('/assets/')&&path.endsWith('.webp')&&!path.startsWith('/assets/winter-tree/')&&!path.startsWith('/assets/winter-duo/'))&&/^(?:\/ui-preview\/)?(?:assets\/[a-zA-Z0-9_/-]+\.(?:svg|webp|png|woff2|ttf|json|css|mp4|txt)|[a-zA-Z0-9-]+\.(?:css|js))$/.test(suffix)){
+if(req.method==='GET'&&!path.startsWith('/assets/souvenirs/')&&!(path.startsWith('/assets/')&&path.endsWith('.webp')&&!path.startsWith('/assets/winter-tree/')&&!path.startsWith('/assets/winter-duo/')&&!path.startsWith('/assets/passport-3d/'))&&/^(?:\/ui-preview\/)?(?:assets\/[a-zA-Z0-9_/-]+\.(?:svg|webp|png|woff2|ttf|json|css|mp4|txt)|[a-zA-Z0-9-]+\.(?:css|js))$/.test(suffix)){
 const file=resolve(previewRoot,suffix);
 if(!file.startsWith(previewRoot+sep)||!existsSync(file))throw error(404,'预览素材不存在');
 const body=readFileSync(file);const ext=extname(file);
@@ -432,6 +432,8 @@ if(path.startsWith('/api/winter/')||path.startsWith('/api/admin/winter/')){
  else if(path==='/api/winter/my-wish'&&get)data=winterFestival.myWish(auth(req));
  else if(path==='/api/winter/passport'&&get){const uid=auth(req);data={...winterFestival.passport(uid),identity:ocIdentity.identitySummary(uid)};}
  else if(path==='/api/winter/stamp'&&post){siteModules.requireOpen('winter_checkin');data=winterFestival.stamp(auth(req))}
+ else if(path==='/api/winter/makeup'&&post){siteModules.requireOpen('winter_checkin');data=winterFestival.makeup(auth(req),b)}
+ else if(path==='/api/admin/winter/makeup-cards/grant'&&post)data=winterFestival.grantMakeupCards(b);
  else if(path==='/api/winter/roll'&&post){siteModules.requireOpen('winter_gacha');data=winterFestival.roll(auth(req),b)}
  else if(path==='/api/admin/winter/catalog'&&get)data=winterCommerce.adminList();
  else if(path==='/api/admin/winter/products/draft'&&post)data=winterCommerce.saveProduct(b);

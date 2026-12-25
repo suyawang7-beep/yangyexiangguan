@@ -244,6 +244,34 @@ export const WINTER_ASSET_HELP = {
     recommendation: '1672×941 WebP',
     description: '雾粉紫卡面翻面背面图，未上传时使用随包默认图。'
   },
+  'decor/passport-daily-cover.webp': {
+    label: '正式通行证 · 海风常驻封面',
+    pages: ['岛民通行证'],
+    region: '3D 纸卡通行证（1672×941）',
+    recommendation: '1672×941 WebP（保留 16:9 比例）',
+    description: '正式 3D 纸质通行证海风常驻封面，未上传时使用随包默认原图。'
+  },
+  'decor/passport-daily-info.webp': {
+    label: '正式通行证 · 海风常驻资料面',
+    pages: ['岛民通行证'],
+    region: '3D 纸卡通行证（1672×941）',
+    recommendation: '1672×941 WebP（保留资料横线与心形框锚点）',
+    description: '正式 3D 纸质通行证海风常驻资料面，未上传时使用随包默认原图。'
+  },
+  'decor/passport-winter-cover.webp': {
+    label: '正式通行证 · 雪莓初冬封面',
+    pages: ['岛民通行证'],
+    region: '3D 纸卡通行证（1672×941）',
+    recommendation: '1672×941 WebP（保留 16:9 比例）',
+    description: '正式 3D 纸质通行证冬日限定粉紫封面，未上传时使用随包默认原图。'
+  },
+  'decor/passport-winter-info.webp': {
+    label: '正式通行证 · 雪莓初冬资料面',
+    pages: ['岛民通行证'],
+    region: '3D 纸卡通行证（1672×941）',
+    recommendation: '1672×941 WebP（保留资料横线与心形框锚点）',
+    description: '正式 3D 纸质通行证冬日限定粉紫资料面，未上传时使用随包默认原图。'
+  },
   'decor/studio-char-duo.webp': {
     label: '岛民工坊 · 吱菜双人透明立绘',
     pages: ['周边创作工坊'],

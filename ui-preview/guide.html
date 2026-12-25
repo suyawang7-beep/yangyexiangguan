@@ -8,15 +8,17 @@
 <link rel="icon" href="/assets/island-mark.svg" type="image/svg+xml">
 <title>3D 登岛导览 · 不吱岛</title>
 <link rel="stylesheet" href="/assets/fonts/signature.css">
+<link rel="stylesheet" href="/buzhi-nav.css?v=20261225-nav1">
 <link rel="stylesheet" href="/guide3d/src/guide-ui.css?v=20261223-1">
 <link rel="modulepreload" href="/guide3d/vendor/three/build/three.module.js">
+<script defer src="/buzhi-nav.js?v=20261225-nav1"></script>
 </head>
 <body data-page="guide">
 <div id="guide3d-stage" aria-label="不吱岛 3D 主岛地图"></div>
 
 <header class="g3d-topbar" aria-label="3D 登岛导览控制栏">
   <div class="g3d-group">
-    <a class="g3d-btn" href="/">← 返回首页</a>
+    <bzi-site-nav mode="compact"></bzi-site-nav>
     <span class="g3d-title-pill"><strong>不吱岛 · 3D 主岛导览</strong>拖拽旋转 · 缩放 · 点击建筑直达</span>
   </div>
   <div class="g3d-group">
