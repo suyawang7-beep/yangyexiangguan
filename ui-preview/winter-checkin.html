@@ -31,12 +31,18 @@ button:disabled{cursor:default}
 #status div{border-bottom:1px solid #b7c3d4}
 .wc-msg{width:min(100vw,153vh);text-align:center;padding:10px 14px;font-size:14px;color:#334f78;min-height:40px}
 .wc-msg a{color:#2c5690;font-weight:bold}
+.wc-ticket-pill{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.wc-reward{width:min(520px,92vw);margin:4px auto 14px;padding:14px 18px;border-radius:18px;background:rgba(255,255,255,.92);border:1.5px solid #fff;box-shadow:0 10px 28px rgba(32,56,99,.14);text-align:center;color:#203863;animation:wcPop .35s ease both}
+.wc-reward strong{display:block;font-size:16px;margin-bottom:4px;color:#244374}
+.wc-reward p{margin:6px 0 0;font-size:13.5px;color:#415c86}
+.wc-reward a{display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:6px 14px;border-radius:20px;background:#eef5ff;border:1px solid #cfe0f5;color:#244374;text-decoration:none;font-size:13px;font-weight:700}
+@keyframes wcPop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .hit img{animation:press .76s both}
 .hit{z-index:2}
 .hit:after{content:'✦';position:absolute;right:4%;top:20%;color:#ffc242;text-shadow:0 0 6px white;font-size:2.4cqw;animation:shine .8s both}
 @keyframes press{0%{opacity:0;transform:translateY(-60%) scale(1.7)}44%{transform:scale(.89)}65%{transform:scale(1.09);filter:brightness(1.4)}100%{transform:scale(1)}}
 @keyframes shine{0%,40%,100%{opacity:0}60%{opacity:1}100%{transform:translateY(-50%)}}
-@media(prefers-reduced-motion:reduce){.hit img,.hit:after{animation:none}.hit:after{display:none}}
+@media(prefers-reduced-motion:reduce){.hit img,.hit:after,.wc-reward{animation:none}.hit:after{display:none}}
 @media(max-aspect-ratio:1/1){
   body{justify-content:flex-start}
   .wc-nav,.wc-msg{width:100vw;font-size:13px}
@@ -54,6 +60,7 @@ button:disabled{cursor:default}
 <nav class="wc-nav" aria-label="冬日签到导航">
   <a href="/">← 返回不吱岛</a>
   <div class="links">
+    <a href="/winter-gacha.html" class="wc-ticket-pill" id="wc-ticket-pill" aria-label="我的永久扭蛋券"><span id="wc-ticket-icon" class="btk-icon" style="width:20px;height:20px"></span><span>扭蛋券 <b id="wc-ticket-count">—</b></span></a>
     <a href="/winter-gacha.html">冬日扭蛋屋</a>
     <a href="/winter-shop.html">周边商店</a>
     <a href="/resident.html">个人中心</a>
@@ -65,6 +72,8 @@ button:disabled{cursor:default}
   <div id="status" aria-live="polite"><div>正在读取…</div></div>
 </main>
 <p class="wc-msg" id="msg" role="status"></p>
+<section class="wc-reward" id="wc-reward" hidden aria-live="polite"></section>
+<script src="/winter-ticket-ui.js?v=20261225-tk1"></script>
 <script>
 (() => {
   'use strict';
@@ -115,6 +124,11 @@ button:disabled{cursor:default}
     if (!r.ok) throw Error('素材配置读取失败');
     const obj = await r.json();
     const m = obj.data || obj;
+    if (window.BuzhiTicketUI) {
+      window.BuzhiTicketUI.applyManifest(m);
+      const slot = $('wc-ticket-icon');
+      if (slot) slot.replaceWith(Object.assign(window.BuzhiTicketUI.createIcon(20), { id: 'wc-ticket-icon' }));
+    }
     for (const k of ['scene', 'photo', 'window', 'prompt', 'zhizhi', 'caicai']) {
       const p = 'decor/winter-checkin-' + k + '.webp';
       if (m.assets && m.assets[p]) art[k] = '/assets/' + p + '?v=' + (m.versions?.[p] || 1);
@@ -136,6 +150,22 @@ button:disabled{cursor:default}
     }
   }
 
+  function showRewardCard(res) {
+    const box = $('wc-reward');
+    if (!box) return;
+    const parts = [];
+    if (res.coins) parts.push('🪙 ' + res.coins + ' 金币');
+    if (res.tickets) parts.push('永久扭蛋券 × ' + res.tickets);
+    const full = (res.tickets > 0 && window.BuzhiTicketUI) ? window.BuzhiTicketUI.fullHtml(300, '签到获得的永久扭蛋券') : '';
+    const tkIcon = window.BuzhiTicketUI ? window.BuzhiTicketUI.iconHtml(18) + ' ' : '';
+    box.innerHTML =
+      '<strong>今日盖章奖励已到账 ✦</strong>' +
+      full +
+      '<p>本次获得：' + (parts.join('　·　') || '纪念印章') + '　·　当前持有 ' + tkIcon + passport.tickets + ' 张永久扭蛋券</p>' +
+      '<a href="/winter-gacha.html">前往冬日扭蛋屋 ↗</a>';
+    box.hidden = false;
+  }
+
   function render(hitDay = null) {
     const startDay = festival?.start ? bjDate(festival.start) : '2026-12-25';
     const todayStr = festival?.serverTime ? bjDate(festival.serverTime) : '';
@@ -143,6 +173,7 @@ button:disabled{cursor:default}
     const totalDays = Math.min(7, rewards.length || 7);
     const daysEl = $('days');
     daysEl.replaceChildren();
+    if ($('wc-ticket-count')) $('wc-ticket-count').textContent = loggedIn ? String(passport.tickets) : '—';
 
     let todayReward = null;
     for (let i = 0; i < totalDays; i++) {
@@ -216,6 +247,7 @@ button:disabled{cursor:default}
         setMsg('今天已经盖过章啦。当前扭蛋券：' + passport.tickets + ' 张。');
       } else {
         setMsg('盖章成功！已到账 ' + rewardLabel(res) + '（当前扭蛋券 ' + passport.tickets + ' 张）。');
+        showRewardCard(res);
       }
     } catch (e) {
       if (e.name === 'TimeoutError' || e.name === 'TypeError') {

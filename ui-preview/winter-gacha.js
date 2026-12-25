@@ -280,7 +280,50 @@
     showModal('<h2>冬日扭蛋图鉴</h2><p>已收集 ' + ownedCount + ' / ' + gachaItems.length + ' 款（服务器实时存档）</p><div id="list">' + listHtml + '</div>');
   };
 
-  $('help').onclick = $('tickets').onclick = () => {
+  let motionOn = !reduced.matches;
+  const isMotionOff = () => reduced.matches || !motionOn;
+  function syncMotionUi() {
+    document.body.dataset.motion = motionOn && !reduced.matches ? 'on' : 'off';
+    const mb = $('motion-toggle');
+    if (mb) {
+      mb.setAttribute('aria-pressed', String(!isMotionOff()));
+      mb.textContent = isMotionOff() ? '动效·关' : '动效·开';
+    }
+  }
+  if ($('motion-toggle')) {
+    $('motion-toggle').onclick = () => { motionOn = !motionOn; syncMotionUi(); };
+  }
+  syncMotionUi();
+
+  function playTicketInsert() {
+    const box = $('ticket-insert');
+    if (!box || isMotionOff() || !window.BuzhiTicketUI) return;
+    box.innerHTML = window.BuzhiTicketUI.fullHtml(220, '投入永久扭蛋券');
+    box.classList.remove('play');
+    void box.offsetWidth;
+    box.classList.add('play');
+  }
+
+  $('tickets').onclick = () => {
+    const tkFull = window.BuzhiTicketUI ? window.BuzhiTicketUI.fullHtml(340, '不吱岛永久扭蛋券') : '';
+    const tkIcon = window.BuzhiTicketUI ? window.BuzhiTicketUI.iconHtml(20) : '';
+    const balText = loggedIn ? ('当前持有：' + tickets + ' 张（永久有效）') : '请先登录岛民通行证查看余额';
+    const freeText = loggedIn && freeRollAvailable
+      ? '今日免费扭蛋可用（12.25–12.31 每日免费 1 次，优先使用免费次数）'
+      : (festival?.freeRollActive ? '今日免费扭蛋已用，当前抽取将消耗永久扭蛋券 × 1' : '2027.01.01 起取消每日免费次数，可继续使用永久扭蛋券抽取');
+    showModal(
+      '<h2>不吱岛 · 永久扭蛋券</h2>' +
+      tkFull +
+      '<p><span class="ticket-detail-badge">' + tkIcon + ' ' + esc(balText) + '</span></p>' +
+      '<article>' +
+      '<p><b>永久道具说明</b>　不吱岛扭蛋券为永久资产，活动结束后不会过期或清零，常驻扭蛋屋随时可用。</p>' +
+      '<p><b>使用顺序</b>　' + esc(freeText) + '。</p>' +
+      '</article>' +
+      '<p><a class="nav-pill" href="/winter-checkin.html">去七日签到领金币与券 ↗</a></p>'
+    );
+  };
+
+  $('help').onclick = () => {
     const poolRows = (festival?.pool || []).map(p => {
       const stockText = p.remaining === null || p.remaining === undefined ? '不限' : '余 ' + p.remaining + ' / ' + p.stock;
       const toyText = p.toy ? ' · ' + (TOY_LABELS[TOY_KEYS.indexOf(p.toy)] || p.toy) : '';
@@ -288,7 +331,7 @@
     }).join('');
     showModal(
       '<h2>雪啾冬日扭蛋屋</h2><article>' +
-      '<p><b>01　抽取规则</b>　12.25–12.31 庆典期间每天可免费扭蛋 1 次，额外抽取每次消耗 1 张永久扭蛋券；活动结束后取消每日免费抽，扭蛋屋常驻开放，仍可使用永久扭蛋券抽取（保留长期任务换券与后台发券机制）。</p>' +
+      '<p><b>01　抽取规则</b>　12.25–12.31 庆典期间每天可免费扭蛋 1 次，优先使用免费次数；额外抽取每次消耗 1 张永久扭蛋券。2027.01.01 起取消每日免费抽，扭蛋屋常驻开放，继续使用永久扭蛋券抽取。</p>' +
       '<p><b>02　结算防重</b>　结果由服务器原子校验并入库，断连或刷新仅以原请求编号核实结果，绝不重复扣券或重复消耗每日免费次数。</p>' +
       '<p><b>03　当期概率与库存</b></p>' +
       (poolRows || '<p>奖池筹备中，待运营配置并发布后开放。</p>') +
@@ -303,7 +346,8 @@
     const product = catalog.find(p => p.id === result.id) || { id: result.id, name: festival?.pool?.find(x => x.id === result.id)?.name || result.id, rarity: '' };
     const qty = inventory.find(x => x.productId === result.id)?.quantity || 1;
     const canAgain = freeRollAvailable || tickets > 0;
-    const costLabel = result.free ? '本次使用：今日免费扭蛋' : '本次消耗：扭蛋券 × 1';
+    const tkIcon = window.BuzhiTicketUI ? window.BuzhiTicketUI.iconHtml(18) + ' ' : '';
+    const costLabel = result.free ? '本次使用：今日免费扭蛋' : ('本次消耗：' + tkIcon + '扭蛋券 × 1');
     updateUI();
     [659, 830, 988, 1318].forEach((f, j) => setTimeout(() => tone(f, .5), j * 95));
     showModal(
@@ -311,7 +355,7 @@
       '<div class="hero"><img alt="' + esc(product.name) + '" src="' + esc(productArt(product)) + '"></div>' +
       '<h2>' + esc(product.name) + '</h2>' +
       (product.rarity ? '<p><span class="rarity-pill">' + esc(product.rarity) + '</span></p>' : '') +
-      '<p>' + costLabel + '　·　当前持有 × ' + qty + '　·　剩余扭蛋券 ' + tickets + ' 张</p>' +
+      '<p>' + costLabel + '　·　当前持有 × ' + qty + '　·　剩余 ' + tkIcon + tickets + ' 张</p>' +
       '<button class="red" type="button" id="again">' + (canAgain ? '再扭一次' : '收进背包') + '</button>'
     );
     $('again').onclick = () => { modal.close(); if (canAgain) draw(); };
@@ -339,7 +383,8 @@
       tone(940);
       turn = clock + .14;
       nextWave = turn + 3;
-      if (!reduced.matches) {
+      if (!isMotionOff()) {
+        if (!res.free) playTicketInsert();
         $('arm').animate([{ transform: 'rotate(0)' }, { transform: 'rotate(373deg)', offset: .86 }, { transform: 'rotate(360deg)' }], { duration: 910, easing: 'ease-in-out' });
         for (let i = 0; i < 7; i++) setTimeout(() => tone(240 + i * 36, .11), 180 + 145 * i);
         for (const m of marbles) {
@@ -349,7 +394,7 @@
         }
       }
       await refreshData();
-      const waitMs = reduced.matches ? 250 : 1800;
+      const waitMs = isMotionOff() ? 250 : 1800;
       setTimeout(() => {
         busy = false;
         updateUI(res.already
@@ -378,6 +423,11 @@
       const r = await fetch('/api/assets-manifest', { cache: 'no-store' });
       if (!r.ok) return;
       const m = (await r.json());
+      if (window.BuzhiTicketUI) {
+        window.BuzhiTicketUI.applyManifest(m);
+        const slot = $('ticket-icon-slot');
+        if (slot) slot.replaceWith(Object.assign(window.BuzhiTicketUI.createIcon(24), { id: 'ticket-icon-slot' }));
+      }
       if (m.assets?.['decor/winter-gacha-scene.webp']) {
         const url = '/assets/decor/winter-gacha-scene.webp?v=' + (m.versions?.['decor/winter-gacha-scene.webp'] || 1);
         document.documentElement.style.setProperty('--gacha-scene', 'url("' + url + '")');
@@ -430,7 +480,7 @@
   addEventListener('resize', resize);
   function drawSnow(t) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (!reduced.matches && !document.hidden) {
+    if (!isMotionOff() && !document.hidden) {
       for (const [x, y, r] of flakes) {
         ctx.fillStyle = 'rgba(255,255,255,' + (.28 + r * .16) + ')';
         ctx.beginPath();

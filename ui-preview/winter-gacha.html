@@ -13,6 +13,7 @@
   <div id="world">
     <div id="tank"></div>
     <button id="slot" type="button" aria-label="投入扭蛋券"></button>
+    <div id="ticket-insert" aria-hidden="true"></div>
     <button id="crank" type="button" aria-label="转动摇杆"><i id="arm"></i></button>
     <div class="tag" style="left:37.35%">投入扭蛋券</div>
     <button id="exit" type="button" aria-label="取出扭蛋"></button>
@@ -20,9 +21,10 @@
   <canvas id="snow" aria-hidden="true"></canvas>
   <header>
     <a class="nav-pill" href="/" aria-label="返回不吱岛首页">← 首页</a>
-    <button id="tickets" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM16 6v2m0 3v2m0 3v2"/></svg>扭蛋券 <b id="count">—</b></button>
+    <button id="tickets" type="button" aria-label="查看永久扭蛋券详情"><span id="ticket-icon-slot" class="btk-icon" style="width:24px;height:24px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM16 6v2m0 3v2m0 3v2"/></svg></span>扭蛋券 <b id="count">—</b></button>
     <a class="nav-pill" href="/winter-shop.html">周边店</a>
     <button id="book" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/></svg>图鉴</button>
+    <button id="motion-toggle" type="button" aria-pressed="true" aria-label="切换页面动效">动效·开</button>
     <button id="sound" type="button" aria-label="音效开关"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q6 7 0 14"/></svg></button>
     <button id="help" type="button" aria-label="概率与说明">？</button>
   </header>
@@ -33,6 +35,7 @@
   </footer>
 </main>
 <dialog id="modal" aria-label="扭蛋屋弹窗"><button id="close" type="button" aria-label="关闭">×</button><div id="panel"></div></dialog>
-<script defer src="/winter-gacha.js?v=20261223-1"></script>
+<script defer src="/winter-ticket-ui.js?v=20261225-tk1"></script>
+<script defer src="/winter-gacha.js?v=20261225-tk1"></script>
 </body>
 </html>

@@ -272,7 +272,7 @@ const winterCommerce=process.env.ENABLE_WINTER_COMMERCE==='1'?createCommerce({db
 const winterFestival=winterCommerce?createFestival({db,tx,now,verify:id=>membership.requireVerified(id),tickets:winterTickets,commerce:winterCommerce,earn,audit:auditAdmin}):null;
 function withWinter(html){
  if(!winterFestival)return html;
- const files='<link rel="stylesheet" href="/winter-theme.css?v=pearl1"><script defer src="/winter-theme.js?v=pearl1"></script>';
+ const files='<link rel="stylesheet" href="/winter-theme.css?v=pearl1"><script defer src="/winter-theme.js?v=tk2"></script>';
  return html.includes('</head>')?html.replace('</head>',files+'</head>'):html.replace('</title>','</title>'+files)
 }
 function adminAudit(){return db.prepare('SELECT id,action,details,created_at FROM admin_audit ORDER BY id DESC LIMIT 100').all().map(row=>({...row,details:JSON.parse(row.details)}))}

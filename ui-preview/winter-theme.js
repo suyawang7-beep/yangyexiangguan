@@ -195,23 +195,52 @@
    card.id='winter-resident-card';
    card.className='resident-card';
    card.setAttribute('aria-label','冬日周边与扭蛋券');
-   const anchor=el('journal-items')||center.querySelector('.journal-main-grid');
+   const anchor=center.querySelector('.journal-main-grid')||center.querySelector('.journal-opening');
    if(anchor)anchor.after(card);else center.append(card);
   }
   card.innerHTML='<h2>❄ 冬日周边与庆典资产</h2><p class="resident-muted">正在读取扭蛋券、周边收藏与订单…</p>';
   try{
-   const [cat,inv,tk,ord,pass]=await Promise.all([
+   const [cat,inv,tk,ord,pass,man]=await Promise.all([
     call('catalog').catch(()=>({items:[]})),
     call('inventory',null,true),
     call('tickets',null,true),
     call('orders',null,true),
-    call('passport',null,true)
+    call('passport',null,true),
+    fetch('/api/assets-manifest',{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({}))
    ]);
+   const mData=man&&(man.data||man)||{};
+   const mAssets=mData.assets||{},mVers=mData.versions||{};
+   const iconUrl=mAssets['decor/gacha-ticket-icon.webp']?'/assets/decor/gacha-ticket-icon.webp?v='+(mVers['decor/gacha-ticket-icon.webp']||1):'';
+   const fullUrl=mAssets['decor/gacha-ticket-full.webp']?'/assets/decor/gacha-ticket-full.webp?v='+(mVers['decor/gacha-ticket-full.webp']||1):'';
+   const svgMarkup='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM16 6v2m0 3v2m0 3v2"/></svg>';
    const names=new Map((cat.items||[]).map(p=>[p.id,p.name]));
    card.replaceChildren();
    const h2=make('h2','❄ 冬日周边与庆典资产');
+   const bal=tk.balance||0;
    const freePart=pass.freeRollAvailable?'　·　今日免费扭蛋：可用（1/1）':'';
-   const summary=make('p','扭蛋券余额：'+(tk.balance||0)+' 张'+freePart+'　·　七日签到：'+(pass.days?.length||0)+' 天　·　冬日周边：'+(inv.items?.length||0)+' 种');
+   const assetBar=document.createElement('div');
+   assetBar.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;margin:8px 0 12px;border-radius:14px;background:rgba(244,248,255,.85);border:1px solid rgba(190,210,238,.7)';
+   const iconWrap=document.createElement('span');
+   iconWrap.style.cssText='display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex-shrink:0';
+   iconWrap.innerHTML=(iconUrl?'<img src="'+iconUrl+'" alt="" decoding="async" style="display:block;width:100%;height:100%;object-fit:contain;filter:none;mix-blend-mode:normal" onerror="this.hidden=true;this.nextElementSibling.hidden=false">':'')+'<span'+(iconUrl?' hidden':'')+'>'+svgMarkup+'</span>';
+   const balInfo=make('span','永久扭蛋券：'+bal+' 张'+freePart+'　·　七日签到：'+(pass.days?.length||0)+' 天　·　冬日周边：'+(inv.items?.length||0)+' 种');
+   balInfo.style.cssText='font-weight:600;flex:1;min-width:180px';
+   const detailBtn=document.createElement('button');
+   detailBtn.type='button';detailBtn.className='resident-btn';detailBtn.textContent='查看票券详情';
+   detailBtn.onclick=()=>{
+    let dlg=el('winter-ticket-detail-dlg');
+    if(!dlg){
+     dlg=document.createElement('dialog');dlg.id='winter-ticket-detail-dlg';
+     dlg.style.cssText='width:min(420px,92vw);border:1.5px solid #fff;border-radius:20px;padding:22px;background:linear-gradient(160deg,#f6faff,#fff);color:#223861;box-shadow:0 20px 56px rgba(18,38,77,.32);text-align:center';
+     dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
+     document.body.append(dlg);
+    }
+    const fullImg=fullUrl?'<img src="'+fullUrl+'" alt="不吱岛永久扭蛋券" decoding="async" style="display:block;width:min(340px,100%);height:auto;margin:10px auto;object-fit:contain;filter:none;mix-blend-mode:normal" onerror="this.hidden=true;this.nextElementSibling.hidden=false">':'';
+    dlg.innerHTML='<h3 style="margin:0 0 8px">不吱岛 · 永久扭蛋券</h3>'+fullImg+'<div'+(fullUrl?' hidden':'')+' style="margin:14px auto">'+svgMarkup+'</div><p style="font-weight:700;margin:8px 0">当前持有：'+bal+' 张（永久有效）</p><p class="resident-muted" style="text-align:left;line-height:1.65">12.25–12.31 每日免费扭蛋 1 次，优先使用免费次数；2027.01.01 起取消每日免费次数，继续使用永久扭蛋券抽取，余额永久保留不清空。</p><div style="display:flex;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap"><a class="resident-btn primary" href="/winter-gacha.html">前往冬日扭蛋屋 ↗</a><button type="button" class="resident-btn" id="winter-ticket-dlg-close">关闭</button></div>';
+    dlg.querySelector('#winter-ticket-dlg-close').onclick=()=>dlg.close();
+    if(!dlg.open)dlg.showModal();
+   };
+   assetBar.append(iconWrap,balInfo,detailBtn);
    const nav=make('p','');
    for(const [href,label] of [['/winter-shop.html','打开常驻周边商店 ↗'],['/winter-checkin.html','七日签到手账 ↗'],['/winter-gacha.html','冬日扭蛋屋 ↗']]){
     const a=document.createElement('a');a.href=href;a.textContent=label;a.className='resident-btn';a.style.marginRight='8px';nav.append(a);
@@ -226,7 +255,7 @@
     const line=make('p',(o.product?.name||o.productId)+' × '+o.quantity+' · '+(o.totalTenths/10)+' 金币 · '+new Date(o.createdAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}));
     line.className='resident-muted';ordList.append(line);
    }
-   card.append(h2,summary,nav,invHead,invText,ordHead,ordList);
+   card.append(h2,assetBar,nav,invHead,invText,ordHead,ordList);
   }catch(e){
    card.innerHTML='<h2>❄ 冬日周边与庆典资产</h2><p class="resident-muted">暂未读取到冬日资产：'+e.message+'</p>';
   }

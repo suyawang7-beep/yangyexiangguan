@@ -362,7 +362,10 @@
   async function loadManifest() {
     try {
       const mRes = await fetch('/api/assets-manifest', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
-      if (mRes.ok) manifest = await mRes.json();
+      if (mRes.ok) {
+        manifest = await mRes.json();
+        window.BuzhiTicketUI?.applyManifest(manifest);
+      }
     } catch {}
   }
 
@@ -405,9 +408,18 @@
   async function loadWallet() {
     if (!token()) return;
     try {
-      const me = await api('me', null, true);
+      const [me, tk] = await Promise.all([
+        api('me', null, true),
+        api('winter/tickets', null, true).catch(() => null),
+      ]);
       $('wt-wallet').textContent = '🪙 ' + me.coins + ' 金币';
       $('wt-wallet').href = '/resident.html';
+      const pill = $('wt-ticket-pill');
+      if (pill && tk && typeof tk.balance === 'number') {
+        const iconHtml = window.BuzhiTicketUI ? window.BuzhiTicketUI.iconHtml(18) : '';
+        pill.innerHTML = iconHtml + '<span style="margin-left:5px">' + tk.balance + ' 券</span>';
+        pill.hidden = false;
+      }
     } catch {}
   }
 

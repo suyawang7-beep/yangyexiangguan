@@ -83,6 +83,20 @@ export const WINTER_ASSET_HELP = {
     recommendation: '1672×941 WebP，保持球仓/摇杆/取物口原位置',
     description: '可选覆盖图。未上传时使用随包默认高清场景。'
   },
+  'decor/gacha-ticket-full.webp': {
+    label: '永久扭蛋券 · 完整票券',
+    pages: ['冬日庆典', '七日签到', '冬日扭蛋屋', '个人中心'],
+    region: '签到领奖反馈、扭蛋机投券动效、资产详情与奖励弹窗',
+    recommendation: '横向透明底 WebP（建议 1200×516 或同比例），保持原始配色不裁切',
+    description: '独立可替换的永久扭蛋券完整票券图；上传后自动更新版本号即时生效，无需重新部署；加载失败时自动回退内置 SVG。'
+  },
+  'decor/gacha-ticket-icon.webp': {
+    label: '永久扭蛋券 · 简化透明图标',
+    pages: ['冬日庆典', '首页星愿之树', '七日签到', '冬日扭蛋屋', '个人中心'],
+    region: '顶部余额、扭蛋机票券数量、每日签到与个人中心资产栏',
+    recommendation: '正方形透明底 WebP（建议 256×256），小尺寸下保持清晰与原始配色',
+    description: '独立可替换的永久扭蛋券小图标；上传后自动更新版本号即时生效，无需重新部署；加载失败时自动回退内置 SVG。'
+  },
   'decor/winter-gacha-toy-bird.webp': {
     label: '冬日扭蛋屋 · 摆件 01 围巾肥啾',
     pages: ['冬日庆典', '冬日扭蛋屋'],
