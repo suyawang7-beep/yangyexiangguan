@@ -240,32 +240,91 @@
 
   function openPassModal() {
     let face = state.passFace;
-    let reverse = false;
-    openModal('我的岛民通行证', `
-      <div class="view" id="w-pass-view"></div>
-      <div id="w-pass-cap" style="font-size:0.88em;font-weight:600"></div>
-      <p>点击卡面翻面 · 仅展示真实已授权资料（未设置项留空）</p>
+    let flipDeg = 0;
+    let tiltX = 0;
+    let tiltY = 0;
+    openModal('我的岛民通行证 · 3D 赏卡', `
+      <div class="pass-3d-stage" id="w-pass-stage">
+        <div class="pass-3d-card" id="w-pass-card">
+          <div class="pass-3d-face pass-3d-front" id="w-pass-front"></div>
+          <div class="pass-3d-face pass-3d-back" id="w-pass-back"></div>
+        </div>
+      </div>
+      <div id="w-pass-cap" style="font-size:0.88em;font-weight:600;margin-top:8px"></div>
+      <p>左右拖动可 3D 拨卡旋转，点击或点「3D 翻面」可 180° 翻转查看正背面 · 仅展示真实已授权资料</p>
       <div class="actions">
-        <button type="button" class="pill" id="w-pass-prev">‹ 冰川蓝 / 雾粉紫</button>
-        <button type="button" class="pill" id="w-pass-flip">翻面</button>
+        <button type="button" class="pill" id="w-pass-prev">切换冬日卡面（冰川蓝 / 雾粉紫）</button>
+        <button type="button" class="pill" id="w-pass-flip">3D 翻面</button>
         <a class="cta" href="/passport.html">前往正式通行证页 ↗</a>
       </div>
     `);
+    const stage = $('#w-pass-stage');
+    const card = $('#w-pass-card');
+    const front = $('#w-pass-front');
+    const back = $('#w-pass-back');
+    const applyTransform = () => {
+      card.style.transform = `rotateX(${tiltX.toFixed(1)}deg) rotateY(${(flipDeg + tiltY).toFixed(1)}deg)`;
+    };
     const paint = () => {
-      $('#w-pass-view').innerHTML = passMarkup(face, reverse);
-      $('#w-pass-cap').textContent = (face ? '雾粉紫 · 冬日预览' : '冰川蓝 · 海岸预览') + (reverse ? '（背面）' : '');
+      front.innerHTML = passMarkup(face, false);
+      back.innerHTML = passMarkup(face, true);
+      const isBack = (Math.abs(Math.round(flipDeg / 180)) % 2) === 1;
+      $('#w-pass-cap').textContent = (face ? '冬日限定 · 雾粉紫卡面' : '冬日限定 · 冰川蓝卡面') + (isBack ? '（背面）' : '（正面）');
+      applyTransform();
     };
     paint();
-    $('#w-pass-view').onclick = () => {
-      reverse = !reverse;
-      paint();
-      anim($('#w-pass-view'), [{ transform: 'perspective(750px) rotateY(80deg)' }, {}], 360);
+
+    let dragging = false, startX = 0, startY = 0, moved = false;
+    stage.onpointerdown = (e) => {
+      if (reduce) return;
+      dragging = true; moved = false;
+      startX = e.clientX; startY = e.clientY;
+      card.classList.add('dragging');
+      stage.setPointerCapture?.(e.pointerId);
     };
-    $('#w-pass-flip').onclick = $('#w-pass-view').onclick;
+    stage.onpointermove = (e) => {
+      const rect = stage.getBoundingClientRect();
+      const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+      card.querySelectorAll('.pass').forEach((el) => {
+        el.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+        el.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+        el.style.setProperty('--sheen-op', '1');
+      });
+      if (reduce) return;
+      if (dragging) {
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
+        tiltY = Math.max(-180, Math.min(180, dx * 0.6));
+        tiltX = Math.max(-22, Math.min(22, -dy * 0.25));
+      } else {
+        tiltY = (px - 0.5) * 18;
+        tiltX = (0.5 - py) * 14;
+      }
+      applyTransform();
+    };
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      card.classList.remove('dragging');
+      if (Math.abs(tiltY) > 65) flipDeg += tiltY > 0 ? 180 : -180;
+      tiltX = 0; tiltY = 0;
+      paint();
+    };
+    stage.onpointerup = endDrag;
+    stage.onpointercancel = endDrag;
+    stage.onpointerleave = () => {
+      if (!dragging) {
+        tiltX = 0; tiltY = 0; applyTransform();
+        card.querySelectorAll('.pass').forEach((el) => el.style.setProperty('--sheen-op', '0'));
+      }
+    };
+    stage.onclick = () => { if (!moved) { flipDeg += 180; paint(); } };
+    $('#w-pass-flip').onclick = () => { flipDeg += 180; paint(); };
     $('#w-pass-prev').onclick = () => {
       face = (face + 1) % 2;
       state.passFace = face;
-      reverse = false;
       paint();
       render();
     };
@@ -692,7 +751,29 @@
 
     $('#w-btn-cos').onclick = openCosmeticsDrawer;
     $('#w-btn-set').onclick = openSettingsModal;
-    $('#w-open-pass').onclick = openPassModal;
+    const standBtn = $('#w-open-pass');
+    standBtn.onclick = openPassModal;
+    if (!reduce && standBtn) {
+      standBtn.onpointermove = (e) => {
+        const rect = standBtn.getBoundingClientRect();
+        const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+        const rx = (0.5 - py) * 14;
+        const ry = (px - 0.5) * 18;
+        standBtn.style.transform = `rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg) translateZ(6px)`;
+        const pEl = standBtn.querySelector('.pass');
+        if (pEl) {
+          pEl.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+          pEl.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+          pEl.style.setProperty('--sheen-op', '1');
+        }
+      };
+      standBtn.onpointerleave = () => {
+        standBtn.style.transform = '';
+        const pEl = standBtn.querySelector('.pass');
+        if (pEl) pEl.style.setProperty('--sheen-op', '0');
+      };
+    }
     $('#w-edit-prof').onclick = openEditProfileModal;
     $('#w-title-btn').onclick = openCosmeticsDrawer;
     $('#w-chirp').onclick = () => {

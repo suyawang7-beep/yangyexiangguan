@@ -388,6 +388,7 @@ body.wduo.room .wduo-main {
   padding: 1%;
   background: #f3faff58;
   box-shadow: 0 8px 3px #95abd566, 0 18px 14px #77648838, inset 0 0 9px #fff;
+  perspective: 1100px;
 }
 .stand:before {
   content: "";
@@ -413,6 +414,39 @@ body.wduo.room .wduo-main {
 .cardbtn {
   width: 100%;
   display: block;
+  transform-style: preserve-3d;
+  transition: transform 0.18s cubic-bezier(.22,1,.36,1);
+  will-change: transform;
+  cursor: grab;
+}
+.cardbtn:active { cursor: grabbing; }
+.pass-3d-stage {
+  perspective: 1100px;
+  width: 100%;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.pass-3d-stage:active { cursor: grabbing; }
+.pass-3d-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.777;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(.22,1,.36,1);
+  will-change: transform;
+}
+.pass-3d-card.dragging { transition: none; }
+.pass-3d-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.pass-3d-back {
+  transform: rotateY(180deg);
 }
 .pass {
   position: relative;
@@ -422,9 +456,22 @@ body.wduo.room .wduo-main {
   background-size: 100% 100%;
   background-repeat: no-repeat;
   container-type: inline-size;
-  filter: drop-shadow(0 3px 2px #54668844);
+  filter: drop-shadow(0 6px 10px #54668848);
   color: #28598c;
   text-align: left;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.pass:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--sheen-op, 0);
+  transition: opacity 0.25s ease;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.52) 0%, rgba(196,228,255,0.22) 28%, rgba(236,214,255,0.14) 50%, transparent 72%);
+  mix-blend-mode: soft-light;
+  z-index: 4;
 }
 .pass:after {
   content: "";
@@ -434,6 +481,21 @@ body.wduo.room .wduo-main {
   pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.5' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='gray' filter='url(%23f)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
   mix-blend-mode: multiply;
+}
+.stand-3d-hint {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 5;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #274a7a;
+  background: rgba(255,255,255,0.78);
+  border: 1px solid rgba(255,255,255,0.95);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
 }
 .pass-avatar-slot {
   position: absolute;
