@@ -1,5 +1,6 @@
 import {createFestival} from './winter/festival.mjs';
 import {createSiteModules} from './winter/modules.mjs';
+import {createCosmetics} from './winter/cosmetics.mjs';
 import {createTickets} from './winter/tickets.mjs';
 import {createCommerce} from './winter/commerce.mjs';
 import {WINTER_ASSET_HELP} from './winter/assets.mjs';
@@ -218,7 +219,7 @@ function fuseCards(id,b){
   return {card:{id:card.id,rarity:card.rarity},profile:state(id),alreadyCompleted:false};
  });
 }
-function state(id){const u=db.prepare('SELECT id,nickname,created_at FROM users WHERE id=?').get(id);return {...u,longTermOperations,quiz:quiz.status(id),status:membership.get(id).status==='verified'?'islander':'visitor',membership:membership.get(id),taskProgress:{completed:completedTaskCount(id)},coins:balance(id),ledger:db.prepare('SELECT amount,reason,created_at FROM ledger WHERE user_id=? ORDER BY id DESC LIMIT 100').all(id).map(row=>({...row,amount:coinTenths(row.amount)/10})),tasks:db.prepare('SELECT task_id FROM tasks WHERE user_id=?').all(id).map(x=>x.task_id).filter(x=>(!x.startsWith('letter:')||x==='letter:'+day())&&(!x.startsWith('quiz:')||x==='quiz:'+day())),bonuses:db.prepare('SELECT threshold FROM bonuses WHERE user_id=?').all(id).map(x=>x.threshold),checkins:db.prepare('SELECT day FROM checkins WHERE user_id=? ORDER BY day DESC').all(id).map(x=>x.day),draws:db.prepare('SELECT card_id,rarity,created_at FROM draws WHERE user_id=? ORDER BY id DESC').all(id),inventory:cardInventory(id),fusionDaily:fusionQuota.daily(id),fusions:db.prepare('SELECT source_a AS first,source_b AS second,result_card_id AS result, result_rarity AS rarity,created_at AS at FROM card_fusions WHERE user_id=? ORDER BY id DESC LIMIT 50').all(id)}}
+function state(id){const u=db.prepare('SELECT id,nickname,created_at FROM users WHERE id=?').get(id);return {...u,longTermOperations,quiz:quiz.status(id),status:membership.get(id).status==='verified'?'islander':'visitor',membership:membership.get(id),taskProgress:{completed:completedTaskCount(id)},coins:balance(id),ledger:db.prepare('SELECT amount,reason,created_at FROM ledger WHERE user_id=? ORDER BY id DESC LIMIT 100').all(id).map(row=>({...row,amount:coinTenths(row.amount)/10})),tasks:db.prepare('SELECT task_id FROM tasks WHERE user_id=?').all(id).map(x=>x.task_id).filter(x=>(!x.startsWith('letter:')||x==='letter:'+day())&&(!x.startsWith('quiz:')||x==='quiz:'+day())),bonuses:db.prepare('SELECT threshold FROM bonuses WHERE user_id=?').all(id).map(x=>x.threshold),checkins:db.prepare('SELECT day FROM checkins WHERE user_id=? ORDER BY day DESC').all(id).map(x=>x.day),draws:db.prepare('SELECT card_id,rarity,created_at FROM draws WHERE user_id=? ORDER BY id DESC').all(id),inventory:cardInventory(id),cosmetics:winterCosmetics?winterCosmetics.equippedSummary(id):null,fusionDaily:fusionQuota.daily(id),fusions:db.prepare('SELECT source_a AS first,source_b AS second,result_card_id AS result, result_rarity AS rarity,created_at AS at FROM card_fusions WHERE user_id=? ORDER BY id DESC LIMIT 50').all(id)}}
 function getActivity(){const row=db.prepare('SELECT starts_at,ends_at FROM activity_settings WHERE id=1').get();const settings={startsAt:row?.starts_at??null,endsAt:row?.ends_at??null};const at=Date.now();return {...settings,timezone:'Asia/Shanghai',phase:activityPhase(settings,at),serverTime:new Date(at).toISOString()}}
 function requireActiveActivity(){const phase=getActivity().phase;if(phase!=='active')throw error(403,phase==='upcoming'?'活动尚未开始，暂不能登记、兑奖、签到或抽卡':'活动已结束，已有账户和收藏仍可查看')}
 function saveActivity(payload,guard=()=>{}){let settings;try{settings=validateActivity(payload)}catch(e){throw error(400,e.message)}return tx(()=>{guard();db.prepare('INSERT INTO activity_settings(id,starts_at,ends_at,updated_at) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET starts_at=excluded.starts_at,ends_at=excluded.ends_at,updated_at=excluded.updated_at').run(settings.startsAt,settings.endsAt,now());auditAdmin('activity.update',settings);return getActivity()})}
@@ -264,6 +265,7 @@ const siteModules=createSiteModules({db,tx,now,audit:auditAdmin});
 const winterTickets=process.env.ENABLE_WINTER_COMMERCE==='1'?createTickets({db,now,tx,audit:auditAdmin}):null;
 const winterCommerce=process.env.ENABLE_WINTER_COMMERCE==='1'?createCommerce({db,tx,now,verify:id=>membership.requireVerified(id),balanceTenths:id=>coinTenths(balance(id)),debit:(id,tenths,reason)=>earn(id,-tenths/10,reason),audit:auditAdmin,assetExists:url=>existsSync(resolve(ASSET_DIR,'souvenirs',url.split('/').pop()))}):null;
 const winterFestival=winterCommerce?createFestival({db,tx,now,verify:id=>membership.requireVerified(id),tickets:winterTickets,commerce:winterCommerce,earn,audit:auditAdmin}):null;
+const winterCosmetics=winterCommerce?createCosmetics({db,tx,now,verify:id=>membership.requireVerified(id),audit:auditAdmin}):null;
 const officeOpenGuard=()=>{siteModules.requireOpen('office');featureAccess.requireActive('office')};
 const quiz=createQuiz(db,{membership,requireActiveActivity:officeOpenGuard,tx,earn,state,awardTaskStages,longTerm:true});
 const commissions=createCommissions({db,tx,now,error,audit:auditAdmin,earn,grantTickets:winterTickets?(uid,opt)=>winterTickets.change(uid,opt):null,getBalances:uid=>({coins:balance(uid),tickets:winterTickets?winterTickets.balance(uid):0}),verify:id=>membership.requireVerified(id),requireOpen:officeOpenGuard});
@@ -435,6 +437,8 @@ if(path.startsWith('/api/winter/')||path.startsWith('/api/admin/winter/')){
  else if(path==='/api/winter/inventory'&&get){const userId=auth(req);membership.requireVerified(userId);data={items:winterCommerce.inventory(userId)}}
  else if(path==='/api/winter/tickets'&&get){const userId=auth(req);membership.requireVerified(userId);data={balance:winterTickets.balance(userId)}}
  else if(path==='/api/winter/orders'&&get){const userId=auth(req);membership.requireVerified(userId);data={items:winterCommerce.orders(userId)}}
+ else if(path==='/api/winter/cosmetics'&&get)data=winterCosmetics.read(auth(req));
+ else if(path==='/api/winter/cosmetics/equip'&&post){siteModules.requireOpen('resident');data=winterCosmetics.equip(auth(req),b)}
  else throw error(404,'冬日接口不存在');
  return send(res,200,data);
 }

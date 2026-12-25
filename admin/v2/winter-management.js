@@ -1,5 +1,6 @@
 export async function mountWinterManagement({root,request,confirmAction,isCurrent}){
- root.innerHTML='<h2>冬日周边资料库与商店</h2><p>商品、库存与原金币账本共用真实服务。商店库存约束商店直购，扭蛋奖池库存可在「扭蛋奖池」单独配置。</p><p data-status role="status">正在读取…</p><div data-editor hidden><div data-list></div><form data-product class="integration-form"><h3>周边资料草稿</h3><label>商品编号<input name="id" required pattern="[a-zA-Z0-9_-]{2,64}"></label><label>名称<input name="name" required maxlength="100"></label><label>说明<textarea name="description" maxlength="2000"></textarea></label><label>系列<input name="series" required maxlength="80"></label><label>稀有度<select name="rarity"><option>N</option><option>R</option><option>SR</option><option>SSR</option><option>UR</option></select></label><label>获取途径<select name="channels" multiple><option value="shop" selected>商店</option><option value="gacha">扭蛋</option><option value="checkin">签到（预留）</option><option value="special">特别活动（预留）</option></select></label><label>从纪念品素材库快选（自动填入主图）<select data-souvenir-picker><option value="">— 选择已上传纪念品图片 —</option></select></label><label>主图 URL（front，可留空占位）<input name="front" placeholder="/assets/souvenirs/内容哈希.webp"></label><label>背面图 URL（back，可选）<input name="back" placeholder="/assets/souvenirs/内容哈希.webp"></label><label>缩略图 URL（thumb，可选）<input name="thumb" placeholder="/assets/souvenirs/内容哈希.webp"></label><p>主/背面建议 1200×1200、缩略图建议 480×480 透明 WebP；仅接受受管理纪念品素材地址。</p><button type="submit">保存商品草稿</button></form><form data-offer class="integration-form"><h3>上架草稿</h3><label>上架编号<input name="id" required></label><label>商品编号<input name="productId" required></label><label>价格（金币）<input name="price" type="number" required min="0.1" step="0.1"></label><label>总库存<input name="stock" type="number" min="0" required step="1"></label><label>每人限购<input name="perUserLimit" type="number" min="1" required step="1"></label><label>开放时间（北京时间，留空不限）<input name="startsAt" type="datetime-local"></label><label>关闭时间（北京时间，留空不限）<input name="endsAt" type="datetime-local"></label><label><input name="enabled" type="checkbox">允许销售</label><button type="submit">保存上架草稿</button></form><button type="button" data-reload>重新读取（放弃表单修改）</button></div>';
+ const KIND_LABELS={souvenir:'普通纪念品',medal:'勋章',avatar_frame:'头像框'};
+ root.innerHTML='<h2>冬日周边资料库与商店</h2><p>商品、库存与原金币账本共用真实服务。支持普通纪念品、勋章（岛民档案佩戴）、头像框（岛民头像佩戴）三种类型，均使用受管透明素材上传并可作为扭蛋奖品发布。</p><p data-status role="status">正在读取…</p><div data-editor hidden><div data-list></div><form data-product class="integration-form"><h3>周边 / 扭蛋奖品资料草稿</h3><label>商品编号<input name="id" required pattern="[a-zA-Z0-9_-]{2,64}"></label><label>名称<input name="name" required maxlength="100"></label><label>说明<textarea name="description" maxlength="2000"></textarea></label><label>系列<input name="series" required maxlength="80"></label><label>稀有度<select name="rarity"><option>N</option><option>R</option><option>SR</option><option>SSR</option><option>UR</option></select></label><label>奖品类型<select name="kind"><option value="souvenir">普通纪念品</option><option value="medal">勋章（岛民档案显示）</option><option value="avatar_frame">头像框（岛民头像显示）</option></select></label><label>获取途径<select name="channels" multiple><option value="shop" selected>商店</option><option value="gacha">扭蛋</option><option value="checkin">签到（预留）</option><option value="special">特别活动（预留）</option></select></label><label>从纪念品素材库快选（自动填入主图）<select data-souvenir-picker><option value="">— 选择已上传透明素材图片 —</option></select></label><label>主图 URL（front，可留空占位）<input name="front" placeholder="/assets/souvenirs/内容哈希.webp"></label><label>背面图 URL（back，可选）<input name="back" placeholder="/assets/souvenirs/内容哈希.webp"></label><label>缩略图 URL（thumb，可选）<input name="thumb" placeholder="/assets/souvenirs/内容哈希.webp"></label><p>普通纪念品/头像框/勋章均建议上传透明底 WebP/PNG（头像框建议中心留空环形透明底，便于套在岛民头像外圈）。</p><button type="submit">保存商品草稿</button></form><form data-offer class="integration-form"><h3>上架草稿</h3><label>上架编号<input name="id" required></label><label>商品编号<input name="productId" required></label><label>价格（金币）<input name="price" type="number" required min="0.1" step="0.1"></label><label>总库存<input name="stock" type="number" min="0" required step="1"></label><label>每人限购<input name="perUserLimit" type="number" min="1" required step="1"></label><label>开放时间（北京时间，留空不限）<input name="startsAt" type="datetime-local"></label><label>关闭时间（北京时间，留空不限）<input name="endsAt" type="datetime-local"></label><label><input name="enabled" type="checkbox">允许销售</label><button type="submit">保存上架草稿</button></form><button type="button" data-reload>重新读取（放弃表单修改）</button></div>';
  const status=root.querySelector('[data-status]'),productForm=root.querySelector('[data-product]'),offerForm=root.querySelector('[data-offer]'),picker=root.querySelector('[data-souvenir-picker]');
  let state={products:[],offers:[]},busy=false;
  const current=()=>isCurrent();
@@ -9,7 +10,7 @@ export async function mountWinterManagement({root,request,confirmAction,isCurren
   try{
    const res=await request('souvenir-assets');
    if(!current())return;
-   picker.replaceChildren(new Option('— 选择已上传纪念品图片 —',''));
+   picker.replaceChildren(new Option('— 选择已上传透明素材图片 —',''));
    for(const item of (res.items||[])){
     const url=item.url||('/assets/souvenirs/'+item.imageHash+'.webp');
     picker.append(new Option(item.itemName+' · '+url.slice(-18),url));
@@ -22,12 +23,14 @@ export async function mountWinterManagement({root,request,confirmAction,isCurren
   for(const [kind,items] of [['商品',state.products],['上架',state.offers]]){
    for(const item of items){
     const section=document.createElement('section'),name=document.createElement('p'),edit=document.createElement('button'),publish=document.createElement('button');
-    name.textContent=kind+' '+item.id+' · 编辑版本 '+item.revision+' · '+(item.published?'已有发布版':'未发布')+(kind==='上架'?' · 已售 '+item.sold+' · 在售余量 '+(item.published?item.published.stock-item.sold:'—')+' · 草稿总库存 '+item.draft.stock:' · '+item.draft.name+' ['+item.draft.rarity+']');
+    const kindTag=kind==='商品'?' · '+(KIND_LABELS[item.draft.kind||'souvenir']||'普通纪念品'):'';
+    name.textContent=kind+' '+item.id+' · 编辑版本 '+item.revision+' · '+(item.published?'已有发布版':'未发布')+(kind==='上架'?' · 已售 '+item.sold+' · 在售余量 '+(item.published?item.published.stock-item.sold:'—')+' · 草稿总库存 '+item.draft.stock:' · '+item.draft.name+' ['+item.draft.rarity+']'+kindTag);
     edit.textContent='编辑草稿';edit.type='button';
     edit.onclick=()=>{
      const f=kind==='商品'?productForm:offerForm;
      for(const [key,value] of Object.entries(item.draft))if(f.elements[key])f.elements[key].type==='checkbox'?f.elements[key].checked=value:f.elements[key].value=value??'';
      if(kind==='商品'){
+      f.elements.kind.value=item.draft.kind||'souvenir';
       for(const option of f.elements.channels.options)option.selected=item.draft.channels.includes(option.value);
       f.elements.front.value=item.draft.assets?.front||'';
       f.elements.back.value=item.draft.assets?.back||'';
@@ -64,7 +67,7 @@ export async function mountWinterManagement({root,request,confirmAction,isCurren
   const f=productForm.elements,old=state.products.find(p=>p.id===f.id.value);
   const assets={};
   for(const k of ['front','back','thumb']){const v=f[k].value.trim();if(v)assets[k]=v}
-  act('products/draft',{id:f.id.value,name:f.name.value,description:f.description.value,series:f.series.value,rarity:f.rarity.value,channels:[...f.channels.selectedOptions].map(o=>o.value),assets,expectedRevision:old?.revision||0},'保存商品草稿？暂不改变公开目录。');
+  act('products/draft',{id:f.id.value,name:f.name.value,description:f.description.value,series:f.series.value,rarity:f.rarity.value,kind:f.kind.value,channels:[...f.channels.selectedOptions].map(o=>o.value),assets,expectedRevision:old?.revision||0},'保存商品草稿？暂不改变公开目录。');
  };
 
  offerForm.onsubmit=e=>{

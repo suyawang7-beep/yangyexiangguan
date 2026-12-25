@@ -343,18 +343,30 @@
     if (!pendingReveal) return;
     const result = pendingReveal;
     pendingReveal = null;
-    const product = catalog.find(p => p.id === result.id) || { id: result.id, name: festival?.pool?.find(x => x.id === result.id)?.name || result.id, rarity: '' };
-    const qty = inventory.find(x => x.productId === result.id)?.quantity || 1;
+    const product = catalog.find(p => p.id === result.id) || { id: result.id, name: festival?.pool?.find(x => x.id === result.id)?.name || result.id, rarity: '', kind: result.kind || 'souvenir' };
+    const kind = result.kind || product.kind || 'souvenir';
+    const kindLabels = { souvenir: '普通纪念品', medal: '勋章', avatar_frame: '头像框' };
+    const qty = result.quantity || inventory.find(x => x.productId === result.id)?.quantity || 1;
     const canAgain = freeRollAvailable || tickets > 0;
     const tkIcon = window.BuzhiTicketUI ? window.BuzhiTicketUI.iconHtml(18) + ' ' : '';
     const costLabel = result.free ? '本次使用：今日免费扭蛋' : ('本次消耗：' + tkIcon + '扭蛋券 × 1');
+    const isCosmetic = kind === 'medal' || kind === 'avatar_frame';
+    const headline = result.newlyUnlocked
+      ? ('✨ 已解锁新' + kindLabels[kind] + '！')
+      : (isCosmetic && qty > 1 ? ('已拥有此' + kindLabels[kind] + ' · 收藏 +1') : (qty === 1 ? '新周边入藏！' : '已收入背包！'));
+    const cosmeticHint = isCosmetic
+      ? (result.newlyUnlocked
+        ? '<p>已自动解锁对应装扮，可前往 <a href="/resident.html">个人中心</a> 预览与佩戴。</p>'
+        : '<p>重复抽中仅增加收藏数量（× ' + qty + '），不重复解锁、不额外兑换金币。</p>')
+      : '';
     updateUI();
     [659, 830, 988, 1318].forEach((f, j) => setTimeout(() => tone(f, .5), j * 95));
     showModal(
-      '<strong>' + (qty === 1 ? '新周边入藏！' : '已收入背包！') + '</strong>' +
+      '<strong>' + headline + '</strong>' +
       '<div class="hero"><img alt="' + esc(product.name) + '" src="' + esc(productArt(product)) + '"></div>' +
       '<h2>' + esc(product.name) + '</h2>' +
-      (product.rarity ? '<p><span class="rarity-pill">' + esc(product.rarity) + '</span></p>' : '') +
+      '<p>' + (product.rarity ? '<span class="rarity-pill">' + esc(product.rarity) + '</span> ' : '') + '<span class="rarity-pill">' + esc(kindLabels[kind] || '普通纪念品') + '</span></p>' +
+      cosmeticHint +
       '<p>' + costLabel + '　·　当前持有 × ' + qty + '　·　剩余 ' + tkIcon + tickets + ' 张</p>' +
       '<button class="red" type="button" id="again">' + (canAgain ? '再扭一次' : '收进背包') + '</button>'
     );

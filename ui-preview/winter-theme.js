@@ -200,13 +200,14 @@
   }
   card.innerHTML='<h2>❄ 冬日周边与庆典资产</h2><p class="resident-muted">正在读取扭蛋券、周边收藏与订单…</p>';
   try{
-   const [cat,inv,tk,ord,pass,man]=await Promise.all([
+   const [cat,inv,tk,ord,pass,man,cosData]=await Promise.all([
     call('catalog').catch(()=>({items:[]})),
     call('inventory',null,true),
     call('tickets',null,true),
     call('orders',null,true),
     call('passport',null,true),
-    fetch('/api/assets-manifest',{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({}))
+    fetch('/api/assets-manifest',{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({})),
+    call('cosmetics',null,true).catch(()=>({equipped:{avatarFrame:null,medal:null},unlocked:{avatarFrames:[],medals:[],souvenirs:[]}}))
    ]);
    const mData=man&&(man.data||man)||{};
    const mAssets=mData.assets||{},mVers=mData.versions||{};
@@ -223,7 +224,7 @@
    const iconWrap=document.createElement('span');
    iconWrap.style.cssText='display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex-shrink:0';
    iconWrap.innerHTML=(iconUrl?'<img src="'+iconUrl+'" alt="" decoding="async" style="display:block;width:100%;height:100%;object-fit:contain;filter:none;mix-blend-mode:normal" onerror="this.hidden=true;this.nextElementSibling.hidden=false">':'')+'<span'+(iconUrl?' hidden':'')+'>'+svgMarkup+'</span>';
-   const balInfo=make('span','永久扭蛋券：'+bal+' 张'+freePart+'　·　七日签到：'+(pass.days?.length||0)+' 天　·　冬日周边：'+(inv.items?.length||0)+' 种');
+   const balInfo=make('span','永久扭蛋券：'+bal+' 张'+freePart+'　·　七日签到：'+(pass.days?.length||0)+' 天　·　冬日藏品：'+(inv.items?.length||0)+' 种');
    balInfo.style.cssText='font-weight:600;flex:1;min-width:180px';
    const detailBtn=document.createElement('button');
    detailBtn.type='button';detailBtn.className='resident-btn';detailBtn.textContent='查看票券详情';
@@ -245,17 +246,186 @@
    for(const [href,label] of [['/winter-shop.html','打开常驻周边商店 ↗'],['/winter-checkin.html','七日签到手账 ↗'],['/winter-gacha.html','冬日扭蛋屋 ↗']]){
     const a=document.createElement('a');a.href=href;a.textContent=label;a.className='resident-btn';a.style.marginRight='8px';nav.append(a);
    }
-   const invHead=make('h3','我的冬日周边');
-   const invText=make('p',(inv.items||[]).map(x=>(names.get(x.productId)||x.productId)+' × '+x.quantity).join('、')||'暂未获得冬日周边，前往周边商店或扭蛋屋收集吧。');
+
+   // === Cosmetics: Avatar Frame on #journal-avatar + Medal in Archive (#journal-person-copy & #profile) ===
+   let curCos=cosData||{equipped:{avatarFrame:null,medal:null},unlocked:{avatarFrames:[],medals:[],souvenirs:[]}};
+   let previewFrame=null,previewMedal=null,previewActive=false;
+   const applyEquippedToPage=eq=>{
+    const av=el('journal-avatar');
+    if(av){
+     av.style.position='relative';
+     av.style.overflow='visible';
+     let ov=el('winter-avatar-frame-overlay');
+     if(eq?.avatarFrame?.image){
+      if(!ov){
+       ov=document.createElement('img');ov.id='winter-avatar-frame-overlay';ov.alt=eq.avatarFrame.name||'头像框';ov.decoding='async';
+       ov.style.cssText='position:absolute;inset:-18%;width:136%;height:136%;object-fit:contain;pointer-events:none;z-index:2;filter:none;mix-blend-mode:normal';
+       av.append(ov);
+      }
+      ov.src=eq.avatarFrame.image;ov.alt=eq.avatarFrame.name||'头像框';
+     }else if(ov){ov.remove()}
+    }
+    const personCopy=el('journal-person-copy');
+    if(personCopy){
+     let badge=el('winter-archive-medal-badge');
+     if(eq?.medal){
+      if(!badge){
+       badge=document.createElement('div');badge.id='winter-archive-medal-badge';
+       badge.style.cssText='display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:3px 10px 3px 6px;border-radius:999px;background:rgba(240,247,255,.92);border:1px solid rgba(160,192,232,.75);font-size:12px;font-weight:600;color:#213d69';
+       personCopy.append(badge);
+      }
+      badge.replaceChildren();
+      if(eq.medal.image){
+       const im=document.createElement('img');im.src=eq.medal.image;im.alt=eq.medal.name;im.decoding='async';
+       im.style.cssText='width:22px;height:22px;object-fit:contain;flex-shrink:0;filter:none';
+       badge.append(im);
+      }
+      badge.append(make('span','🏅 '+eq.medal.name));
+     }else if(badge){badge.remove()}
+    }
+    const prof=el('profile');
+    if(prof){
+     let pm=el('winter-profile-medal-display');
+     if(eq?.medal){
+      if(!pm){
+       pm=document.createElement('div');pm.id='winter-profile-medal-display';
+       pm.style.cssText='display:flex;align-items:center;gap:10px;padding:10px 12px;margin:10px 0;border-radius:14px;background:rgba(244,248,255,.85);border:1px solid rgba(186,208,238,.7)';
+       prof.insertBefore(pm,prof.querySelector('form')||null);
+      }
+      pm.replaceChildren();
+      if(eq.medal.image){
+       const im=document.createElement('img');im.src=eq.medal.image;im.alt=eq.medal.name;im.decoding='async';
+       im.style.cssText='width:38px;height:38px;object-fit:contain;flex-shrink:0;filter:none';
+       pm.append(im);
+      }
+      const txt=make('div','');
+      txt.append(make('strong','当前档案勋章：'+eq.medal.name));
+      if(eq.medal.description)txt.append(make('p',eq.medal.description));
+      pm.append(txt);
+     }else if(pm){pm.remove()}
+    }
+   };
+
+   const cosBox=document.createElement('section');
+   cosBox.id='winter-cosmetics-panel';
+   cosBox.style.cssText='margin:14px 0;padding:14px;border-radius:16px;background:rgba(247,250,255,.88);border:1px solid rgba(190,210,238,.75)';
+   const cosStatus=make('p','');cosStatus.className='resident-muted';cosStatus.setAttribute('role','status');
+
+   function renderCosmetics(){
+    applyEquippedToPage(curCos.equipped);
+    cosBox.replaceChildren();
+    cosBox.append(make('h3','✨ 我的岛屿装扮（头像框与勋章）'));
+    const shownFrame=previewActive?previewFrame:curCos.equipped?.avatarFrame;
+    const shownMedal=previewActive?previewMedal:curCos.equipped?.medal;
+    const nickChar=Array.from(el('hello')?.textContent||'岛')[0]||'岛';
+
+    // Live Preview Bar
+    const prevBar=document.createElement('div');
+    prevBar.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:12px 14px;margin:8px 0 12px;border-radius:14px;background:#fff;border:1px solid rgba(188,208,236,.75)';
+    const avPrev=document.createElement('div');
+    avPrev.style.cssText='position:relative;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#cfe6fb,#e7dffd);color:#234470;font-weight:700;font-size:22px;flex-shrink:0';
+    avPrev.textContent=nickChar;
+    if(shownFrame?.image){
+     const fim=document.createElement('img');fim.src=shownFrame.image;fim.alt=shownFrame.name;fim.decoding='async';
+     fim.style.cssText='position:absolute;inset:-18%;width:136%;height:136%;object-fit:contain;pointer-events:none;filter:none';
+     avPrev.append(fim);
+    }
+    const prevInfo=document.createElement('div');
+    prevInfo.style.cssText='flex:1;min-width:180px;display:flex;flex-direction:column;gap:4px';
+    prevInfo.append(
+     make('strong',(previewActive?'预览效果':'当前佩戴')+' · 头像框：'+(shownFrame?shownFrame.name:'未佩戴')),
+     make('span','档案勋章：'+(shownMedal?shownMedal.name:'未佩戴'))
+    );
+    if(shownMedal?.image){
+     const mRow=document.createElement('div');mRow.style.cssText='display:inline-flex;align-items:center;gap:6px;margin-top:2px';
+     const mim=document.createElement('img');mim.src=shownMedal.image;mim.alt=shownMedal.name;mim.decoding='async';
+     mim.style.cssText='width:26px;height:26px;object-fit:contain;filter:none';
+     mRow.append(mim,make('span',shownMedal.name));
+     prevInfo.append(mRow);
+    }
+    prevBar.append(avPrev,prevInfo);
+    if(previewActive){
+     const resetPrev=document.createElement('button');resetPrev.type='button';resetPrev.className='resident-btn';resetPrev.textContent='恢复当前佩戴';
+     resetPrev.onclick=()=>{previewActive=false;renderCosmetics()};
+     prevBar.append(resetPrev);
+    }
+    cosBox.append(prevBar,cosStatus);
+
+    async function doEquip(slot,productId,label){
+     try{
+      cosStatus.textContent='正在保存装扮设置…';
+      curCos=await call('cosmetics/equip',{slot,productId},true);
+      previewActive=false;
+      cosStatus.textContent=productId?('已佩戴：'+label):('已卸下'+(slot==='avatar_frame'?'头像框':'勋章'));
+      renderCosmetics();
+     }catch(err){cosStatus.textContent=err.message}
+    }
+
+    const renderGroup=(title,slot,items,equippedItem)=>{
+     const wrap=document.createElement('div');wrap.style.marginTop='10px';
+     const head=document.createElement('div');head.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px';
+     head.append(make('strong',title+'（已解锁 '+items.length+' 款）'));
+     if(equippedItem){
+      const unBtn=document.createElement('button');unBtn.type='button';unBtn.className='resident-btn';unBtn.textContent='卸下当前'+(slot==='avatar_frame'?'头像框':'勋章');
+      unBtn.onclick=()=>doEquip(slot,null,'');
+      head.append(unBtn);
+     }
+     wrap.append(head);
+     if(!items.length){
+      const empty=make('p','暂未解锁'+title+'，可在雪啾冬日扭蛋屋抽取获得。');empty.className='resident-muted';
+      wrap.append(empty);return wrap;
+     }
+     const grid=document.createElement('div');
+     grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px';
+     for(const item of items){
+      const isEq=equippedItem?.productId===item.productId;
+      const tile=document.createElement('div');
+      tile.style.cssText='padding:10px;border-radius:12px;background:#fff;border:1.5px solid '+(isEq?'#4a78c2':'rgba(195,212,238,.75)')+';display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center';
+      if(item.image){
+       const im=document.createElement('img');im.src=item.image;im.alt=item.name;im.decoding='async';
+       im.style.cssText='width:64px;height:64px;object-fit:contain;filter:none';
+       tile.append(im);
+      }
+      tile.append(make('strong',item.name),make('small',item.rarity+' · 收藏 × '+item.quantity+(isEq?' · 已佩戴':'')));
+      const btns=document.createElement('div');btns.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:center';
+      const pBtn=document.createElement('button');pBtn.type='button';pBtn.className='resident-btn';pBtn.textContent='预览';
+      pBtn.onclick=()=>{
+       previewActive=true;
+       previewFrame=slot==='avatar_frame'?item:curCos.equipped?.avatarFrame;
+       previewMedal=slot==='medal'?item:curCos.equipped?.medal;
+       cosStatus.textContent='正在预览「'+item.name+'」（未保存，点击佩戴即可生效）';
+       renderCosmetics();
+      };
+      const eqBtn=document.createElement('button');eqBtn.type='button';eqBtn.className=isEq?'resident-btn':'resident-btn primary';
+      eqBtn.textContent=isEq?'卸下':(equippedItem?'更换佩戴':'佩戴');
+      eqBtn.onclick=()=>doEquip(slot,isEq?null:item.productId,item.name);
+      btns.append(pBtn,eqBtn);
+      tile.append(btns);
+      grid.append(tile);
+     }
+     wrap.append(grid);
+     return wrap;
+    };
+
+    cosBox.append(
+     renderGroup('头像框','avatar_frame',curCos.unlocked?.avatarFrames||[],curCos.equipped?.avatarFrame||null),
+     renderGroup('岛民勋章','medal',curCos.unlocked?.medals||[],curCos.equipped?.medal||null)
+    );
+   }
+   renderCosmetics();
+
+   const invHead=make('h3','我的普通纪念品');
+   const souvenirItems=curCos.unlocked?.souvenirs||(inv.items||[]).map(x=>({name:names.get(x.productId)||x.productId,quantity:x.quantity}));
+   const invText=make('p',souvenirItems.map(x=>x.name+' × '+x.quantity).join('、')||'暂未获得普通纪念品，前往扭蛋屋收集吧。');
    const ordHead=make('h3','近期周边兑换订单');
-   const ordList=make('div','');
+   const ordList=document.createElement('div');
    const recent=(ord.items||[]).slice(0,5);
    if(!recent.length)ordList.append(make('p','暂无兑换订单。'));
    else for(const o of recent){
     const line=make('p',(o.product?.name||o.productId)+' × '+o.quantity+' · '+(o.totalTenths/10)+' 金币 · '+new Date(o.createdAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}));
     line.className='resident-muted';ordList.append(line);
    }
-   card.append(h2,assetBar,nav,invHead,invText,ordHead,ordList);
+   card.append(h2,assetBar,nav,cosBox,invHead,invText,ordHead,ordList);
   }catch(e){
    card.innerHTML='<h2>❄ 冬日周边与庆典资产</h2><p class="resident-muted">暂未读取到冬日资产：'+e.message+'</p>';
   }

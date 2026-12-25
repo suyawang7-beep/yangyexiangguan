@@ -84,6 +84,7 @@ export function createOperations(db,dbPath,audit){
     winterOrders:hasTable('winter_orders')?db.prepare('SELECT user_id,request_id,offer_id,quantity,result,created_at FROM winter_orders ORDER BY rowid').all():[],
     winterMovements:hasTable('winter_movements')?db.prepare('SELECT id,user_id,product_id,delta,source,created_at FROM winter_movements ORDER BY id').all():[],
     winterTicketLedger:hasTable('winter_ticket_ledger')?db.prepare('SELECT user_id,source,delta,reason,created_at FROM winter_ticket_ledger ORDER BY rowid').all():[],
+    winterResidentCosmetics:hasTable('winter_resident_cosmetics')?db.prepare('SELECT user_id,avatar_frame_id,medal_id,updated_at FROM winter_resident_cosmetics ORDER BY user_id').all():[],
     winterWishes:hasTable('winter_wishes')?db.prepare('SELECT id,user_id,message,state,created_at FROM winter_wishes ORDER BY id').all():[],
     winterStamps:hasTable('winter_stamps')?db.prepare('SELECT user_id,day,coins,tickets,created_at FROM winter_stamps ORDER BY created_at,user_id,day').all():[],
     winterRolls:hasTable('winter_rolls')?db.prepare('SELECT user_id,request_id,product_id,created_at FROM winter_rolls ORDER BY created_at,user_id,request_id').all():[],

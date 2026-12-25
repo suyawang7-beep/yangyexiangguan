@@ -29,6 +29,7 @@ ALLOWED_ADDED_TABLES = frozenset({
     'winter_orders',
     'winter_movements',
     'winter_ticket_ledger',
+    'winter_resident_cosmetics',
     # Unified module open/close management (1)
     'site_modules',
     # Breeze Commission Book tables (7)
