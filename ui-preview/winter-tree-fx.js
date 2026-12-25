@@ -16,6 +16,10 @@
     desktop: { iw: 1672, ih: 941, day: '/assets/decor/winter-tree-day.webp', night: '/assets/decor/winter-tree-night.webp' },
     mobile: { iw: 1080, ih: 1920, day: '/assets/decor/winter-tree-mobile-day.webp', night: '/assets/decor/winter-tree-mobile-night.webp' },
   };
+  const NOTREE = {
+    desktop: { day: '/assets/winter-tree/bg-notree-day.webp', night: '/assets/winter-tree/bg-notree-night.webp' },
+    mobile: { day: '/assets/winter-tree/bg-notree-mobile-day.webp', night: '/assets/winter-tree/bg-notree-mobile-night.webp' },
+  };
   const TAG_ART = ['a', 'b', 'c', 'd'].map(k => `/assets/winter-tree/tag-${k}.png`);
   // 银白 / 冰蓝 / 极淡蓝紫 —— 透明细碎钻石星尘，无暖金大光球
   const COLORS = ['rgb(238,243,255)', 'rgb(182,216,255)', 'rgb(208,200,255)'];
@@ -90,7 +94,7 @@
     const st = {
       theme: opts.theme || 'night', motion: opts.motion !== false && !reduce, lowPerf: !!opts.lowPerf,
       wishes: [], mode: 'idle', T: 0, t0: 0, now: 0, raf: 0, last: 0, W: 0, H: 0, dpr: 1, lay: null, layout: '',
-      frameCost: [], autoLow: false, artUrls: null, customTagUrl: '',
+      frameCost: [], autoLow: false, artUrls: null, noTreeUrls: null, customTagUrl: '',
     };
     root.classList.add('fx-root');
     root.innerHTML = '';
@@ -99,6 +103,26 @@
     [art, veil, glow, tags, snow].forEach(n => root.appendChild(n));
     tags.setAttribute('aria-label', '公开愿签');
     const vx = veil.getContext('2d'), gx = glow.getContext('2d'), sx = snow.getContext('2d');
+    const rMask = document.createElement('canvas'), rx = rMask.getContext('2d');
+    const imgCache = new Map();
+    function getImg(url) {
+      if (!url) return null;
+      let im = imgCache.get(url);
+      if (!im) { im = new Image(); im.decoding = 'async'; im.src = url; imgCache.set(url, im); }
+      return im;
+    }
+    function currentUrls() {
+      const l = st.layout || 'desktop', t = st.theme || 'night';
+      const full = (st.artUrls && st.artUrls[l] && st.artUrls[l][t]) || ART[l][t];
+      const noTree = (st.noTreeUrls && st.noTreeUrls[l] && st.noTreeUrls[l][t]) || NOTREE[l][t];
+      return { full, noTree };
+    }
+    function syncArtLayer() {
+      const { full, noTree } = currentUrls();
+      const useNoTree = (st.mode === 'await' || st.mode === 'intro') && noTree;
+      getImg(full); if (noTree) getImg(noTree);
+      art.style.backgroundImage = useNoTree ? `url("${noTree}")` : (full ? `url("${full}")` : '');
+    }
     function el(tag, cls) { const n = document.createElement(tag); n.className = cls; if (tag === 'canvas') n.setAttribute('aria-hidden', 'true'); return n; }
 
     /* ---------- 布局：原画 cover 映射 + 真实分岔时间表 ---------- */
@@ -112,7 +136,7 @@
       const mobile = st.layout === 'mobile';
       st.dpr = Math.min(devicePixelRatio || 1, st.lowPerf ? 1 : mobile ? 1.5 : 2);
       for (const c of [glow, snow]) { c.width = Math.round(W * st.dpr); c.height = Math.round(H * st.dpr); }
-      veil.width = Math.round(W / 2); veil.height = Math.round(H / 2);
+      veil.width = Math.round(W * st.dpr); veil.height = Math.round(H * st.dpr); rMask.width = Math.round(W); rMask.height = Math.round(H);
       gx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0); sx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
       const trunk = poly(P.trunk.map(M));
       const trunkW = P.trunkW.map(w => w / 100 * dw);
@@ -179,8 +203,7 @@
         flake: M([50, mobile ? 44 : 34]), flakeR: Math.min(W, H) * (mobile ? .1 : .075),
         vortex: [trunk.p[0][0], lerp(trunk.p[0][1], H, mobile ? .3 : .26)],
       };
-      const bgUrl = (st.artUrls && st.artUrls[st.layout] && st.artUrls[st.layout][st.theme]) || ART[st.layout][st.theme];
-      art.style.backgroundImage = bgUrl ? `url("${bgUrl}")` : '';
+      syncArtLayer();
       buildIdle();
       renderTags(st.mode === 'await' || (st.mode === 'intro' && !st.tagsShown));
       if (st.mode === 'await') veilFrame(0);
@@ -333,14 +356,61 @@
       ctx.restore(); ctx.globalAlpha = 1;
     }
 
-    /* ---------- 均匀暮色滤镜（无任何黑斑遮罩、无手电筒圆圈；随树体点亮平滑回暖） ---------- */
+    /* ---------- 真正的从无到有成树层：在无树纯背景上沿树干/树枝/花冠路径逐段浮现原画树体 ---------- */
     function veilFrame(T) {
-      const day = st.theme === 'day';
-      // 0–4s 安静暮色（海面/灯塔/远山/路灯/月亮均干净自然），4.2–9.0s 随流光唤醒平滑回到 100% 原画亮度
-      const wake = easeInOut(clamp((T - 4.2) / 4.8));
-      const br = lerp(day ? .84 : .60, 1, wake);
-      const sat = lerp(day ? .92 : .84, 1, wake);
-      art.style.filter = wake >= .999 ? '' : `brightness(${br.toFixed(3)}) saturate(${sat.toFixed(3)})`;
+      const L = st.lay, dpr = st.dpr;
+      vx.setTransform(1, 0, 0, 1, 0, 0);
+      vx.globalCompositeOperation = 'source-over';
+      vx.clearRect(0, 0, veil.width, veil.height);
+      if (T < 4.0) return; // 0–4s 完全无树，海面、灯塔、远山、城堡、月亮与路灯 100% 正常可见
+      const { full } = currentUrls();
+      const im = getImg(full);
+      if (!im || !im.complete || !im.naturalWidth) return;
+      // 1. 在 rMask 上构建柔和生长遮罩（只随流光经过树干、枝条与已抵达花冠点渐进显现）
+      rx.setTransform(1, 0, 0, 1, 0, 0);
+      rx.globalCompositeOperation = 'source-over';
+      rx.clearRect(0, 0, st.W, st.H);
+      const revealPath = (pl, maxD, rFn, alpha) => {
+        if (maxD <= 0) return;
+        for (let d = 0; d <= maxD; d += Math.max(5, L.unit * .32)) {
+          const pt = at(pl, d), u = d / (pl.len || 1);
+          const edge = clamp((maxD - d) / (L.unit * 2.2));
+          const r = rFn(pt[2], u) * (.65 + .35 * edge);
+          rx.globalAlpha = alpha * (.35 + .65 * edge);
+          rx.drawImage(SOFT, pt[0] - r, pt[1] - r, r * 2, r * 2);
+        }
+      };
+      // 4.0–5.9s 主干由下向上浮现
+      const tf = easeInOut(clamp((T - 4.0) / 1.9)) * L.trunk.len;
+      revealPath(L.trunk, tf, idx => L.trunkW[Math.min(Math.floor(idx), L.trunkW.length - 1)] * 1.15, .95);
+      // 4.5–8.0s 各级分枝在交叉点自然分流并逐段浮现
+      for (const b of L.branches) {
+        if (T <= b.t0) continue;
+        const p = easeInOut(clamp((T - b.t0) / (b.t1 - b.t0 || 1)));
+        revealPath(b.own, p * b.own.len, (_, u) => L.unit * lerp(2.1, 1.4, u), .9);
+      }
+      // 5.5–8.6s 枝梢霜花随星尘汇聚逐层浮现
+      for (let di = 0; di < dust.length; di += 2) { const d = dust[di];
+        if (d.arr < 0 || d.hx == null) continue;
+        const u = easeOut(clamp((T - d.arr) / 1.05));
+        const r = d.wakeR * 1.35 * u;
+        rx.globalAlpha = .82 * u;
+        rx.drawImage(SOFT, d.hx - r, d.hy - r, r * 2, r * 2);
+      }
+      // 8.5–9.8s 平滑补齐最后微隙，无缝衔接完整原画
+      const finish = easeInOut(clamp((T - 8.5) / 1.3));
+      if (finish > 0) {
+        rx.globalAlpha = finish;
+        rx.fillStyle = '#fff';
+        rx.fillRect(0, 0, st.W, st.H);
+      }
+      rx.globalAlpha = 1;
+      // 2. 用 rMask 裁剪绘制与 CSS cover 完全像素对齐的完整原画
+      vx.drawImage(rMask, 0, 0, veil.width, veil.height);
+      vx.globalCompositeOperation = 'source-in';
+      vx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      vx.drawImage(im, L.ox, L.oy, L.dw, L.dh);
+      vx.globalCompositeOperation = 'source-over';
     }
 
     /* ---------- 独立叠加的银白细流光（树干攀升 + 枝条交叉处逐级分流） ---------- */
@@ -742,7 +812,7 @@
     function stop() { if (st.raf) cancelAnimationFrame(st.raf); st.raf = 0; gx.clearRect(0, 0, st.W, st.H); sx.clearRect(0, 0, st.W, st.H); }
     function finishIntro() {
       st.mode = 'idle'; dust = []; stars = [];
-      veil.classList.remove('on'); art.style.filter = ''; revealTags();
+      veil.classList.remove('on'); art.style.filter = ''; syncArtLayer(); revealTags();
       if (!st.uiShown) { st.uiShown = true; opts.onUi && opts.onUi(); }
       opts.onState && opts.onState('idle');
       opts.onIntroDone && opts.onIntroDone();
@@ -753,7 +823,7 @@
         if (!st.motion) { finishIntro(); return false; }
         ny = null; wishStar = null; motes = []; comets = [];
         st.mode = 'await'; st.T = 0; st.tagsShown = false; st.uiShown = false;
-        renderTags(true); veil.classList.add('on'); veilFrame(0);
+        syncArtLayer(); renderTags(true); veil.classList.add('on'); veilFrame(0);
         opts.onState && opts.onState('await'); start(); return true;
       },
       playIntro() {
@@ -761,7 +831,8 @@
         setupIntro(); st.mode = 'intro'; st.T = 0; opts.onState && opts.onState('intro'); start();
       },
       skipIntro() { if (st.mode === 'await' || st.mode === 'intro') finishIntro(); },
-      setTheme(t) { st.theme = t; const bgUrl = (st.artUrls && st.artUrls[st.layout] && st.artUrls[st.layout][t]) || ART[st.layout][t]; art.style.backgroundImage = bgUrl ? `url("${bgUrl}")` : ''; root.dataset.theme = t; if (st.mode === 'await') veilFrame(0); },
+      setTheme(t) { st.theme = t; syncArtLayer(); root.dataset.theme = t; if (st.mode === 'await') veilFrame(0); },
+      setNoTreeUrls(urls) { st.noTreeUrls = urls || null; syncArtLayer(); },
       setArtUrls(urls) { st.artUrls = urls || null; api.setTheme(st.theme); },
       setTagArt(url) { const next = url || ''; if (next !== st.customTagUrl) { st.customTagUrl = next; renderTags(st.mode === 'await' || (st.mode === 'intro' && !st.tagsShown)); } },
       setMotion(on) {
