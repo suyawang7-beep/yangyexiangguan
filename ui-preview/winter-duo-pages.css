@@ -1,0 +1,919 @@
+* {
+  box-sizing: border-box;
+}
+html, body {
+  margin: 0;
+  min-height: 100%;
+}
+body.wduo {
+  margin: 0;
+  color: #254571;
+  font: clamp(15px, 1.18vw, 20px)/1.55 "PingFang SC", "Microsoft Yahei", system-ui, sans-serif;
+  background: #deebff;
+  overflow-x: hidden;
+}
+body.wduo button,
+body.wduo input,
+body.wduo textarea,
+body.wduo select {
+  font: inherit;
+  color: inherit;
+}
+body.wduo button {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  transition: 0.22s;
+  touch-action: manipulation;
+}
+body.wduo button:hover:not(:disabled) {
+  filter: brightness(1.045);
+  translate: 0 -2px;
+}
+body.wduo button:active:not(:disabled) {
+  scale: 0.96;
+}
+body.wduo button:disabled {
+  cursor: default;
+  opacity: 0.62;
+}
+body.wduo a {
+  color: inherit;
+  text-decoration: none;
+}
+body.wduo svg.w-ico {
+  width: 1.22em;
+  height: 1.22em;
+  vertical-align: -0.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+/* Full-bleed sky, wooden desk, and snow canvas */
+#sky,
+#wood,
+#snow-cv {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#sky {
+  background: var(--sea) center/cover no-repeat;
+  z-index: 0;
+}
+#wood {
+  display: none;
+  z-index: 0;
+}
+#snow-cv {
+  z-index: 1;
+}
+body.wduo.room #wood {
+  display: none;
+}
+body.wduo.room #sky {
+  border: 0;
+  inset: 0;
+  background: var(--desk) center/cover no-repeat;
+}
+body.wduo.room #snow-cv {
+  clip-path: inset(0 0 54%);
+}
+
+/* Header, main, bottom dock */
+.wduo-wrap {
+  position: relative;
+  z-index: 2;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.wduo-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0 auto;
+  width: 90%;
+  gap: 0.85em;
+  padding: 2.8vh 0 1.8vh;
+  z-index: 3;
+}
+.wduo-header .back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: 1.15em;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  margin-right: auto;
+  white-space: nowrap;
+}
+.wduo-header .back-link .sep {
+  opacity: 0.45;
+  margin: 0 0.15em;
+}
+.wduo-header .icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1em;
+  height: 2.1em;
+  border-radius: 50%;
+}
+.wduo-header .icon-btn:hover {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+/* Glass surfaces */
+.glass,
+.pill,
+.sheet {
+  background: linear-gradient(130deg, #ffffffb8, #dfeaff99 53%, #ede8ffb5);
+  backdrop-filter: blur(19px);
+  -webkit-backdrop-filter: blur(19px);
+  border: 1px solid #fff;
+  box-shadow: 0 9px 30px #375d951a, inset 0 0 8px #fff7;
+  border-radius: 1.6em;
+}
+.pill,
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  padding: 0.38em 1.1em;
+  border-radius: 4em;
+  font-size: 0.88em;
+  white-space: nowrap;
+}
+.cta,
+.active {
+  background: linear-gradient(145deg, #96b7f4, #8388d7);
+  color: #fff;
+  box-shadow: inset 0 1px 2px #fff9, 0 3px 9px #5966aa28;
+}
+.pill {
+  background: #ffffffc4;
+}
+
+/* Main stage */
+.wduo-main {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(78vw, 1420px);
+  margin: auto;
+  min-height: 74svh;
+  gap: 5%;
+  animation: rise 0.5s backwards;
+}
+
+/* Office: Left Polaroid card */
+.paper {
+  width: 32%;
+  background: #fffdfa !important;
+  padding: 1.25%;
+  box-shadow: 0 14px 26px #27407138, 0 3px 0 #e0dee8;
+  border-radius: 0.42em;
+  transform: perspective(850px) rotate(-5deg);
+  font-size: 1.02em;
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+}
+.paper:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(108deg, transparent 36%, #fffa, transparent 60%) 120%/360% 100%;
+}
+.paper:hover:after {
+  animation: glint 0.85s forwards;
+}
+.photo {
+  display: block;
+  aspect-ratio: 0.89;
+  background-color: #ecf4ff;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  border-radius: 0.18em;
+  margin-bottom: 0.65em;
+}
+.photo.contain {
+  background-size: 86%;
+}
+.paper-title {
+  display: block;
+  font-weight: 600;
+  color: #2c4a76;
+  font-size: 0.96em;
+}
+.bar {
+  display: flex;
+  gap: 0.8em;
+  align-items: center;
+  padding: 0.45em 6% 0.25em;
+  font-size: 0.8em;
+}
+.bar i {
+  flex: 1;
+  background: #edeaf7;
+  height: 0.56em;
+  border-radius: 1em;
+  overflow: hidden;
+}
+.bar u {
+  display: block;
+  background: linear-gradient(90deg, #f3bace, #979be8);
+  height: 100%;
+  transition: width 0.6s;
+}
+
+/* Office: Right commission panel */
+.panel {
+  width: 62%;
+  padding: 2em 2.2em;
+  overflow: hidden;
+  background: linear-gradient(150deg, #e6f1ffb8, #cddcf9ab, #e6ebffcf);
+}
+.tabs {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  margin-bottom: 1.35em;
+}
+.tabs button {
+  flex: 1;
+  padding: 0.48em 0;
+  font-size: 0.92em;
+  white-space: nowrap;
+}
+.tabs i.tab-slider {
+  position: absolute;
+  width: 25%;
+  height: 100%;
+  border-radius: 3em;
+  transition: transform 0.36s cubic-bezier(.22,.68,.28,1);
+  z-index: -1;
+}
+.tabs .on {
+  color: #fff;
+}
+.list {
+  display: grid;
+  gap: 0.95em;
+  animation: slide 0.34s;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 2.35fr) 0.7fr 1.05fr 1.05fr;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.95em 4%;
+  background: linear-gradient(110deg, #ffffffc9, #f2f6ff8f);
+  border: 1px solid #fff;
+  border-radius: 1em;
+  mask:
+    radial-gradient(circle at left, transparent 0.48em, #000 0.53em) left/51% 100% no-repeat,
+    radial-gradient(circle at right, transparent 0.48em, #000 0.53em) right/51% 100% no-repeat;
+  -webkit-mask:
+    radial-gradient(circle at left, transparent 0.48em, #000 0.53em) left/51% 100% no-repeat,
+    radial-gradient(circle at right, transparent 0.48em, #000 0.53em) right/51% 100% no-repeat;
+}
+.row-title {
+  min-width: 0;
+}
+.row-title strong {
+  display: block;
+  font-weight: 600;
+  font-size: 0.96em;
+  color: #213e6b;
+}
+.row-title span {
+  display: block;
+  font-size: 0.74em;
+  color: #536c92;
+  margin-top: 0.15em;
+  line-height: 1.38;
+}
+.row small.prog {
+  color: #6569af;
+  border-left: 1px solid #879dcc55;
+  text-align: center;
+  font-size: 0.85em;
+}
+.row button,
+.row a.row-btn {
+  padding: 0.4em 0.55em;
+  font-size: 0.84em;
+  text-align: center;
+  border-radius: 4em;
+}
+.row.muted {
+  opacity: 0.72;
+}
+.reward {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32em;
+  font-size: 0.86em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.coin,
+.ticket-fallback {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4em;
+  height: 1.4em;
+  border-radius: 50%;
+  background: linear-gradient(130deg, #fff4ad, #edaf54);
+  color: #fff9cf;
+  box-shadow: 0 2px 1px #c58a45, inset 0 0 0 2px #ffec9c;
+  font-style: normal;
+  font-size: 0.85em;
+}
+.ticket-fallback {
+  border-radius: 0.18em;
+  background: #f5bdd6;
+  color: #fff;
+  transform: rotate(-10deg);
+  box-shadow: 0 2px 1px #be8bba, inset 0 0 0 2px #ffe3ef;
+  width: 1.65em;
+  height: 1.15em;
+}
+.ticket-img {
+  width: 1.55em;
+  height: 1.55em;
+  object-fit: contain;
+  display: inline-block;
+  vertical-align: middle;
+  filter: none;
+}
+.note {
+  text-align: center;
+  font-size: 0.78em;
+  margin-top: 1.45em;
+  color: #50648a;
+}
+.note:before,
+.note:after {
+  content: "";
+  display: inline-block;
+  width: 8%;
+  border-top: 1px solid #7894b6aa;
+  vertical-align: middle;
+  margin: 0 0.85em;
+}
+
+/* Resident Space: Window desk, Acrylic Passport Stand, Profile card */
+body.wduo.room .wduo-main {
+  width: min(72vw, 1260px);
+  min-height: 70svh;
+}
+.stand {
+  width: 46%;
+  position: relative;
+  border: 4px double #fff;
+  border-radius: 1em;
+  padding: 1%;
+  background: #f3faff58;
+  box-shadow: 0 8px 3px #95abd566, 0 18px 14px #77648838, inset 0 0 9px #fff;
+}
+.stand:before {
+  content: "";
+  position: absolute;
+  inset: 99% -17% -15% 5%;
+  background: linear-gradient(#6349613a, transparent);
+  transform: skewX(55deg);
+  filter: blur(5px);
+  pointer-events: none;
+}
+.stand:after {
+  content: "";
+  position: absolute;
+  left: -1%;
+  bottom: -6%;
+  width: 102%;
+  height: 6%;
+  background: linear-gradient(#fff9, #c0c9e188, #fff);
+  border: 1px solid #fff;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.cardbtn {
+  width: 100%;
+  display: block;
+}
+.pass {
+  position: relative;
+  display: block;
+  aspect-ratio: 1.777;
+  width: 100%;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  container-type: inline-size;
+  filter: drop-shadow(0 3px 2px #54668844);
+  color: #28598c;
+  text-align: left;
+}
+.pass:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.12;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.5' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='gray' filter='url(%23f)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+.pass-avatar-slot {
+  position: absolute;
+  width: 26%;
+  aspect-ratio: 1;
+  left: 9.2%;
+  top: 25%;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #d7ebff, #ece3ff);
+  color: #234470;
+  font-weight: 700;
+  font-size: 9cqw;
+  overflow: visible;
+}
+.pass-avatar-slot img.av-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+.pass-avatar-slot img.av-frame {
+  position: absolute;
+  inset: -18%;
+  width: 136%;
+  height: 136%;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 2;
+}
+.pass b.pf {
+  position: absolute;
+  left: 65%;
+  right: 6%;
+  font-size: 3.1cqw;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bird {
+  position: absolute;
+  bottom: -20%;
+  left: -18%;
+  width: 31%;
+  z-index: 2;
+  filter: drop-shadow(4px 8px 4px #624d6c40);
+}
+.bird img {
+  display: block;
+  width: 100%;
+  animation: breathe 3s infinite;
+  transform-origin: bottom;
+}
+.bird:hover {
+  rotate: 8deg;
+}
+
+.profile {
+  width: 46%;
+  padding: 1.35em 1.65em;
+  text-align: center;
+}
+.line,
+.badges,
+.stats,
+.actions,
+.wduo-dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+.line strong.nick {
+  font-size: 1.45em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.title-btn {
+  margin-top: 0.55em;
+  font-size: 0.92em;
+  color: #365685;
+}
+.badges {
+  margin: 0.95em 0;
+  justify-content: space-evenly;
+}
+.medal {
+  width: 4.1em;
+  height: 4.1em;
+  flex: none;
+  border-radius: 50%;
+  border: 3px double #fff;
+  background: linear-gradient(145deg, #fff, #97b8e2);
+  box-shadow: 0 3px 6px #516ba948;
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+}
+.medal.empty {
+  border: 2px dashed #9cb5db;
+  background: rgba(255, 255, 255, 0.45);
+  box-shadow: none;
+  color: #6b85ab;
+  font-size: 0.72em;
+}
+.medal img {
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+  filter: none;
+}
+.stats {
+  border-top: 1px solid #7894bd60;
+  padding-top: 0.9em;
+  font-size: 0.88em;
+}
+.stats button {
+  flex: 1;
+  padding: 0.25em 0;
+}
+.stats button + button,
+.wduo-dock button + button {
+  border-left: 1px solid #637fab50;
+}
+
+/* Bottom 5-entry dock */
+.wduo-dock {
+  margin: 0 auto 2em;
+  width: min(60vw, 940px);
+  padding: 0.78em 0;
+  border-radius: 4em;
+  background: #ffffffa8;
+  position: relative;
+  z-index: 2;
+}
+.wduo-dock button {
+  flex: 1;
+  font-size: 0.94em;
+}
+.wduo-dock button:hover {
+  scale: 1.08;
+}
+
+/* Dialogs & Bottom Drawers */
+dialog.wduo-dlg {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: auto;
+  width: min(94vw, 620px);
+  color: #254571;
+  overflow: visible;
+}
+dialog.wduo-dlg::backdrop {
+  background: #29426d46;
+  backdrop-filter: blur(8px);
+}
+dialog.wduo-dlg.drawer {
+  margin: auto auto 2vh;
+}
+.sheet {
+  position: relative;
+  padding: 1.6em 1.5em;
+  background: linear-gradient(140deg, #fafdff, #e9f2fff0, #f6effff5);
+  max-height: 86dvh;
+  overflow: auto;
+  animation: rise 0.32s;
+  text-align: center;
+}
+dialog.wduo-dlg.drawer .sheet {
+  animation: pull 0.36s;
+}
+.sheet h2 {
+  font-size: 1.18em;
+  margin: 0 0 0.85em;
+}
+.sheet h3 {
+  font-size: 0.98em;
+  margin: 1.1em 0 0.5em;
+  text-align: left;
+  color: #274473;
+}
+.sheet .close {
+  position: absolute;
+  right: 0.85em;
+  top: 0.6em;
+  font-size: 1.4em;
+  width: 1.8em;
+  height: 1.8em;
+  border-radius: 50%;
+}
+.sheet .line {
+  padding: 0.72em 0.35em;
+  border-bottom: 1px solid #829ec133;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font-size: 0.9em;
+}
+.sheet p {
+  font-size: 0.88em;
+  line-height: 1.6;
+}
+.sheet .actions {
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 1.1em;
+}
+.sheet input,
+.sheet textarea,
+.sheet select {
+  width: 100%;
+  padding: 0.6em 0.9em;
+  background: #fff;
+  border: 1px solid #ccd9f0;
+  border-radius: 0.9em;
+  margin: 0.35em 0;
+  text-align: left;
+}
+.sheet textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+.sheet .field-label {
+  display: block;
+  text-align: left;
+  font-size: 0.85em;
+  font-weight: 600;
+  margin-top: 0.6em;
+  color: #2b4a7a;
+}
+.sheet .cos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+  gap: 0.65em;
+  margin: 0.6em 0;
+}
+.sheet .cos-tile {
+  padding: 0.65em;
+  border-radius: 0.9em;
+  background: #fff;
+  border: 1.5px solid #d2e0f5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35em;
+  font-size: 0.82em;
+}
+.sheet .cos-tile.eq {
+  border-color: #5b82cc;
+  background: #f4f8ff;
+}
+.sheet .cos-tile img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+}
+.sheet .quiz-q {
+  text-align: left;
+  padding: 0.75em;
+  margin: 0.6em 0;
+  border-radius: 0.9em;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid #d5e2f5;
+}
+.sheet .quiz-opt {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0.35em 0;
+  font-size: 0.88em;
+  cursor: pointer;
+}
+.sheet .quiz-opt input {
+  width: auto;
+  margin: 0;
+}
+.view {
+  margin: 1.1em auto;
+  perspective: 950px;
+  touch-action: none;
+  user-select: none;
+  position: relative;
+}
+.view .pass {
+  cursor: grab;
+  filter: drop-shadow(0 2px #d8d6df) drop-shadow(0 3px #c7cbd5) drop-shadow(0 10px 9px #56658940);
+}
+.view .paper {
+  width: min(76%, 34vh);
+  padding: 10px;
+  transform: none;
+  margin: auto;
+}
+.auth-card {
+  width: min(92vw, 520px);
+  margin: auto;
+  padding: 2em 1.8em;
+  text-align: center;
+}
+.auth-card h2 {
+  margin: 0 0 0.5em;
+}
+.pop {
+  position: fixed;
+  z-index: 90;
+  left: 50%;
+  bottom: 11%;
+  transform: translateX(-50%);
+  background: #354e77ef;
+  color: #fff;
+  padding: 0.6em 1.35em;
+  border-radius: 2em;
+  max-width: 90vw;
+  font-size: 0.88em;
+  pointer-events: none;
+  text-align: center;
+}
+.pop:empty {
+  display: none;
+}
+.fly {
+  position: fixed;
+  z-index: 80;
+  pointer-events: none;
+}
+
+@keyframes rise {
+  from { opacity: 0; translate: 0 24px; }
+}
+@keyframes slide {
+  from { opacity: 0; translate: 14px; }
+}
+@keyframes pull {
+  from { translate: 0 55%; opacity: 0; }
+}
+@keyframes breathe {
+  50% { scale: 1.025 0.965; }
+}
+@keyframes glint {
+  to { background-position: 0%; }
+}
+
+@media (max-width: 980px) {
+  .wduo-main,
+  body.wduo.room .wduo-main {
+    width: 92%;
+  }
+  .panel,
+  .profile {
+    padding: 1.2em;
+  }
+  .wduo-dock {
+    width: 84%;
+  }
+}
+
+@media (max-width: 760px) {
+  body.wduo {
+    font-size: 14px;
+  }
+  .wduo-header {
+    width: 94%;
+    gap: 0.45em;
+    padding: 1.8vh 0 1.2vh;
+  }
+  .wduo-header .back-link {
+    font-size: 1.05em;
+  }
+  .wduo-header .pill {
+    padding: 0.36em 0.72em;
+    font-size: 0.82em;
+  }
+  .wduo-main,
+  body.wduo.room .wduo-main {
+    width: 94%;
+    flex-direction: column;
+    gap: 1.6em;
+    justify-content: flex-start;
+    margin: 0.8em auto 1.6em;
+    min-height: 0;
+  }
+  .paper {
+    width: min(46vw, 200px);
+    padding: 7px;
+    font-size: 0.88em;
+  }
+  .panel,
+  .profile {
+    width: min(100%, 510px);
+    padding: 1em 0.75em;
+  }
+  .tabs button {
+    font-size: 0.86em;
+  }
+  .tabs svg.w-ico {
+    display: none;
+  }
+  .row {
+    padding: 0.88em 3.5%;
+    grid-template-columns: minmax(0, 1.95fr) 0.58fr 0.92fr 0.96fr;
+  }
+  .list {
+    gap: 0.7em;
+  }
+  body.wduo.room #sky {
+    background-size: auto 78%;
+    background-position: 4% 0;
+    background-repeat: no-repeat;
+    background-color: #eddeda;
+  }
+  body.wduo.room #wood {
+    display: block;
+    top: 66%;
+    background: var(--desk) 50% bottom/auto 230%;
+    mask: linear-gradient(transparent, #000 28%);
+    -webkit-mask: linear-gradient(transparent, #000 28%);
+  }
+  body.wduo.room #snow-cv {
+    clip-path: inset(0 0 65%);
+  }
+  body.wduo.room .wduo-main {
+    gap: 2.4em;
+    margin-top: 7vh;
+  }
+  .stand {
+    width: min(74vw, 370px);
+    background: #fff8;
+  }
+  .bird {
+    left: -13%;
+    width: 28%;
+  }
+  .profile {
+    padding: 1em 1.1em;
+  }
+  .badges {
+    margin: 0.7em 0;
+  }
+  .wduo-dock {
+    width: 94%;
+    gap: 0;
+    padding: 0.65em 0 calc(0.65em + env(safe-area-inset-bottom, 0px));
+  }
+  .wduo-dock svg.w-ico {
+    display: block;
+    margin: 0 auto 0.22em;
+  }
+  dialog.wduo-dlg.drawer {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: 100%;
+  }
+  dialog.wduo-dlg.drawer .sheet {
+    border-radius: 1.6em 1.6em 0 0;
+    padding-bottom: calc(2em + env(safe-area-inset-bottom, 0px));
+  }
+  dialog.wduo-dlg.drawer h2 {
+    touch-action: none;
+  }
+  dialog.wduo-dlg.drawer h2:before {
+    content: "";
+    display: block;
+    width: 40px;
+    border-top: 4px solid #8296bb55;
+    border-radius: 3px;
+    margin: -0.45em auto 0.6em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.wduo * {
+    animation-duration: 0.01s !important;
+    transition: none !important;
+  }
+  #snow-cv {
+    display: none;
+  }
+}

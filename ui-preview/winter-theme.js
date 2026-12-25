@@ -560,7 +560,7 @@
   }
  }
  function renderTopIdentity(identity){
-  if(!identity||!identity.nickname)return;
+  if(!identity||!identity.nickname||document.body.classList.contains('wduo'))return;
   const host=document.querySelector('.site-header .nav-inner, .site-header, header .nav, header');
   if(!host)return;
   let chip=el('buzhi-top-identity');

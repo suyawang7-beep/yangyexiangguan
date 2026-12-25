@@ -172,14 +172,70 @@ export const WINTER_ASSET_HELP = {
     pages: ['冬日庆典', '岛民事务所'],
     region: '事务所全屏背景（1672×941）',
     recommendation: '1672×941 WebP',
-    description: '冬日主题下岛民事务所背景图，未上传时使用随包默认图。'
+    description: '岛民事务所海湾远景背景图，未上传时使用随包默认图。'
+  },
+  'decor/winter-office-photo.webp': {
+    label: '岛民事务所 · 每日委托初雪合影拍立得',
+    pages: ['冬日庆典', '岛民事务所'],
+    region: '左侧拍立得主画芯（511×575）',
+    recommendation: '511×575 竖幅合影 WebP',
+    description: '每日委托左侧主题拍立得，未上传时使用随包默认图。'
+  },
+  'decor/winter-office-house.webp': {
+    label: '岛民事务所 · 更多入口/初来海湾封面',
+    pages: ['冬日庆典', '岛民事务所'],
+    region: '左侧主题封面（418×418）',
+    recommendation: '418×418 透明底 WebP',
+    description: '更多入口/初遇委托左侧封面，未上传时使用随包默认图。'
+  },
+  'decor/winter-office-lighthouse.webp': {
+    label: '岛民事务所 · 每周委托灯塔来信封面',
+    pages: ['冬日庆典', '岛民事务所'],
+    region: '左侧主题封面（418×418）',
+    recommendation: '418×418 透明底 WebP',
+    description: '每周委托左侧封面，未上传时使用随包默认图。'
+  },
+  'decor/winter-office-tree.webp': {
+    label: '岛民事务所 · 限定委托雪夜心愿封面',
+    pages: ['冬日庆典', '岛民事务所'],
+    region: '左侧主题封面（418×418）',
+    recommendation: '418×418 透明底 WebP',
+    description: '限定委托左侧封面，未上传时使用随包默认图。'
   },
   'decor/winter-space-desk.webp': {
     label: '岛民空间 · 临窗收藏桌背景',
     pages: ['冬日庆典', '个人中心'],
-    region: '个人中心冬日全屏背景（1672×941）',
+    region: '个人中心临窗雪景与收藏桌（1672×941）',
     recommendation: '1672×941 WebP',
-    description: '冬日主题下个人中心背景图，未上传时使用随包默认图。'
+    description: '岛民空间临窗收藏桌背景图，未上传时使用随包默认图。'
+  },
+  'decor/winter-space-bird.webp': {
+    label: '岛民空间 · 桌面红围巾肥啾摆件',
+    pages: ['冬日庆典', '个人中心'],
+    region: '通行证卡座左下角肥啾摆件（418×418）',
+    recommendation: '418×418 透明底 WebP',
+    description: '桌面可点击肥啾摆件，未上传时使用随包默认图。'
+  },
+  'decor/winter-pass-blue.webp': {
+    label: '岛民空间 · 冰川蓝通行证卡面',
+    pages: ['冬日庆典', '个人中心'],
+    region: '通行证卡座正面（1672×941 透明齿边）',
+    recommendation: '1672×941 透明底 WebP（保持文字锚点）',
+    description: '岛民空间蓝白常驻通行证卡面，未上传时使用随包默认图。'
+  },
+  'decor/winter-pass-pink.webp': {
+    label: '岛民空间 · 雾粉紫冬日通行证卡面',
+    pages: ['冬日庆典', '个人中心'],
+    region: '通行证卡座正面（1672×941 透明齿边）',
+    recommendation: '1672×941 透明底 WebP（保持文字锚点）',
+    description: '岛民空间冬日粉紫通行证卡面，未上传时使用随包默认图。'
+  },
+  'decor/winter-pass-back.webp': {
+    label: '岛民空间 · 通行证共用背面',
+    pages: ['冬日庆典', '个人中心'],
+    region: '通行证翻面背面（1672×941）',
+    recommendation: '1672×941 WebP',
+    description: '通行证翻面背面图，未上传时使用随包默认图。'
   },
   'decor/studio-char-duo.webp': {
     label: '岛民工坊 · 吱菜双人透明立绘',

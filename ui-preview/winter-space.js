@@ -1,0 +1,728 @@
+(() => {
+  'use strict';
+
+  const $ = (s) => document.querySelector(s);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const token = () => sessionStorage.getItem('buzhi-online-token') || '';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const ICONS = [
+    'M20 5H5a2 2 0 0 0-2 2v12h18V8H5M21 12h-6v4h6', // 0 wallet
+    'M4 20V10a8 8 0 0 1 16 0v10ZM8 20v-6h8v6M10 8h4', // 1 bag
+    'M3 8h16v13H3zM6 4h16v13', // 2 collection
+    'M3 7l9-4 9 4v11l-9 4-9-4zM3 7l9 4 9-4M12 11v11M8 5l9 4', // 3 orders
+    'M3 4h18v16H3zM3 16l6-6 5 5 3-3 4 4M16 8h1', // 4 memories
+    'M14 5l-7 7 7 7', // 5 back
+    'M12 3v3m0 12v3M3 12h3m12 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0', // 6 gear
+    'M10 5a2 2 0 1 1 2 2v3L2 18h20l-10-8', // 7 hanger
+  ];
+  const ico = (i) => `<svg class="w-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[i]}"/></svg>`;
+  const DOCK_NAMES = ['钱包', '背包', '收藏', '订单', '回忆'];
+
+  const ART = {
+    desk: '/assets/winter-duo/desk.webp',
+    bird: '/assets/winter-duo/bird.png',
+    blue: '/assets/winter-duo/blue.webp',
+    pink: '/assets/winter-duo/pink.webp',
+    back: '/assets/winter-duo/back.webp',
+    ticketIcon: '',
+    ticketFull: '',
+  };
+
+  let state = {
+    loggedIn: false,
+    verified: false,
+    me: null,
+    center: null,
+    cosmetics: null,
+    tickets: 0,
+    passport: null,
+    orders: [],
+    mail: [],
+    islandItems: [],
+    wish: null,
+    passFace: 0, // visual preview face (0=blue, 1=pink)
+    busy: false,
+  };
+
+  let toastTimer = null;
+  function toast(msg) {
+    const pop = $('#w-pop');
+    if (!pop) return;
+    pop.textContent = msg;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { pop.textContent = ''; }, 2600);
+  }
+
+  function applyArtVars() {
+    document.body.style.setProperty('--desk', `url("${ART.desk}")`);
+    document.body.style.setProperty('--blue', `url("${ART.blue}")`);
+    document.body.style.setProperty('--pink', `url("${ART.pink}")`);
+    document.body.style.setProperty('--back', `url("${ART.back}")`);
+  }
+
+  async function loadManifest() {
+    try {
+      const r = await fetch('/api/assets-manifest', { cache: 'no-store' });
+      if (!r.ok) return;
+      const obj = await r.json();
+      const m = obj.data || obj;
+      const a = m.assets || {}, v = m.versions || {};
+      const pick = (slot, fallback) => a[slot] ? `/assets/${slot}?v=${v[slot] || 1}` : fallback;
+      ART.desk = pick('decor/winter-space-desk.webp', ART.desk);
+      ART.bird = pick('decor/winter-space-bird.webp', ART.bird);
+      ART.blue = pick('decor/winter-pass-blue.webp', ART.blue);
+      ART.pink = pick('decor/winter-pass-pink.webp', ART.pink);
+      ART.back = pick('decor/winter-pass-back.webp', ART.back);
+      ART.ticketIcon = a['decor/gacha-ticket-icon.webp'] ? `/assets/decor/gacha-ticket-icon.webp?v=${v['decor/gacha-ticket-icon.webp'] || 1}` : '';
+      ART.ticketFull = a['decor/gacha-ticket-full.webp'] ? `/assets/decor/gacha-ticket-full.webp?v=${v['decor/gacha-ticket-full.webp'] || 1}` : '';
+      applyArtVars();
+    } catch {}
+  }
+
+  async function api(path, body) {
+    const t = token();
+    if (!t) throw Object.assign(Error('请先登录岛民账号'), { status: 401 });
+    const r = await fetch('/api/' + path, {
+      method: body !== undefined ? 'POST' : 'GET',
+      cache: 'no-store',
+      headers: {
+        Authorization: 'Bearer ' + t,
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      },
+      signal: AbortSignal.timeout(15000),
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(Error(data.error || '请求失败'), { status: r.status });
+    return data;
+  }
+
+  function bjDate(iso) {
+    if (!iso) return '';
+    const d = new Date(Date.parse(iso) + 28800000);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toISOString().slice(0, 10).replace(/-/g, '.');
+  }
+
+  function daysSince(iso) {
+    if (!iso) return 1;
+    const ms = Date.now() - Date.parse(iso);
+    return Math.max(1, Math.floor(ms / 86400000) + 1);
+  }
+
+  function coinIcon() {
+    return '<i class="coin" aria-hidden="true">✦</i>';
+  }
+  function ticketIcon() {
+    if (ART.ticketIcon) {
+      return `<img class="ticket-img" src="${esc(ART.ticketIcon)}" alt="永久扭蛋券" onerror="this.outerHTML='<i class=ticket-fallback>♡</i>'">`;
+    }
+    return '<i class="ticket-fallback" aria-hidden="true">♡</i>';
+  }
+
+  function anim(el, frames, duration = 420) {
+    if (!el || !el.animate) return { finished: Promise.resolve() };
+    return el.animate(frames, {
+      duration: reduce ? 1 : duration,
+      easing: 'cubic-bezier(.2,.68,.28,1)',
+    });
+  }
+
+  const dlg = () => $('#w-dlg');
+  function closeModal() {
+    const d = dlg();
+    if (d && d.open) d.close();
+  }
+  function openModal(title, bodyHtml, drawer = false) {
+    const d = dlg();
+    if (!d) return;
+    d.className = 'wduo-dlg' + (drawer ? ' drawer' : '');
+    d.innerHTML = `<div class="sheet"><button type="button" class="close" aria-label="关闭" id="w-dlg-close">×</button><h2>${esc(title)}</h2>${bodyHtml}</div>`;
+    d.querySelector('#w-dlg-close').onclick = closeModal;
+    d.onclick = (e) => { if (e.target === d) closeModal(); };
+    if (!d.open) d.showModal();
+    const h = d.querySelector('h2');
+    if (h) {
+      h.onpointerdown = (e) => {
+        h.setPointerCapture(e.pointerId);
+        h.onpointerup = (u) => { if (u.clientY - e.clientY > 55) closeModal(); };
+      };
+    }
+  }
+
+  async function refreshAll() {
+    if (!token()) {
+      state.loggedIn = false;
+      state.verified = false;
+      render();
+      return;
+    }
+    try {
+      const me = await api('me');
+      state.loggedIn = true;
+      state.me = me;
+      state.verified = me.membership?.status === 'verified';
+      const [center, cos, tk, pass, ord, mail, items, wish] = await Promise.all([
+        state.verified ? api('resident').catch(() => null) : Promise.resolve(null),
+        state.verified ? api('winter/cosmetics').catch(() => null) : Promise.resolve(null),
+        state.verified ? api('winter/tickets').catch(() => ({ balance: 0 })) : Promise.resolve({ balance: 0 }),
+        state.verified ? api('winter/passport').catch(() => null) : Promise.resolve(null),
+        state.verified ? api('winter/orders').catch(() => ({ items: [] })) : Promise.resolve({ items: [] }),
+        api('island-mail').catch(() => ({ items: [] })),
+        api('island-items').catch(() => ({ items: [] })),
+        state.verified ? api('winter/my-wish').catch(() => ({ wish: null })) : Promise.resolve({ wish: null }),
+      ]);
+      state.center = center;
+      state.cosmetics = cos;
+      state.tickets = tk?.balance || 0;
+      state.passport = pass;
+      state.orders = ord?.items || [];
+      state.mail = mail?.items || [];
+      state.islandItems = items?.items || [];
+      state.wish = wish?.wish || null;
+      if (cos?.identity) {
+        document.dispatchEvent(new CustomEvent('buzhi:identity-updated', { detail: cos.identity }));
+      }
+    } catch (e) {
+      if (e.status === 401) {
+        state.loggedIn = false;
+        state.verified = false;
+      } else {
+        toast(e.message || '数据加载失败');
+      }
+    }
+    render();
+  }
+
+  function currentIdentity() {
+    return state.cosmetics?.identity || state.me?.identity || {
+      nickname: state.me?.nickname || '岛民',
+      avatarSource: 'default',
+      avatarUrl: null,
+      avatarFrame: null,
+      medals: [],
+      title: null,
+      boundOc: null,
+    };
+  }
+
+  function passMarkup(faceIdx, isBack = false) {
+    const id = currentIdentity();
+    const bgVar = isBack ? 'var(--back)' : (faceIdx ? 'var(--pink)' : 'var(--blue)');
+    if (isBack) {
+      return `<span class="pass" style="background-image:${bgVar}"></span>`;
+    }
+    const islandId = state.center?.profile?.island;
+    const islandName = (state.center?.islands || []).find((x) => x.id === islandId)?.name || '';
+    const nickChar = Array.from(id.nickname || '岛')[0] || '岛';
+    const avInner = (id.avatarSource === 'oc' && id.avatarUrl)
+      ? `<img class="av-img" src="${esc(id.avatarUrl)}" alt="${esc(id.nickname)}" draggable="false">`
+      : `<span>${esc(nickChar)}</span>`;
+    const frameInner = id.avatarFrame?.image
+      ? `<img class="av-frame" src="${esc(id.avatarFrame.image)}" alt="${esc(id.avatarFrame.name || '头像框')}" draggable="false">`
+      : '';
+    // Real authorized fields only (leave unset occupation/birthday blank, never fake!)
+    const fields = [
+      id.nickname || '',
+      state.me?.id || '',
+      islandName,
+      '',
+      bjDate(state.me?.created_at),
+    ];
+    return `
+      <span class="pass" style="background-image:${bgVar}">
+        <span class="pass-avatar-slot">${avInner}${frameInner}</span>
+        ${fields.map((v, i) => `<b class="pf" style="top:${26 + i * 10.7}%">${esc(v)}</b>`).join('')}
+      </span>
+    `;
+  }
+
+  function openPassModal() {
+    let face = state.passFace;
+    let reverse = false;
+    openModal('我的岛民通行证', `
+      <div class="view" id="w-pass-view"></div>
+      <div id="w-pass-cap" style="font-size:0.88em;font-weight:600"></div>
+      <p>点击卡面翻面 · 仅展示真实已授权资料（未设置项留空）</p>
+      <div class="actions">
+        <button type="button" class="pill" id="w-pass-prev">‹ 冰川蓝 / 雾粉紫</button>
+        <button type="button" class="pill" id="w-pass-flip">翻面</button>
+        <a class="cta" href="/passport.html">前往正式通行证页 ↗</a>
+      </div>
+    `);
+    const paint = () => {
+      $('#w-pass-view').innerHTML = passMarkup(face, reverse);
+      $('#w-pass-cap').textContent = (face ? '雾粉紫 · 冬日预览' : '冰川蓝 · 海岸预览') + (reverse ? '（背面）' : '');
+    };
+    paint();
+    $('#w-pass-view').onclick = () => {
+      reverse = !reverse;
+      paint();
+      anim($('#w-pass-view'), [{ transform: 'perspective(750px) rotateY(80deg)' }, {}], 360);
+    };
+    $('#w-pass-flip').onclick = $('#w-pass-view').onclick;
+    $('#w-pass-prev').onclick = () => {
+      face = (face + 1) % 2;
+      state.passFace = face;
+      reverse = false;
+      paint();
+      render();
+    };
+  }
+
+  async function equipCosmetic(payload, okMsg) {
+    if (state.busy) return;
+    state.busy = true;
+    try {
+      state.cosmetics = await api('winter/cosmetics/equip', payload);
+      if (state.cosmetics?.identity) {
+        document.dispatchEvent(new CustomEvent('buzhi:identity-updated', { detail: state.cosmetics.identity }));
+      }
+      render();
+      openCosmeticsDrawer();
+      toast(okMsg);
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      state.busy = false;
+    }
+  }
+
+  function openCosmeticsDrawer() {
+    const cos = state.cosmetics;
+    if (!cos) {
+      toast('认证岛民方可配置装扮');
+      return;
+    }
+    const eq = cos.equipped || {};
+    const boundOc = eq.boundOc || null;
+    const eqMedals = Array.isArray(eq.medals) ? eq.medals : [];
+    const eqMedalIds = eqMedals.map((m) => m.productId);
+    const frames = cos.unlocked?.avatarFrames || [];
+    const medals = cos.unlocked?.medals || [];
+    const titles = cos.titles?.owned || [];
+    const eqTitleId = cos.titles?.equipped || null;
+
+    const ocRow = `
+      <h3>头像来源（默认头像 / 已绑定 OC 头像裁剪图）</h3>
+      <div class="actions" style="margin-top:0.4em;justify-content:flex-start">
+        <button type="button" class="${eq.avatarSource !== 'oc' ? 'cta' : 'pill'}" id="w-av-def">默认头像</button>
+        ${boundOc
+          ? `<button type="button" class="${eq.avatarSource === 'oc' ? 'cta' : 'pill'}" id="w-av-oc" ${boundOc.avatarUrl ? '' : 'disabled'}>${boundOc.avatarUrl ? `使用 ${esc(boundOc.name)} OC 头像` : `${esc(boundOc.name)}（待岛主上传头像裁剪图）`}</button>`
+          : '<span style="font-size:0.84em;opacity:0.75">暂未绑定专属 OC（仅由岛主在后台为已认证岛民绑定）</span>'}
+      </div>
+    `;
+
+    const frameHtml = `
+      <h3>头像框（已拥有 ${frames.length} 款 · 可佩戴 1 款）</h3>
+      ${frames.length ? `<div class="cos-grid">
+        ${frames.map((f) => {
+          const isEq = eq.avatarFrame?.productId === f.productId;
+          return `<div class="cos-tile ${isEq ? 'eq' : ''}">
+            ${f.image ? `<img src="${esc(f.image)}" alt="${esc(f.name)}">` : ''}
+            <strong>${esc(f.name)}</strong>
+            <small>${esc(f.rarity)} · ×${f.quantity}</small>
+            <button type="button" class="${isEq ? 'pill' : 'cta'}" data-eq-frame="${esc(isEq ? '' : f.productId)}">${isEq ? '卸下' : '佩戴'}</button>
+          </div>`;
+        }).join('')}
+      </div>` : '<p>暂未解锁头像框，可在雪啾冬日扭蛋屋抽取获得。</p>'}
+    `;
+
+    const medalHtml = `
+      <h3>展示勋章（已拥有 ${medals.length} 款 · 已佩戴 ${eqMedalIds.length} / 3 枚）</h3>
+      ${medals.length ? `<div class="cos-grid">
+        ${medals.map((m) => {
+          const idx = eqMedalIds.indexOf(m.productId);
+          const isEq = idx !== -1;
+          return `<div class="cos-tile ${isEq ? 'eq' : ''}">
+            ${m.image ? `<img src="${esc(m.image)}" alt="${esc(m.name)}">` : ''}
+            <strong>${esc(m.name)}</strong>
+            <small>${esc(m.rarity)} · ×${m.quantity}${isEq ? ` · #${idx + 1}` : ''}</small>
+            <button type="button" class="${isEq ? 'pill' : 'cta'}" data-eq-medal="${esc(m.productId)}" ${!isEq && eqMedalIds.length >= 3 ? 'disabled' : ''}>${isEq ? '卸下' : (eqMedalIds.length >= 3 ? '已满 3 枚' : '加入展示')}</button>
+          </div>`;
+        }).join('')}
+      </div>` : '<p>暂未解锁勋章，可在雪啾冬日扭蛋屋抽取获得。</p>'}
+    `;
+
+    const titleHtml = `
+      <h3>岛民头衔（已解锁 ${titles.length} 个 · 可佩戴 1 个）</h3>
+      ${titles.length ? `<div class="actions" style="justify-content:flex-start;margin-top:0.4em">
+        ${titles.map((t) => {
+          const isEq = eqTitleId === t.id;
+          return `<button type="button" class="${isEq ? 'cta' : 'pill'}" data-eq-title="${esc(isEq ? '' : t.id)}">${isEq ? '✦ 已佩戴：' : ''}${esc(t.name)}</button>`;
+        }).join('')}
+      </div>` : '<p>暂未解锁头衔，参与签到与海风委托簿即可陆续解锁。</p>'}
+    `;
+
+    openModal('岛民身份与装扮', ocRow + frameHtml + medalHtml + titleHtml + `<div class="actions"><button type="button" class="pill" id="w-cos-done">完成</button></div>`, true);
+
+    $('#w-cos-done').onclick = closeModal;
+    $('#w-av-def').onclick = () => equipCosmetic({ slot: 'avatar_source', source: 'default' }, '已切换为默认头像，全站同步生效');
+    const avOc = $('#w-av-oc');
+    if (avOc && boundOc?.avatarUrl) {
+      avOc.onclick = () => equipCosmetic({ slot: 'avatar_source', source: 'oc' }, `已切换为专属 OC「${boundOc.name}」头像，全站同步生效`);
+    }
+    dlg().querySelectorAll('[data-eq-frame]').forEach((b) => {
+      b.onclick = () => equipCosmetic({ slot: 'avatar_frame', productId: b.dataset.eqFrame || null }, b.dataset.eqFrame ? '头像框已佩戴并全站同步' : '已卸下头像框');
+    });
+    dlg().querySelectorAll('[data-eq-medal]').forEach((b) => {
+      b.onclick = () => {
+        const pid = b.dataset.eqMedal;
+        const next = eqMedalIds.includes(pid) ? eqMedalIds.filter((x) => x !== pid) : [...eqMedalIds, pid].slice(0, 3);
+        equipCosmetic({ slot: 'medals', productIds: next }, '展示勋章已更新并全站同步');
+      };
+    });
+    dlg().querySelectorAll('[data-eq-title]').forEach((b) => {
+      b.onclick = () => equipCosmetic({ slot: 'title', titleId: b.dataset.eqTitle || null }, b.dataset.eqTitle ? '头衔已佩戴并全站同步' : '已卸下头衔');
+    });
+  }
+
+  function openEditProfileModal() {
+    const prof = state.center?.profile || {};
+    const islands = state.center?.islands || [];
+    openModal('编辑岛民资料', `
+      <form id="w-prof-form">
+        <label class="field-label">居住岛屿
+          <select id="w-prof-island" required>
+            ${islands.map((x) => `<option value="${esc(x.id)}" ${prof.island === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}
+          </select>
+        </label>
+        <label class="field-label">岛民简介（最多 300 字）
+          <textarea id="w-prof-bio" maxlength="300" placeholder="写下想对来到你小屋的人说的话…">${esc(prof.bio || '')}</textarea>
+        </label>
+        <div class="actions">
+          <button type="button" class="pill" id="w-prof-cancel">取消</button>
+          <button type="submit" class="cta" id="w-prof-save">保存资料</button>
+        </div>
+      </form>
+    `, true);
+    $('#w-prof-cancel').onclick = closeModal;
+    $('#w-prof-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const sub = $('#w-prof-save');
+      sub.disabled = true;
+      try {
+        await api('resident/profile', {
+          island: $('#w-prof-island').value,
+          bio: $('#w-prof-bio').value.trim(),
+        });
+        closeModal();
+        await refreshAll();
+        toast('岛民档案已保存');
+      } catch (err) {
+        toast(err.message);
+        sub.disabled = false;
+      }
+    };
+  }
+
+  function openSettingsModal() {
+    openModal('账号与密码设置', `
+      <p>当前账号：<strong>${esc(state.me?.nickname || '')}</strong>（${esc(state.me?.id || '')}）</p>
+      <form id="w-pwd-form">
+        <label class="field-label">当前密码（首次设置可留空）
+          <input id="w-pwd-old" type="password" autocomplete="current-password">
+        </label>
+        <label class="field-label">新密码（10–128 字符）
+          <input id="w-pwd-new" type="password" minlength="10" maxlength="128" required autocomplete="new-password">
+        </label>
+        <div class="actions">
+          <button type="submit" class="cta" id="w-pwd-save">保存新密码</button>
+          <button type="button" class="pill" id="w-logout">退出登录</button>
+        </div>
+      </form>
+    `, true);
+    $('#w-pwd-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const sub = $('#w-pwd-save');
+      sub.disabled = true;
+      try {
+        const res = await api('password', {
+          currentPassword: $('#w-pwd-old').value,
+          password: $('#w-pwd-new').value,
+        });
+        sessionStorage.removeItem('buzhi-online-token');
+        toast(res.message || '密码已更新，请重新登录');
+        setTimeout(() => { location.href = '/passport.html'; }, 1000);
+      } catch (err) {
+        toast(err.message);
+        sub.disabled = false;
+      }
+    };
+    $('#w-logout').onclick = () => {
+      sessionStorage.removeItem('buzhi-online-token');
+      closeModal();
+      refreshAll();
+      toast('已退出当前岛民账号');
+    };
+  }
+
+  function openDrawer(idx) {
+    const cos = state.cosmetics;
+    const sum = cos?.summary || { jiubiTotal: 0, makeupTotal: 0 };
+    if (idx === 0) {
+      // 钱包
+      const ledger = (state.me?.ledger || []).slice(0, 15);
+      const fullTkHtml = ART.ticketFull
+        ? `<img src="${esc(ART.ticketFull)}" alt="不吱岛永久扭蛋券" onerror="this.hidden=true" style="display:block;width:min(300px,100%);height:auto;margin:8px auto;object-fit:contain">`
+        : '';
+      openModal('我的钱包', `
+        <div class="line"><span>金币余额</span><span class="reward">${coinIcon()}<strong>${state.me?.coins ?? 0}</strong></span></div>
+        <div class="line"><span>永久扭蛋券</span><span class="reward">${ticketIcon()}<strong>${state.tickets} 张</strong></span></div>
+        <div class="line"><span>啾币累计（线下周边池）</span><strong>${sum.jiubiTotal || 0}</strong></div>
+        <div class="line"><span>活动补签次数</span><strong>${sum.makeupTotal || 0} 次</strong></div>
+        ${fullTkHtml}
+        <h3>最近账本流水</h3>
+        ${ledger.length ? ledger.map((r) => `<div class="line"><span>${esc(r.reason)}</span><strong>${r.amount > 0 ? '+' : ''}${r.amount} 金币</strong></div>`).join('') : '<p>暂无流水记录。</p>'}
+        <div class="actions"><a class="cta" href="/winter-gacha.html">前往冬日扭蛋屋 ↗</a><button type="button" class="pill" id="w-dr-close">收起</button></div>
+      `, true);
+      $('#w-dr-close').onclick = closeModal;
+      return;
+    }
+
+    if (idx === 1) {
+      // 背包 + 岛民收件箱
+      const u = cos?.unlocked || {};
+      const badges = u.badges || [];
+      const souvenirs = u.souvenirs || [];
+      const pendingMail = state.mail.filter((m) => !m.claimed);
+      openModal('我的背包与收件箱', `
+        <div class="line"><span>永久扭蛋券</span><strong>× ${state.tickets}</strong></div>
+        <div class="line"><span>已解锁装扮</span><button type="button" class="pill" id="w-bag-cos">头像框 ${(u.avatarFrames || []).length} · 勋章 ${(u.medals || []).length}（去佩戴）</button></div>
+        <h3>我的徽章与纪念品</h3>
+        ${badges.map((x) => `<div class="line"><span>🏅 ${esc(x.name)}</span><strong>× ${x.quantity}</strong></div>`).join('')}
+        ${souvenirs.map((x) => `<div class="line"><span>🎁 ${esc(x.name)}</span><strong>× ${x.quantity}</strong></div>`).join('')}
+        ${state.islandItems.map((x) => `<div class="line"><span>✦ ${esc(x.itemName || x.name)}</span><strong>× ${x.quantity || 1}</strong></div>`).join('')}
+        ${(!badges.length && !souvenirs.length && !state.islandItems.length) ? '<p>暂未获得纪念品，前往扭蛋屋收集吧。</p>' : ''}
+        <h3>💌 岛民收件箱（待领取 ${pendingMail.length} 封）</h3>
+        ${state.mail.length ? state.mail.slice(0, 10).map((m) => `
+          <div class="line">
+            <div><strong>${esc(m.title)}</strong><div style="font-size:0.82em;opacity:0.8">${esc(m.body)}</div></div>
+            ${m.claimed ? '<span>已领取</span>' : `<button type="button" class="cta" data-claim-mail="${m.id}">领取</button>`}
+          </div>
+        `).join('') : '<p>收件箱暂无来信。</p>'}
+        <div class="actions"><button type="button" class="pill" id="w-dr-close">收起</button></div>
+      `, true);
+      $('#w-dr-close').onclick = closeModal;
+      $('#w-bag-cos').onclick = openCosmeticsDrawer;
+      dlg().querySelectorAll('[data-claim-mail]').forEach((b) => {
+        b.onclick = async () => {
+          b.disabled = true;
+          try {
+            await api('island-mail/claim', { id: Number(b.dataset.claimMail) });
+            await refreshAll();
+            openDrawer(1);
+            toast('信件奖励已领取');
+          } catch (err) {
+            toast(err.message);
+            b.disabled = false;
+          }
+        };
+      });
+      return;
+    }
+
+    if (idx === 2) {
+      // 收藏 + 我的创作工坊
+      const inv = state.me?.inventory || [];
+      const works = state.center?.works || [];
+      openModal('我的收藏与创作', `
+        <div class="line"><span>星海回忆卡（种类 / 总数）</span><strong>${inv.length} 种 / ${(state.me?.draws || []).length} 张</strong></div>
+        <div class="actions" style="margin:0.6em 0">
+          <a class="cta" href="/collection.html">打开回忆收藏室 ↗</a>
+          <a class="pill" href="/draw.html">前往肥啾邮局 ↗</a>
+        </div>
+        <h3>🎨 我的创作草稿与投稿（${works.length} 篇）</h3>
+        ${works.length ? works.slice(0, 8).map((w) => `<div class="line"><span>${esc(w.title)}</span><small>${esc(w.status === 'submitted' ? '已投稿待审' : '草稿')}</small></div>`).join('') : '<p>还没有保存创作草稿。</p>'}
+        <form id="w-work-form" style="margin-top:0.8em">
+          <input id="w-work-title" maxlength="80" required placeholder="新作品标题">
+          <textarea id="w-work-body" maxlength="5000" required placeholder="记录故事、世界观或作品说明…"></textarea>
+          <div class="actions">
+            <button type="submit" class="pill" data-st="draft">保存草稿</button>
+            <button type="submit" class="cta" data-st="submitted">提交待审作品</button>
+          </div>
+        </form>
+      `, true);
+      let submitStatus = 'draft';
+      dlg().querySelectorAll('#w-work-form [data-st]').forEach((b) => {
+        b.onclick = () => { submitStatus = b.dataset.st; };
+      });
+      $('#w-work-form').onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          await api('resident/work', {
+            title: $('#w-work-title').value.trim(),
+            kind: 'story',
+            body: $('#w-work-body').value.trim(),
+            status: submitStatus,
+          });
+          await refreshAll();
+          openDrawer(2);
+          toast(submitStatus === 'submitted' ? '作品已提交待审' : '草稿已保存');
+        } catch (err) {
+          toast(err.message);
+        }
+      };
+      return;
+    }
+
+    if (idx === 3) {
+      // 订单
+      openModal('我的兑换订单', `
+        ${state.orders.length ? state.orders.map((o) => `
+          <div class="line">
+            <div><strong>${esc(o.product?.name || o.productId)} × ${o.quantity}</strong><div style="font-size:0.8em;opacity:0.75">${esc(bjDate(o.createdAt))}</div></div>
+            <strong>${(o.totalTenths || 0) / 10} 金币</strong>
+          </div>
+        `).join('') : '<p>暂无周边兑换订单。</p>'}
+        <div class="actions"><button type="button" class="pill" id="w-dr-close">收起</button></div>
+      `, true);
+      $('#w-dr-close').onclick = closeModal;
+      return;
+    }
+
+    if (idx === 4) {
+      // 回忆
+      const checkins = (state.me?.checkins || []).slice(0, 10);
+      const titles = cos?.titles?.owned || [];
+      openModal('我的岛屿回忆', `
+        <div class="line"><span>首次登岛</span><strong>${esc(bjDate(state.me?.created_at) || '—')}</strong></div>
+        <div class="line"><span>累计签到</span><strong>${(state.me?.checkins || []).length} 天</strong></div>
+        ${state.wish ? `<div class="line"><span>冬日星愿（${esc({ pending: '待审核', approved: '已挂树', rejected: '未通过' }[state.wish.state] || state.wish.state)}）</span><span>${esc(state.wish.message)}</span></div>` : ''}
+        <h3>已解锁头衔</h3>
+        ${titles.length ? titles.map((t) => `<div class="line"><span>✦ ${esc(t.name)}</span><small>${esc(bjDate(t.grantedAt))}</small></div>`).join('') : '<p>暂未解锁头衔。</p>'}
+        <h3>近期签到足迹</h3>
+        ${checkins.length ? checkins.map((d) => `<div class="line"><span>${esc(d)}</span><strong>✓ 已签到</strong></div>`).join('') : '<p>暂无签到记录。</p>'}
+        <div class="actions"><a class="cta" href="/winter-checkin.html">打开七日签到手账 ↗</a><button type="button" class="pill" id="w-dr-close">收起</button></div>
+      `, true);
+      $('#w-dr-close').onclick = closeModal;
+    }
+  }
+
+  function render() {
+    const root = $('#space-root');
+    if (!root) return;
+
+    const headerHtml = `
+      <header class="wduo-header">
+        <a class="back-link" href="/">${ico(5)}<span class="sep">|</span><span>岛民空间</span></a>
+        ${state.loggedIn && state.verified ? `<button type="button" class="icon-btn" id="w-btn-cos" aria-label="岛民身份与装扮" title="岛民身份与装扮">${ico(7)}</button>` : ''}
+        ${state.loggedIn ? `<button type="button" class="icon-btn" id="w-btn-set" aria-label="账号与密码设置" title="账号与密码设置">${ico(6)}</button>` : ''}
+        <a class="pill" href="/office.html">事务所</a>
+      </header>
+    `;
+
+    if (!state.loggedIn) {
+      root.innerHTML = headerHtml + `
+        <main class="wduo-main" style="justify-content:center">
+          <section class="glass auth-card">
+            <h2>岛民空间 · 临窗收藏桌</h2>
+            <p>请先登录你的岛民通行证，即可打开专属通行证卡座、佩戴头像框/勋章/头衔、管理收藏与钱包。</p>
+            <div class="actions">
+              <a class="cta" href="/passport.html">前往登岛处登录 ↗</a>
+              <a class="pill" href="/">返回首页</a>
+            </div>
+          </section>
+        </main>
+      `;
+      return;
+    }
+
+    if (!state.verified) {
+      root.innerHTML = headerHtml + `
+        <main class="wduo-main" style="justify-content:center">
+          <section class="glass auth-card">
+            <h2>欢迎回来，${esc(state.me?.nickname || '')}</h2>
+            <p>当前账号尚未完成岛民认证，临窗收藏桌与装扮功能仅对已认证的正式岛民开放。</p>
+            <div class="actions">
+              <a class="cta" href="/passport.html#membershipApplication">前往申请岛民认证 ↗</a>
+              <button type="button" class="pill" id="w-unver-set">账号设置 / 退出</button>
+            </div>
+          </section>
+        </main>
+      `;
+      $('#w-unver-set').onclick = openSettingsModal;
+      if ($('#w-btn-set')) $('#w-btn-set').onclick = openSettingsModal;
+      return;
+    }
+
+    const id = currentIdentity();
+    const medals = (id.medals || []).slice(0, 3);
+    const medalSlots = [0, 1, 2].map((i) => {
+      const m = medals[i];
+      if (m) {
+        return `<button type="button" class="medal" data-open-cos="1" title="${esc(m.name)}" aria-label="已佩戴勋章：${esc(m.name)}">${m.image ? `<img src="${esc(m.image)}" alt="${esc(m.name)}" draggable="false">` : `<span>${esc(m.name.slice(0, 2))}</span>`}</button>`;
+      }
+      return `<button type="button" class="medal empty" data-open-cos="1" title="点击佩戴勋章" aria-label="空勋章位">+ 勋章</button>`;
+    }).join('');
+
+    const titleLabel = id.title?.name || '点击佩戴头衔';
+    const days = daysSince(state.me?.created_at);
+    const checkinDays = (state.me?.checkins || []).length;
+    const cardCount = (state.me?.draws || []).length;
+
+    root.innerHTML = headerHtml + `
+      <main class="wduo-main">
+        <div class="stand">
+          <button type="button" class="cardbtn" id="w-open-pass" aria-label="查看我的岛民通行证">${passMarkup(state.passFace, false)}</button>
+          <button type="button" class="bird" id="w-chirp" aria-label="与肥啾互动"><img src="${esc(ART.bird)}" alt="红围巾肥啾" draggable="false"></button>
+        </div>
+        <section class="glass profile" aria-label="岛民档案与装扮">
+          <div class="line">
+            <strong class="nick">${esc(id.nickname)}</strong>
+            <button type="button" class="pill" id="w-edit-prof">编辑资料</button>
+          </div>
+          <button type="button" class="title-btn" id="w-title-btn">﹏　${esc(titleLabel)} · 登岛第 ${days} 天　﹏</button>
+          <div class="badges" aria-label="展示勋章（最多 3 枚）">${medalSlots}</div>
+          <div class="stats">
+            <button type="button" data-drawer="4">签到 ${checkinDays} 天</button>
+            <button type="button" data-drawer="2">藏卡 ${cardCount} 张</button>
+            <button type="button" data-drawer="0">扭蛋券 ${state.tickets} 张</button>
+          </div>
+        </section>
+      </main>
+      <nav class="glass wduo-dock" aria-label="岛民空间功能栏">
+        ${DOCK_NAMES.map((name, i) => `<button type="button" data-drawer="${i}">${ico(i)} ${name}</button>`).join('')}
+      </nav>
+    `;
+
+    $('#w-btn-cos').onclick = openCosmeticsDrawer;
+    $('#w-btn-set').onclick = openSettingsModal;
+    $('#w-open-pass').onclick = openPassModal;
+    $('#w-edit-prof').onclick = openEditProfileModal;
+    $('#w-title-btn').onclick = openCosmeticsDrawer;
+    $('#w-chirp').onclick = () => {
+      anim($('#w-chirp'), [{}, { translate: '0 -26%', rotate: '-9deg' }, { translate: '0 0', scale: '1.08 .92' }, {}]);
+      toast(`啾！欢迎回家，${id.nickname}`);
+    };
+    root.querySelectorAll('[data-open-cos]').forEach((b) => { b.onclick = openCosmeticsDrawer; });
+    root.querySelectorAll('[data-drawer]').forEach((b) => { b.onclick = () => openDrawer(Number(b.dataset.drawer)); });
+  }
+
+  function startSnow() {
+    const cv = $('#snow-cv');
+    if (!cv || reduce) return;
+    const ctx = cv.getContext('2d');
+    const flakes = Array.from({ length: 65 }, () => [Math.random(), Math.random(), Math.random() * 2 + 0.6]);
+    function tick(t) {
+      if (cv.width !== innerWidth || cv.height !== innerHeight) {
+        cv.width = innerWidth;
+        cv.height = innerHeight;
+      }
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.fillStyle = '#ffffffbe';
+      for (const [x, y, r] of flakes) {
+        ctx.beginPath();
+        ctx.arc(x * cv.width + Math.sin(t / 3200 + y * 35) * 16, (y * cv.height + t * r * 0.015) % cv.height, r, 0, 7);
+        ctx.fill();
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  applyArtVars();
+  startSnow();
+  loadManifest().then(() => refreshAll());
+})();

@@ -387,13 +387,13 @@ if(req.method==='GET'&&!path.startsWith('/api/')&&pageNames.has(suffix)&&path!==
  if(suffix==='resident.html'&&!siteModules.isOpen('resident')){res.writeHead(403,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(siteModules.closedHtml('resident'));}
  if(suffix==='index.html'&&winterFestival&&winterFestival.status().homeMode==='tree'&&winterFestival.status().active&&siteModules.isOpen('winter_tree')){const treeHtml=readFileSync(resolve(previewRoot,'winter-tree.html'),'utf8');res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(treeHtml);}
  if(suffix==='guide.html'&&process.env.GUIDE_MODE!=='legacy'){const gHtml=readFileSync(resolve(previewRoot,'guide.html'),'utf8');res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(gHtml);}
- const targetPage=(suffix==='guide.html'&&process.env.GUIDE_MODE==='legacy')?'guide-legacy.html':(suffix==='office.html'?'commissions.html':suffix);
+ const targetPage=(suffix==='guide.html'&&process.env.GUIDE_MODE==='legacy')?'guide-legacy.html':(suffix==='office.html'?(process.env.OFFICE_MODE==='legacy'?'commissions-legacy.html':'commissions.html'):(suffix==='resident.html'&&process.env.RESIDENT_MODE==='legacy'?'resident-legacy.html':suffix));
  const html=readFileSync(resolve(previewRoot,targetPage),'utf8').replace('<head>','<head><script>window.__BUZHI_PRODUCTION__=true</script>').replace('</head>','<script src="/membership-client.js" defer></script></head>');
  res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});
  return res.end(withWinter(html));
 }
 if(req.method==='GET'&&path==='/legacy'){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});return res.end(SITE_HTML)}
-if(req.method==='GET'&&!(path.startsWith('/assets/')&&path.endsWith('.webp')&&!path.startsWith('/assets/winter-tree/'))&&/^(?:\/ui-preview\/)?(?:assets\/[a-zA-Z0-9_/-]+\.(?:svg|webp|png|woff2|ttf|json|css|mp4|txt)|[a-zA-Z0-9-]+\.(?:css|js))$/.test(suffix)){
+if(req.method==='GET'&&!(path.startsWith('/assets/')&&path.endsWith('.webp')&&!path.startsWith('/assets/winter-tree/')&&!path.startsWith('/assets/winter-duo/'))&&/^(?:\/ui-preview\/)?(?:assets\/[a-zA-Z0-9_/-]+\.(?:svg|webp|png|woff2|ttf|json|css|mp4|txt)|[a-zA-Z0-9-]+\.(?:css|js))$/.test(suffix)){
 const file=resolve(previewRoot,suffix);
 if(!file.startsWith(previewRoot+sep)||!existsSync(file))throw error(404,'预览素材不存在');
 const body=readFileSync(file);const ext=extname(file);
