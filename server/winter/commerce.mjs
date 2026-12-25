@@ -12,7 +12,7 @@ export function createCommerce({db,tx,now,verify,balanceTenths,debit,audit,asset
  CREATE TABLE IF NOT EXISTS winter_movements(id INTEGER PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),product_id TEXT NOT NULL REFERENCES winter_products(id),delta INTEGER NOT NULL,source TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(user_id,product_id,source));`);
  const row=(table,key)=>db.prepare('SELECT * FROM '+table+' WHERE id=?').get(id(key));
  function guard(body,old){if(body.confirmed!==true||!Number.isSafeInteger(body.expectedRevision))fail(400,'请确认操作并提供版本');if((old?.revision||0)!==body.expectedRevision)fail(409,'配置已变化，请重新读取')}
- const VALID_KINDS=['souvenir','badge','medal','avatar_frame','coins','jiubi','makeup_checkin'];
+ const VALID_KINDS=['souvenir','badge','medal','avatar_frame','title','coins','jiubi','makeup_checkin'];
  function product(body){
   if(!['N','R','SR','SSR','UR'].includes(body.rarity))fail(400,'稀有度无效');
   const kind=body.kind===undefined||body.kind===null||body.kind===''?'souvenir':String(body.kind);
@@ -27,10 +27,13 @@ export function createCommerce({db,tx,now,verify,balanceTenths,debit,audit,asset
    }
    grantAmount=raw;
   }
+  const disabled=body.disabled===true;
+  const sortOrder=body.sortOrder===undefined||body.sortOrder===null||body.sortOrder===''?0:Number(body.sortOrder);
+  if(!Number.isSafeInteger(sortOrder)||Math.abs(sortOrder)>100000)fail(400,'排序值须为整数');
   if(!Array.isArray(body.channels)||!body.channels.length||body.channels.some(c=>!['shop','gacha','checkin','special'].includes(c)))fail(400,'获取途径无效');
   const assets={};if(!body.assets||typeof body.assets!=='object'||Array.isArray(body.assets))fail(400,'素材配置无效');
   for(const [key,url]of Object.entries(body.assets)){if(!['front','back','thumb'].includes(key)||typeof url!=='string'||!/^\/assets\/souvenirs\/[a-f0-9]{64}\.webp$/.test(url))fail(400,'素材必须引用受管理的纪念品图片');assets[key]=url}
-  return {id:id(body.id),name:text(body.name,100,'名称'),description:typeof body.description==='string'&&body.description.length<=2000?body.description:fail(400,'说明无效'),series:text(body.series,80,'系列'),rarity:body.rarity,kind,grantAmount,channels:[...new Set(body.channels)].sort(),assets,placeholder:!assets.front};
+  return {id:id(body.id),name:text(body.name,100,'名称'),description:typeof body.description==='string'&&body.description.length<=2000?body.description:fail(400,'说明无效'),series:text(body.series,80,'系列'),rarity:body.rarity,kind,grantAmount,disabled,sortOrder,channels:[...new Set(body.channels)].sort(),assets,placeholder:!assets.front};
  }
  function offer(body){
   if(typeof body.enabled!=='boolean')fail(400,'开放状态无效');
@@ -39,13 +42,13 @@ export function createCommerce({db,tx,now,verify,balanceTenths,debit,audit,asset
   if(startsAt&&endsAt&&startsAt>=endsAt)fail(400,'结束时间必须晚于开始时间');
   return {id:id(body.id),productId:id(body.productId),priceTenths:integer(body.priceTenths,1,10000000),stock:integer(body.stock,0,10000000),perUserLimit:integer(body.perUserLimit,1,100000),enabled:body.enabled,startsAt:startsAt?.toISOString()||null,endsAt:endsAt?.toISOString()||null};
  }
- const withKind=p=>p?{kind:'souvenir',grantAmount:1,...p}:null;
- function adminList(){return {products:db.prepare('SELECT * FROM winter_products ORDER BY id').all().map(r=>({id:r.id,draft:withKind(JSON.parse(r.draft)),published:withKind(r.published?JSON.parse(r.published):null),revision:r.revision})),offers:db.prepare('SELECT * FROM winter_offers ORDER BY id').all().map(r=>({id:r.id,draft:JSON.parse(r.draft),published:r.published?JSON.parse(r.published):null,revision:r.revision,sold:r.sold}))}}
- function saveProduct(body){const config=product(body);return tx(()=>{const old=row('winter_products',config.id);guard(body,old);db.prepare('INSERT INTO winter_products VALUES(?,?,NULL,1,?) ON CONFLICT(id) DO UPDATE SET draft=excluded.draft,revision=winter_products.revision+1,updated_at=excluded.updated_at').run(config.id,JSON.stringify(config),now());audit('winter.product.draft',{id:config.id,kind:config.kind});return adminList()})}
- function publishProduct(body){return tx(()=>{const old=row('winter_products',body.id);guard(body,old);if(!old)fail(404,'商品不存在');const config=product(JSON.parse(old.draft));if(Object.values(config.assets).some(url=>!assetExists(url)))fail(409,'素材文件不存在，请先上传再发布');db.prepare('UPDATE winter_products SET published=draft,revision=revision+1,updated_at=? WHERE id=?').run(now(),old.id);audit('winter.product.publish',{id:old.id,kind:config.kind});return adminList()})}
+ const withKind=p=>p?{kind:'souvenir',grantAmount:1,disabled:false,sortOrder:0,...p}:null;
+ function adminList(){return {products:db.prepare('SELECT * FROM winter_products ORDER BY id').all().map(r=>({id:r.id,draft:withKind(JSON.parse(r.draft)),published:withKind(r.published?JSON.parse(r.published):null),revision:r.revision})).sort((a,b)=>(a.draft.sortOrder-b.draft.sortOrder)||a.id.localeCompare(b.id)),offers:db.prepare('SELECT * FROM winter_offers ORDER BY id').all().map(r=>({id:r.id,draft:JSON.parse(r.draft),published:r.published?JSON.parse(r.published):null,revision:r.revision,sold:r.sold}))}}
+ function saveProduct(body){const config=product(body);return tx(()=>{const old=row('winter_products',config.id);guard(body,old);db.prepare('INSERT INTO winter_products VALUES(?,?,NULL,1,?) ON CONFLICT(id) DO UPDATE SET draft=excluded.draft,revision=winter_products.revision+1,updated_at=excluded.updated_at').run(config.id,JSON.stringify(config),now());audit('winter.product.draft',{id:config.id,kind:config.kind,disabled:config.disabled});return adminList()})}
+ function publishProduct(body){return tx(()=>{const old=row('winter_products',body.id);guard(body,old);if(!old)fail(404,'商品不存在');const config=product(JSON.parse(old.draft));if(Object.values(config.assets).some(url=>!assetExists(url)))fail(409,'素材文件不存在，请先上传再发布');db.prepare('UPDATE winter_products SET published=draft,revision=revision+1,updated_at=? WHERE id=?').run(now(),old.id);audit('winter.product.publish',{id:old.id,kind:config.kind,disabled:config.disabled});return adminList()})}
  function saveOffer(body){const config=offer(body);return tx(()=>{const old=row('winter_offers',config.id);guard(body,old);if(!row('winter_products',config.productId))fail(400,'商品不存在');if(old&&old.product_id!==config.productId)fail(400,'已创建商品的关联不能更换');if(config.stock<(old?.sold||0))fail(400,'总库存不能低于已售数量');db.prepare('INSERT INTO winter_offers VALUES(?,?,?,NULL,1,0,?) ON CONFLICT(id) DO UPDATE SET draft=excluded.draft,revision=winter_offers.revision+1,updated_at=excluded.updated_at').run(config.id,config.productId,JSON.stringify(config),now());audit('winter.offer.draft',{id:config.id});return adminList()})}
  function publishOffer(body){return tx(()=>{const old=row('winter_offers',body.id);guard(body,old);if(!old)fail(404,'上架记录不存在');const config=offer(JSON.parse(old.draft)),p=row('winter_products',config.productId);if(!p?.published||!JSON.parse(p.published).channels.includes('shop'))fail(400,'商品尚未发布或未开放商店途径');if(config.stock<old.sold)fail(409,'库存已经变化');db.prepare('UPDATE winter_offers SET published=draft,revision=revision+1,updated_at=? WHERE id=?').run(now(),old.id);audit('winter.offer.publish',{id:old.id});return adminList()})}
- function catalog(){return db.prepare('SELECT id,published,revision FROM winter_products WHERE published IS NOT NULL ORDER BY id').all().map(r=>({...withKind(JSON.parse(r.published)),revision:r.revision}))}
+ function catalog(){return db.prepare('SELECT id,published,revision FROM winter_products WHERE published IS NOT NULL ORDER BY id').all().map(r=>({...withKind(JSON.parse(r.published)),revision:r.revision})).sort((a,b)=>(a.sortOrder-b.sortOrder)||a.id.localeCompare(b.id))}
  const inventory=userId=>db.prepare('SELECT product_id AS productId,quantity,first_at AS firstAt FROM winter_inventory WHERE user_id=? ORDER BY product_id').all(userId).map(r=>({...r}));
  function quote(userId,body){verify(userId);const r=row('winter_offers',body.offerId);if(!r?.published)fail(404,'商品未上架');const o=JSON.parse(r.published),p=row('winter_products',o.productId),quantity=integer(body.quantity,1,100),at=Date.parse(now());if(!p?.published||!JSON.parse(p.published).channels.includes('shop')||!o.enabled||(o.startsAt&&at<Date.parse(o.startsAt))||(o.endsAt&&at>=Date.parse(o.endsAt)))fail(409,'商品当前不可购买');
   const purchased=db.prepare('SELECT COALESCE(SUM(quantity),0) n FROM winter_orders WHERE user_id=? AND offer_id=?').get(userId,r.id).n;

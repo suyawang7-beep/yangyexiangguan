@@ -9,13 +9,15 @@ export function createCosmetics({db,tx,now,verify,audit,getBoundOc,getTitles,get
   medal_id TEXT,
   medal_ids_json TEXT NOT NULL DEFAULT '[]',
   avatar_source TEXT NOT NULL DEFAULT 'default',
+  equipped_title_product_id TEXT,
   updated_at TEXT NOT NULL
  );`);
  const cols=db.prepare('PRAGMA table_info(winter_resident_cosmetics)').all().map(c=>c.name);
  if(!cols.includes('medal_ids_json'))db.exec("ALTER TABLE winter_resident_cosmetics ADD COLUMN medal_ids_json TEXT NOT NULL DEFAULT '[]'");
  if(!cols.includes('avatar_source'))db.exec("ALTER TABLE winter_resident_cosmetics ADD COLUMN avatar_source TEXT NOT NULL DEFAULT 'default'");
+ if(!cols.includes('equipped_title_product_id'))db.exec("ALTER TABLE winter_resident_cosmetics ADD COLUMN equipped_title_product_id TEXT");
 
- const VALID_KINDS=['souvenir','badge','medal','avatar_frame','coins','jiubi','makeup_checkin'];
+ const VALID_KINDS=['souvenir','badge','medal','avatar_frame','title','coins','jiubi','makeup_checkin'];
  function publishedMap(){
   const map=new Map();
   for(const r of db.prepare('SELECT id,published FROM winter_products WHERE published IS NOT NULL').all()){
@@ -52,7 +54,7 @@ export function createCosmetics({db,tx,now,verify,audit,getBoundOc,getTitles,get
   const catalog=publishedMap();
   const invRows=db.prepare('SELECT product_id AS productId,quantity,first_at AS firstAt FROM winter_inventory WHERE user_id=? AND quantity>0 ORDER BY first_at DESC,product_id ASC').all(userId);
   const ownedMap=new Map();
-  const avatarFrames=[],medals=[],badges=[],souvenirs=[],jiubiItems=[],makeupItems=[],coinWins=[];
+  const avatarFrames=[],medals=[],badges=[],titleItems=[],souvenirs=[],jiubiItems=[],makeupItems=[],coinWins=[];
   let jiubiTotal=0,makeupTotal=0;
   for(const row of invRows){
    const meta=catalog.get(row.productId);
@@ -73,13 +75,14 @@ export function createCosmetics({db,tx,now,verify,audit,getBoundOc,getTitles,get
    if(item.kind==='avatar_frame')avatarFrames.push(item);
    else if(item.kind==='medal')medals.push(item);
    else if(item.kind==='badge')badges.push(item);
+   else if(item.kind==='title')titleItems.push(item);
    else if(item.kind==='jiubi'){jiubiItems.push(item);jiubiTotal+=row.quantity}
    else if(item.kind==='makeup_checkin'){makeupItems.push(item);makeupTotal+=row.quantity}
    else if(item.kind==='coins')coinWins.push(item);
    else souvenirs.push(item);
   }
 
-  const eqRow=db.prepare('SELECT avatar_frame_id,medal_id,medal_ids_json,avatar_source,updated_at FROM winter_resident_cosmetics WHERE user_id=?').get(userId);
+  const eqRow=db.prepare('SELECT avatar_frame_id,medal_id,medal_ids_json,avatar_source,equipped_title_product_id,updated_at FROM winter_resident_cosmetics WHERE user_id=?').get(userId);
   const resolveEquipped=(productId,expectedKind)=>{
    if(!productId)return null;
    const item=ownedMap.get(productId);
@@ -91,15 +94,30 @@ export function createCosmetics({db,tx,now,verify,audit,getBoundOc,getTitles,get
   const rawSource=eqRow?.avatar_source==='oc'?'oc':'default';
   const avatarSource=(rawSource==='oc'&&boundOc?.avatarUrl)?'oc':'default';
 
-  let titlesInfo={owned:[],equipped:null};
+  const gachaTitles=titleItems.map(item=>({
+   id:'prod:'+item.productId,
+   productId:item.productId,
+   name:item.name,
+   plateImage:item.image||null,
+   rarity:item.rarity,
+   quantity:item.quantity,
+   grantedAt:item.firstAt,
+   source:'gacha'
+  }));
+  let achieveTitles=[],achieveEquipped=null;
   const titlesSvc=typeof getTitles==='function'?getTitles():null;
   if(titlesSvc){
    try{
     const t=titlesSvc.read(userId);
-    titlesInfo={owned:t.owned||[],equipped:t.equipped||null};
+    achieveTitles=(t.owned||[]).map(x=>({...x,plateImage:null,source:'achievement'}));
+    achieveEquipped=t.equipped||null;
    }catch{}
   }
-  const equippedTitleObj=titlesInfo.equipped?(titlesInfo.owned.find(x=>x.id===titlesInfo.equipped)||null):null;
+  const allOwnedTitles=[...gachaTitles,...achieveTitles];
+  const eqTitleProd=resolveEquipped(eqRow?.equipped_title_product_id,'title');
+  const activeTitleId=eqTitleProd?('prod:'+eqTitleProd.productId):achieveEquipped;
+  const activeTitleObj=activeTitleId?(allOwnedTitles.find(x=>x.id===activeTitleId)||null):null;
+  const titlesInfo={owned:allOwnedTitles,equipped:activeTitleObj?activeTitleObj.id:null};
 
   const result={
    equipped:{
@@ -108,7 +126,7 @@ export function createCosmetics({db,tx,now,verify,audit,getBoundOc,getTitles,get
     medals:equippedMedals,
     avatarSource,
     avatarUrl:avatarSource==='oc'?boundOc.avatarUrl:null,
-    title:equippedTitleObj?{id:equippedTitleObj.id,name:equippedTitleObj.name}:null,
+    title:activeTitleObj?{id:activeTitleObj.id,name:activeTitleObj.name,plateImage:activeTitleObj.plateImage||null}:null,
     boundOc,
     updatedAt:eqRow?.updated_at||null
    },
@@ -118,6 +136,7 @@ export function createCosmetics({db,tx,now,verify,audit,getBoundOc,getTitles,get
     avatarFrames,
     medals,
     badges,
+    titles:titleItems,
     souvenirs,
     jiubiItems,
     makeupItems,
@@ -156,11 +175,32 @@ export function createCosmetics({db,tx,now,verify,audit,getBoundOc,getTitles,get
 
   if(slot==='title'){
    const titlesSvc=typeof getTitles==='function'?getTitles():null;
-   if(!titlesSvc)fail(503,'称号系统暂不可用');
    const titleId=body.titleId===null||body.titleId===undefined||body.titleId===''?null:String(body.titleId).trim();
-   titlesSvc.equip(userId,{titleId});
-   audit?.('winter.cosmetics.equip',{userId,slot:'title',titleId});
-   return readForUser(userId);
+   if(titleId!==null&&!titleId.startsWith('prod:')){
+    if(!titlesSvc)fail(503,'称号系统暂不可用');
+    titlesSvc.equip(userId,{titleId});
+   }
+   return tx(()=>{
+    const cur=db.prepare('SELECT avatar_frame_id,medal_id,medal_ids_json,avatar_source FROM winter_resident_cosmetics WHERE user_id=?').get(userId);
+    const nextMedals=parseMedalIds(cur);
+    let nextTitleProd=null;
+    if(titleId===null){
+     db.prepare('DELETE FROM resident_equipped_title WHERE user_id=?').run(userId);
+     nextTitleProd=null;
+    }else if(titleId.startsWith('prod:')){
+     const pid=titleId.slice(5);
+     verifyOwnedKind(userId,pid,'title','头衔');
+     db.prepare('DELETE FROM resident_equipped_title WHERE user_id=?').run(userId);
+     nextTitleProd=pid;
+    }else{
+     nextTitleProd=null;
+    }
+    db.prepare(`INSERT INTO winter_resident_cosmetics(user_id,avatar_frame_id,medal_id,medal_ids_json,avatar_source,equipped_title_product_id,updated_at) VALUES(?,?,?,?,?,?,?)
+     ON CONFLICT(user_id) DO UPDATE SET equipped_title_product_id=excluded.equipped_title_product_id,updated_at=excluded.updated_at`)
+     .run(userId,cur?.avatar_frame_id??null,nextMedals[0]||null,JSON.stringify(nextMedals),cur?.avatar_source==='oc'?'oc':'default',nextTitleProd,now());
+    audit?.('winter.cosmetics.equip',{userId,slot:'title',titleId});
+    return readForUser(userId);
+   });
   }
 
   return tx(()=>{

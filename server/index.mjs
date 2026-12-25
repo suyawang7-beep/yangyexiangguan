@@ -417,6 +417,9 @@ if(path.startsWith('/api/winter/')||path.startsWith('/api/admin/winter/')){
  if(req.method==='POST'&&(!b||typeof b!=='object'||Array.isArray(b)))throw error(400,'请提交有效对象');
  const get=req.method==='GET',post=req.method==='POST';
  if(path==='/api/admin/winter/festival'&&get)data=winterFestival.adminDetail();
+ else if(path==='/api/admin/winter/pool'&&get)data=winterFestival.poolAdmin();
+ else if(path==='/api/admin/winter/pool/draft'&&post)data=winterFestival.savePoolDraft(b);
+ else if(path==='/api/admin/winter/pool/publish'&&post)data=winterFestival.publishPool(b);
  else if(path==='/api/admin/winter/tickets'&&get)data={users:winterTickets.searchUsers(url.searchParams.get('q')||''),ledger:winterTickets.ledgerPage(Number(url.searchParams.get('offset')||0),url.searchParams.get('userId')||'')};
  else if(path==='/api/admin/winter/tickets/grant'&&post)data=winterTickets.grantAdmin(b);
  else if(path==='/api/admin/winter/festival'&&post)data=winterFestival.save(b);

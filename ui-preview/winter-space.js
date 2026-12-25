@@ -658,6 +658,9 @@
     }).join('');
 
     const titleLabel = id.title?.name || '点击佩戴头衔';
+    const titleContent = id.title?.plateImage
+      ? `<span style="display:inline-flex;align-items:center;justify-content:center;padding:3px 16px;border-radius:999px;font-weight:700;color:#203c68;background:url('${esc(id.title.plateImage)}') center/100% 100% no-repeat">${esc(titleLabel)}</span>`
+      : esc(titleLabel);
     const days = daysSince(state.me?.created_at);
     const checkinDays = (state.me?.checkins || []).length;
     const cardCount = (state.me?.draws || []).length;
@@ -673,7 +676,7 @@
             <strong class="nick">${esc(id.nickname)}</strong>
             <button type="button" class="pill" id="w-edit-prof">编辑资料</button>
           </div>
-          <button type="button" class="title-btn" id="w-title-btn">﹏　${esc(titleLabel)} · 登岛第 ${days} 天　﹏</button>
+          <button type="button" class="title-btn" id="w-title-btn">﹏　${titleContent} · 登岛第 ${days} 天　﹏</button>
           <div class="badges" aria-label="展示勋章（最多 3 枚）">${medalSlots}</div>
           <div class="stats">
             <button type="button" data-drawer="4">签到 ${checkinDays} 天</button>

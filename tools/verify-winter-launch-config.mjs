@@ -168,8 +168,8 @@ try {
     if (TEST_MARKER_RE.test(haystack)) {
       blockers.push(`禁止测试/占位商品上线：${pub.id}（${pub.name}）`);
     }
-    const virtualNoArt = ['coins', 'jiubi', 'makeup_checkin'].includes(pub.kind);
-    if (!pub.assets?.front && !virtualNoArt) {
+    const virtualNoArt = ['coins', 'jiubi', 'makeup_checkin', 'title'].includes(pub.kind);
+    if (!pub.disabled && !pub.assets?.front && !virtualNoArt) {
       blockers.push(`已发布商品缺少正面实图 assets.front：${pub.id}（${pub.name}）`);
     }
     if (opts.assets && pub.assets) {
@@ -225,9 +225,12 @@ try {
       const prod = publishedProducts.get(p.id);
       if (!prod || !prod.channels.includes('gacha')) {
         blockers.push(`扭蛋奖池项 ${p.id} 指向未发布或未开放扭蛋渠道的商品`);
+      } else if (prod.disabled) {
+        blockers.push(`扭蛋奖池项 ${p.id}（${prod.name}）已停用，请移出奖池或重新启用`);
       }
-      if (!p.toy || !TOY_KEYS.has(p.toy)) {
-        blockers.push(`扭蛋奖池项 ${p.id} 尚未绑定有效扭蛋展示摆件 (toy)`);
+      // Display toy is independent of real prize image: null/empty means auto-match display toy (valid!)
+      if (p.toy !== null && p.toy !== undefined && p.toy !== '' && !TOY_KEYS.has(p.toy)) {
+        blockers.push(`扭蛋奖池项 ${p.id} 绑定的扭蛋展示摆件 (toy=${p.toy}) 无效`);
       }
       const drawn = drawnMap.get(p.id) || 0;
       if (p.stock !== null && p.stock !== undefined && p.stock - drawn <= 0) {

@@ -5,6 +5,7 @@ import {mountSouvenirManagement} from './souvenir-management.js';
 import {mountCommissionManagement} from './commission-management.js';
 import {mountTitleManagement} from './title-management.js';
 import {mountOcBindings} from './oc-bindings.js';
+import {mountGachaPoolManagement} from './gacha-pool-management.js';
 import {mountOperations} from './operations.js';
 import {connectAdmin} from './adapter.js';
 const $=s=>document.querySelector(s),escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -12,7 +13,7 @@ let operations=null,operationsNode=null,operationRoute=null;
 let dashboard=null;
 let token='',data=null,config=null,fusion=null,assets=[],page='overview',loading=false,generation=0;
 const api=connectAdmin(()=>token);
-const modules=[['overview','◈','管理总览'],['modules','⊞','模块开放管理'],['winter','❄','冬日庆典管理'],['commissions','⚑','海风委托簿'],['cards','▤','卡牌与卡池'],['residents','♧','岛民管理'],['oc-bindings','✦','OC归属与头像'],['activity','⚑','活动与内容'],['assets','▧','素材管理'],['souvenirs','◇','纪念品素材'],['weather','☁','气象台管理'],['titles','♧','岛民称号'],['fusion','✧','融卡历史归档'],['safety','≋','记录与安全']];
+const modules=[['overview','◈','管理总览'],['modules','⊞','模块开放管理'],['winter','❄','冬日庆典管理'],['gacha-pool','◎','扭蛋奖池管理'],['commissions','⚑','海风委托簿'],['cards','▤','卡牌与卡池'],['residents','♧','岛民管理'],['oc-bindings','✦','OC归属与头像'],['activity','⚑','活动与内容'],['assets','▧','素材管理'],['souvenirs','◇','纪念品素材'],['weather','☁','气象台管理'],['titles','♧','岛民称号'],['fusion','✧','融卡历史归档'],['safety','≋','记录与安全']];
 const legacy={cards:[['cards','卡牌资料'],['characters','OC人物关联']],residents:[['users','全部岛民'],['user-details','岛民详情与流水'],['coins','金币寄送与历史'],['members','认证审核'],['account-recovery','账号找回审核'],['recovery','查找与找回'],['visitors','游客管理'],['residents','居民物语与创作']],activity:[['office','事务所开放设置'],['activity','总活动时间'],['codes','兑换码与临时委托'],['code-statistics','兑换统计'],['announcements','公告草稿与发布'],['island-mail','信箱及物品寄送'],['messages','留言'],['quiz-results','默契小测记录'],['task-writings','文字任务']],assets:[['assets','素材上传及恢复'],['asset-check','素材检查']],safety:[['audit','完整审计'],['backups','备份与导出'],['site-maintenance','维护模式'],['visual','视效管理'],['test-cleanup','测试记录清理']]};
 function links(name){return '<section class="panel"><h2>选择要办理的事项</h2><p>点击后展开对应操作，每次只显示一项。</p><div class="integration-links">'+(legacy[name]||[]).map(([route,title])=>'<button type="button" data-operation="'+route+'">'+escape(title)+'</button>').join('')+'</div></section>';}
 const groupFor=route=>Object.entries(legacy).find(([,items])=>items.some(([r])=>r===route))?.[0]||(['assets','asset-check'].includes(route)?'assets':null);
@@ -49,6 +50,7 @@ function render(){
 
  if(page==='commissions')body='<section class="panel" id="commission-management"></section>';
  if(page==='winter')body='<section class="panel" id="winter-root"></section>';
+ if(page==='gacha-pool')body='<section class="panel" id="gacha-pool-management"></section>';
  if(page==='weather')body='<section class="panel" id="weather-management"></section>';
  if(page==='souvenirs')body='<section class="panel" id="souvenir-management"></section>';
  if(page==='titles')body='<section class="panel" id="title-management"></section>';
@@ -62,6 +64,7 @@ function render(){
  if(page==='modules')mountModulesManagement(managementContext($('#modules-management')));
  if(page==='commissions')mountCommissionManagement(managementContext($('#commission-management')));
  if(page==='winter')mountFestival(managementContext($('#winter-root')));
+ if(page==='gacha-pool')mountGachaPoolManagement(managementContext($('#gacha-pool-management')));
  if(page==='weather')mountWeatherManagement(managementContext($('#weather-management')));
  if(page==='souvenirs')mountSouvenirManagement(managementContext($('#souvenir-management')));
  if(page==='titles')mountTitleManagement(managementContext($('#title-management')));

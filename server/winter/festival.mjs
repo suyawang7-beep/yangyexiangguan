@@ -85,9 +85,67 @@ export function createFestival({db,now,tx,audit,verify,tickets,commerce,earn}){
  function save(b){return tx(()=>{
   const cur=config();
   if(b.confirmed!==true||b.revision!==cur.revision)fail(409,'设置已更新，请刷新再操作');
-  const c={...normalize({theme:cur.theme,homeMode:cur.homeMode,dayMode:cur.dayMode,liveLabel:cur.liveLabel,...b},commerce.catalog()),revision:b.revision+1};
+  const nextPool=b.pool!==undefined?b.pool:cur.pool;
+  const c={...normalize({theme:cur.theme,homeMode:cur.homeMode,dayMode:cur.dayMode,liveLabel:cur.liveLabel,...b,pool:nextPool},commerce.catalog()),poolDraft:cur.poolDraft??nextPool,revision:b.revision+1};
   db.prepare('INSERT OR REPLACE INTO winter_settings VALUES(1,?)').run(JSON.stringify(c));
   audit('winter.settings',c);return c
+ })}
+ function poolAdmin(){
+  const c=config(),products=commerce.catalog();
+  const draft=Array.isArray(c.poolDraft)?c.poolDraft:c.pool;
+  return {
+   revision:c.revision,
+   poolPublished:enrichPool(c.pool,products),
+   poolDraft:enrichPool(draft,products),
+   drawnCounts:Object.fromEntries(drawnCounts())
+  };
+ }
+ function normalizeDraftPoolItem(p){
+  if(!p||typeof p!=='object')fail(400,'奖池项格式无效');
+  const id=String(p.id||'').trim();
+  if(!id)fail(400,'奖池项缺少奖品编号');
+  const weight=Number(p.weight??0);
+  if(!Number.isSafeInteger(weight)||weight<0||weight>10000)fail(400,'概率权重须为 0 至 10000 的整数（万分比）');
+  const toy=p.toy===undefined||p.toy===null||p.toy===''?null:String(p.toy);
+  if(toy!==null&&!TOY_KEYS.includes(toy))fail(400,'绑定的展示摆件无效');
+  const stock=p.stock===undefined||p.stock===null||p.stock===''?null:Number(p.stock);
+  if(stock!==null&&(!Number.isSafeInteger(stock)||stock<0||stock>10000000))fail(400,'库存上限须为非负整数或留空不限');
+  return {id,weight,toy,stock};
+ }
+ function savePoolDraft(b){return tx(()=>{
+  const cur=config();
+  if(b.confirmed!==true||b.revision!==cur.revision)fail(409,'奖池版本已变化，请先刷新');
+  if(!Array.isArray(b.pool)||b.pool.length>50)fail(400,'奖池草稿最多包含 50 个奖品');
+  const draft=b.pool.map(normalizeDraftPoolItem);
+  if(new Set(draft.map(x=>x.id)).size!==draft.length)fail(400,'奖池中不能添加重复奖品');
+  const next={...cur,poolDraft:draft,revision:cur.revision+1};
+  db.prepare('INSERT OR REPLACE INTO winter_settings VALUES(1,?)').run(JSON.stringify(next));
+  audit('winter.pool.draft',{count:draft.length,weightSum:draft.reduce((s,x)=>s+x.weight,0)});
+  return poolAdmin();
+ })}
+ function publishPool(b){return tx(()=>{
+  const cur=config();
+  if(b.confirmed!==true||b.revision!==cur.revision)fail(409,'奖池版本已变化，请先刷新');
+  if(!Array.isArray(b.pool)||!b.pool.length||b.pool.length>50)fail(400,'发布正式奖池至少需要 1 个奖品（最多 50 个）');
+  const catalog=commerce.catalog();
+  const counts=drawnCounts();
+  const normalized=b.pool.map(p=>normalizePoolItem(p,catalog));
+  if(new Set(normalized.map(x=>x.id)).size!==normalized.length)fail(400,'奖池中不能包含重复奖品');
+  const total=normalized.reduce((s,x)=>s+x.weight,0);
+  if(total!==10000)fail(400,`奖池总概率当前为 ${(total/100).toFixed(2)}%，必须恰好等于 100.00% 才能发布`);
+  for(const item of normalized){
+   const prod=catalog.find(c=>c.id===item.id);
+   if(!prod)fail(400,`奖品 ${item.id} 尚未发布`);
+   if(prod.disabled)fail(400,`奖品「${prod.name}」已停用，请移出奖池或重新启用后再发布`);
+   const noArtOk=['coins','jiubi','makeup_checkin','title'].includes(prod.kind);
+   if(!noArtOk&&!prod.assets?.front)fail(400,`奖品「${prod.name}」缺少必要透明素材图，请先上传后再发布`);
+   const drawn=counts.get(item.id)||0;
+   if(item.stock!==null&&item.stock<=drawn)fail(400,`奖品「${prod.name}」库存上限（${item.stock}）不能小于或等于已抽出数量（${drawn}）`);
+  }
+  const next={...cur,pool:normalized,poolDraft:normalized,revision:cur.revision+1};
+  db.prepare('INSERT OR REPLACE INTO winter_settings VALUES(1,?)').run(JSON.stringify(next));
+  audit('winter.pool.publish',{count:normalized.length,ids:normalized.map(x=>x.id)});
+  return poolAdmin();
  })}
  function submit(uid,b){verify(uid);return tx(()=>{check();
   if(typeof b.message!=='string'||!b.message.trim()||b.message.length>100)fail(400,'愿望限 1–100 字');
@@ -164,7 +222,7 @@ export function createFestival({db,now,tx,audit,verify,tickets,commerce,earn}){
   if(prodKind==='coins'&&grantAmount>0){
    earn(uid,grantAmount,'冬日扭蛋奖励 · '+(pub.name||id));
   }
-  return {id,toy:picked.toy||null,free:usedFree,kind:prodKind,grantAmount,quantity:priorQty+invDelta,newlyUnlocked:priorQty===0&&(prodKind==='medal'||prodKind==='avatar_frame')}
+  return {id,toy:picked.toy||null,free:usedFree,kind:prodKind,grantAmount,quantity:priorQty+invDelta,newlyUnlocked:priorQty===0&&(prodKind==='medal'||prodKind==='avatar_frame'||prodKind==='title')}
  })}
  function page(kind,offset){
   if(!integer(offset,10000000))fail(400,'页码无效');
@@ -182,5 +240,5 @@ export function createFestival({db,now,tx,audit,verify,tickets,commerce,earn}){
   const freeRollUsedToday=!!db.prepare('SELECT 1 FROM winter_free_rolls WHERE user_id=? AND day=?').get(uid,today);
   return {days,tickets:tickets.balance(uid),freeRollAvailable:s.active&&!freeRollUsedToday,freeRollUsedToday,gachaOpen:s.gachaOpen}
  }
- return {passport,config,status,view,adminDetail,save,submit,myWish,review,page,stamp,roll}
+ return {passport,config,status,view,adminDetail,poolAdmin,savePoolDraft,publishPool,save,submit,myWish,review,page,stamp,roll}
 }

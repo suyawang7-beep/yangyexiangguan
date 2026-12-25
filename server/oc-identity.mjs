@@ -79,7 +79,8 @@ export function createOcIdentity({db,tx,now,assetDir,audit,getCosmetics,getTitle
   };
  }
 
- function getEquippedTitle(userId){
+ function getEquippedTitle(userId,cosEq){
+  if(cosEq?.title)return {id:cosEq.title.id,name:cosEq.title.name,plateImage:cosEq.title.plateImage||null};
   const titlesSvc=typeof getTitles==='function'?getTitles():null;
   if(!titlesSvc||!hasTable('resident_equipped_title'))return null;
   const row=db.prepare(`SELECT c.id,c.name
@@ -87,7 +88,7 @@ export function createOcIdentity({db,tx,now,assetDir,audit,getCosmetics,getTitle
    JOIN resident_titles t ON t.user_id=e.user_id AND t.title_id=e.title_id
    JOIN resident_title_catalog c ON c.id=t.title_id
    WHERE e.user_id=? AND t.revoked=0 AND c.enabled=1`).get(userId);
-  return row?{id:row.id,name:row.name}:null;
+  return row?{id:row.id,name:row.name,plateImage:null}:null;
  }
 
  function identitySummary(userId){
@@ -99,7 +100,7 @@ export function createOcIdentity({db,tx,now,assetDir,audit,getCosmetics,getTitle
   const eq=cosSvc?cosSvc.equippedSummary(userId):null;
   const rawSource=eq?.avatarSource==='oc'?'oc':'default';
   const avatarSource=(rawSource==='oc'&&boundOc?.avatarUrl)?'oc':'default';
-  const title=verified?getEquippedTitle(userId):null;
+  const title=verified?getEquippedTitle(userId,eq):null;
   const avatarFrame=eq?.avatarFrame?{
    productId:eq.avatarFrame.productId,
    name:eq.avatarFrame.name,
