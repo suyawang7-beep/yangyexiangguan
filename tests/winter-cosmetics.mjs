@@ -184,6 +184,43 @@ test('gacha prize kinds (souvenir, medal, avatar_frame): transparent upload, aut
     const un = await api(srv.base, 'winter/cosmetics/equip', { slot: 'medal', productId: null }, user.token);
     assert.equal(un.equipped.medal, null);
     assert.equal(un.unlocked.medals.length, 1, 'unequipping must preserve unlocked inventory');
+
+    // 8. Verify coins (main ledger), jiubi (offline tally), makeup_checkin (pass count), and badge prizes
+    await api(srv.base, 'admin/winter/tickets/grant', {
+      userId: user.id, amount: 4, reason: '扩展奖品类型测试', requestId: 'cos-test-grant-02', confirmed: true,
+    });
+    for (const p of [
+      { id: 'prize-coins-50', name: '50 金币礼包', kind: 'coins', grantAmount: 50, assets: {} },
+      { id: 'prize-jiubi-10', name: '10 啾币', kind: 'jiubi', grantAmount: 10, assets: {} },
+      { id: 'prize-makeup-2', name: '打卡补签次数 × 2', kind: 'makeup_checkin', grantAmount: 2, assets: {} },
+      { id: 'prize-badge-1', name: '雪啾纪念徽章', kind: 'badge', grantAmount: 1, assets: { front: upSouvenir.url } },
+    ]) {
+      await api(srv.base, 'admin/winter/products/draft', {
+        ...p, description: p.name, series: 'winter-2026', rarity: 'SR', channels: ['gacha'], expectedRevision: 0, confirmed: true,
+      });
+      await api(srv.base, 'admin/winter/products/publish', { id: p.id, expectedRevision: 1, confirmed: true });
+    }
+    const coinsPre = (await api(srv.base, 'me', null, user.token)).coins;
+
+    for (const [pid, reqId] of [
+      ['prize-coins-50', 'cos-roll-coins-50'],
+      ['prize-jiubi-10', 'cos-roll-jiubi-10'],
+      ['prize-makeup-2', 'cos-roll-makeup-2'],
+      ['prize-badge-1', 'cos-roll-badge-1'],
+    ]) {
+      fest = await api(srv.base, 'admin/winter/festival');
+      saved = await api(srv.base, 'admin/winter/festival', {
+        ...fest.config, pool: [{ id: pid, weight: 10000, toy: 'bird', stock: 10 }], confirmed: true,
+      });
+      await api(srv.base, 'winter/roll', { requestId: reqId, revision: saved.revision }, user.token);
+    }
+
+    const coinsPost = (await api(srv.base, 'me', null, user.token)).coins;
+    assert.equal(coinsPost, coinsPre + 50, 'coins prize must credit existing ledger by grantAmount (50) and jiubi must not touch coins');
+    const cosFinal = await api(srv.base, 'winter/cosmetics', null, user.token);
+    assert.equal(cosFinal.summary.jiubiTotal, 10);
+    assert.equal(cosFinal.summary.makeupTotal, 2);
+    assert.equal(cosFinal.unlocked.badges.length, 1);
   } finally {
     await srv.cleanup();
   }

@@ -154,11 +154,17 @@ export function createFestival({db,now,tx,audit,verify,tickets,commerce,earn}){
   if(!usedFree)tickets.change(uid,{source,delta:-1,reason:'冬日扭蛋'});
   const priorQty=db.prepare('SELECT quantity FROM winter_inventory WHERE user_id=? AND product_id=?').get(uid,id)?.quantity||0;
   const pubRow=db.prepare('SELECT published FROM winter_products WHERE id=?').get(id);
-  const prodKind=(pubRow?.published?JSON.parse(pubRow.published).kind:null)||'souvenir';
+  const pub=pubRow?.published?JSON.parse(pubRow.published):{};
+  const prodKind=pub.kind||'souvenir';
+  const grantAmount=Number(pub.grantAmount||1);
+  const invDelta=(prodKind==='jiubi'||prodKind==='makeup_checkin')?Math.max(1,Math.trunc(grantAmount)):1;
   db.prepare('INSERT INTO winter_rolls VALUES(?,?,?,?)').run(uid,b.requestId,id,time);
-  db.prepare('INSERT INTO winter_inventory VALUES(?,?,1,?) ON CONFLICT(user_id,product_id) DO UPDATE SET quantity=quantity+1').run(uid,id,time);
-  db.prepare('INSERT INTO winter_movements(user_id,product_id,delta,source,created_at) VALUES(?,?,1,?,?)').run(uid,id,source,time);
-  return {id,toy:picked.toy||null,free:usedFree,kind:prodKind,quantity:priorQty+1,newlyUnlocked:priorQty===0&&(prodKind==='medal'||prodKind==='avatar_frame')}
+  db.prepare('INSERT INTO winter_inventory VALUES(?,?,?,?) ON CONFLICT(user_id,product_id) DO UPDATE SET quantity=quantity+?').run(uid,id,invDelta,time,invDelta);
+  db.prepare('INSERT INTO winter_movements(user_id,product_id,delta,source,created_at) VALUES(?,?,?,?,?)').run(uid,id,invDelta,source,time);
+  if(prodKind==='coins'&&grantAmount>0){
+   earn(uid,grantAmount,'冬日扭蛋奖励 · '+(pub.name||id));
+  }
+  return {id,toy:picked.toy||null,free:usedFree,kind:prodKind,grantAmount,quantity:priorQty+invDelta,newlyUnlocked:priorQty===0&&(prodKind==='medal'||prodKind==='avatar_frame')}
  })}
  function page(kind,offset){
   if(!integer(offset,10000000))fail(400,'页码无效');

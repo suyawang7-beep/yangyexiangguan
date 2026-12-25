@@ -168,7 +168,8 @@ try {
     if (TEST_MARKER_RE.test(haystack)) {
       blockers.push(`禁止测试/占位商品上线：${pub.id}（${pub.name}）`);
     }
-    if (!pub.assets?.front) {
+    const virtualNoArt = ['coins', 'jiubi', 'makeup_checkin'].includes(pub.kind);
+    if (!pub.assets?.front && !virtualNoArt) {
       blockers.push(`已发布商品缺少正面实图 assets.front：${pub.id}（${pub.name}）`);
     }
     if (opts.assets && pub.assets) {

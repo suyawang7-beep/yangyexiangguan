@@ -12,14 +12,25 @@ export function createCommerce({db,tx,now,verify,balanceTenths,debit,audit,asset
  CREATE TABLE IF NOT EXISTS winter_movements(id INTEGER PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id),product_id TEXT NOT NULL REFERENCES winter_products(id),delta INTEGER NOT NULL,source TEXT NOT NULL,created_at TEXT NOT NULL,UNIQUE(user_id,product_id,source));`);
  const row=(table,key)=>db.prepare('SELECT * FROM '+table+' WHERE id=?').get(id(key));
  function guard(body,old){if(body.confirmed!==true||!Number.isSafeInteger(body.expectedRevision))fail(400,'请确认操作并提供版本');if((old?.revision||0)!==body.expectedRevision)fail(409,'配置已变化，请重新读取')}
+ const VALID_KINDS=['souvenir','badge','medal','avatar_frame','coins','jiubi','makeup_checkin'];
  function product(body){
   if(!['N','R','SR','SSR','UR'].includes(body.rarity))fail(400,'稀有度无效');
   const kind=body.kind===undefined||body.kind===null||body.kind===''?'souvenir':String(body.kind);
-  if(!['souvenir','medal','avatar_frame'].includes(kind))fail(400,'奖品类型无效，须为普通纪念品、勋章或头像框');
+  if(!VALID_KINDS.includes(kind))fail(400,'奖品类型无效');
+  let grantAmount=1;
+  if(['coins','jiubi','makeup_checkin'].includes(kind)){
+   const raw=body.grantAmount===undefined||body.grantAmount===null||body.grantAmount===''?1:Number(body.grantAmount);
+   if(kind==='coins'){
+    if(!Number.isFinite(raw)||raw<=0||raw>100000||Math.round(raw*10)!==raw*10)fail(400,'金币数量须为 0.1 至 100000（最多一位小数）');
+   }else{
+    if(!Number.isSafeInteger(raw)||raw<1||raw>100000)fail(400,'数量/次数须为 1 至 100000 的整数');
+   }
+   grantAmount=raw;
+  }
   if(!Array.isArray(body.channels)||!body.channels.length||body.channels.some(c=>!['shop','gacha','checkin','special'].includes(c)))fail(400,'获取途径无效');
   const assets={};if(!body.assets||typeof body.assets!=='object'||Array.isArray(body.assets))fail(400,'素材配置无效');
   for(const [key,url]of Object.entries(body.assets)){if(!['front','back','thumb'].includes(key)||typeof url!=='string'||!/^\/assets\/souvenirs\/[a-f0-9]{64}\.webp$/.test(url))fail(400,'素材必须引用受管理的纪念品图片');assets[key]=url}
-  return {id:id(body.id),name:text(body.name,100,'名称'),description:typeof body.description==='string'&&body.description.length<=2000?body.description:fail(400,'说明无效'),series:text(body.series,80,'系列'),rarity:body.rarity,kind,channels:[...new Set(body.channels)].sort(),assets,placeholder:!assets.front};
+  return {id:id(body.id),name:text(body.name,100,'名称'),description:typeof body.description==='string'&&body.description.length<=2000?body.description:fail(400,'说明无效'),series:text(body.series,80,'系列'),rarity:body.rarity,kind,grantAmount,channels:[...new Set(body.channels)].sort(),assets,placeholder:!assets.front};
  }
  function offer(body){
   if(typeof body.enabled!=='boolean')fail(400,'开放状态无效');
@@ -28,7 +39,7 @@ export function createCommerce({db,tx,now,verify,balanceTenths,debit,audit,asset
   if(startsAt&&endsAt&&startsAt>=endsAt)fail(400,'结束时间必须晚于开始时间');
   return {id:id(body.id),productId:id(body.productId),priceTenths:integer(body.priceTenths,1,10000000),stock:integer(body.stock,0,10000000),perUserLimit:integer(body.perUserLimit,1,100000),enabled:body.enabled,startsAt:startsAt?.toISOString()||null,endsAt:endsAt?.toISOString()||null};
  }
- const withKind=p=>p?{kind:'souvenir',...p}:null;
+ const withKind=p=>p?{kind:'souvenir',grantAmount:1,...p}:null;
  function adminList(){return {products:db.prepare('SELECT * FROM winter_products ORDER BY id').all().map(r=>({id:r.id,draft:withKind(JSON.parse(r.draft)),published:withKind(r.published?JSON.parse(r.published):null),revision:r.revision})),offers:db.prepare('SELECT * FROM winter_offers ORDER BY id').all().map(r=>({id:r.id,draft:JSON.parse(r.draft),published:r.published?JSON.parse(r.published):null,revision:r.revision,sold:r.sold}))}}
  function saveProduct(body){const config=product(body);return tx(()=>{const old=row('winter_products',config.id);guard(body,old);db.prepare('INSERT INTO winter_products VALUES(?,?,NULL,1,?) ON CONFLICT(id) DO UPDATE SET draft=excluded.draft,revision=winter_products.revision+1,updated_at=excluded.updated_at').run(config.id,JSON.stringify(config),now());audit('winter.product.draft',{id:config.id,kind:config.kind});return adminList()})}
  function publishProduct(body){return tx(()=>{const old=row('winter_products',body.id);guard(body,old);if(!old)fail(404,'商品不存在');const config=product(JSON.parse(old.draft));if(Object.values(config.assets).some(url=>!assetExists(url)))fail(409,'素材文件不存在，请先上传再发布');db.prepare('UPDATE winter_products SET published=draft,revision=revision+1,updated_at=? WHERE id=?').run(now(),old.id);audit('winter.product.publish',{id:old.id,kind:config.kind});return adminList()})}

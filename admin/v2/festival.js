@@ -50,7 +50,25 @@ export async function mountFestival(ctx){
  <div data-pane="1"><h3>树木成长阶段</h3><label>生长方式 <select name="manual">${['按通过审核的愿望数自动生长',...stages].map((n,i)=>`<option value="${i}" ${i===c.manual?'selected':''}>${n}</option>`).join('')}</select></label><p>每个阶段所需的累计愿望数</p>
  ${stages.map((n,i)=>`<label>${n}　<input type="number" min="0" max="10000000" value="${c.thresholds[i]}" data-step required ${i?'':'readonly'}> 份</label>`).join('')}</div>
  <div data-pane="2"><h3>每日签到奖励</h3><p>与日常签到共用每日记录，已发奖励不追溯。最新默认 7 日合计 200 金币 + 8 扭蛋券（第 1 天 20 金币+3 券，第 2/4/5/6 天每日 30 金币，第 3 天 20 金币+2 券，第 7 天 40 金币+3 券），可按日微调。</p><div id="rewards"></div></div>
- <div data-pane="3"><h3>扭蛋奖池、展示摆件与库存配置</h3><p>12.25–12.31 每日免费抽 1 次，额外抽消耗 1 张永久扭蛋券；活动结束后取消每日免费抽，仍可常驻消耗扭蛋券抽取（保留长期任务换券与后台发券）。空奖池或零库存自动禁抽且绝不扣券/不扣免费次数。</p><div id="prizes"></div><button type="button" id="add-prize">添加奖品</button> <strong id="total"></strong></div>
+ <div data-pane="3"><h3>扭蛋奖池、展示摆件与库存配置</h3><p>12.25–12.31 每日免费抽 1 次，额外抽消耗 1 张永久扭蛋券；活动结束后取消每日免费抽，仍可常驻消耗扭蛋券抽取（保留长期任务换券与后台发券）。空奖池或零库存自动禁抽且绝不扣券/不扣免费次数。</p>
+ <article id="quick-prize-box" style="border:1.5px solid #9dbce6;margin-bottom:14px">
+  <h4 style="margin:0 0 8px">＋ 快速新建奖品并直接加入下方奖池（无需跳转标签页）</h4>
+  <div class="line">
+   <label>奖品类型 <select id="qp-kind"><option value="coins">金币（入原金币余额）</option><option value="jiubi">啾币（线下周边池统计）</option><option value="makeup_checkin">补签次数（打卡活动补签）</option><option value="avatar_frame">头像框（头像佩戴）</option><option value="medal">勋章（档案佩戴）</option><option value="badge">徽章（收藏）</option><option value="souvenir">普通纪念品</option></select></label>
+   <label>奖品名称 <input id="qp-name" maxlength="80" placeholder="例如：50 金币 / 10 啾币 / 补签×1 / 初雪头像框"></label>
+   <label id="qp-amt-wrap">数量/面额 <input id="qp-amount" type="number" min="0.1" step="0.1" max="100000" value="10"></label>
+   <label>稀有度 <select id="qp-rarity"><option>N</option><option>R</option><option selected>SR</option><option>SSR</option><option>UR</option></select></label>
+  </div>
+  <div class="line">
+   <label>奖品图片（金币/啾币/补签可留空） <select id="qp-asset"><option value="">— 留空或选择已上传素材 —</option></select></label>
+   <label>展示摆件 <select id="qp-toy">${TOYS.map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
+   <label>概率 % <input id="qp-wt" type="number" min="0.01" step="0.01" max="100" value="10"></label>
+   <label>库存上限 <input id="qp-stock" type="number" min="1" step="1" max="10000000" placeholder="留空不限"></label>
+   <button type="button" class="primary" id="qp-create">一键新建并加入奖池</button>
+  </div>
+  <small>新建后会自动发布并填入下方奖池列表；全部奖品权重合计 100% 后点最下方「确认并保存活动设置」生效。</small>
+ </article>
+ <div id="prizes"></div><button type="button" id="add-prize">添加已有奖品行</button> <strong id="total"></strong></div>
  <button class="primary">确认并保存活动设置</button> <button id="reload" type="button">重新读取</button></form>
  <div data-pane="4"></div><div data-pane="5"></div><div data-pane="6"></div><div data-pane="7"></div>`;
 
@@ -71,6 +89,9 @@ export async function mountFestival(ctx){
  }
  f.start.onchange=f.end.onchange=days;days();
 
+ let liveCatalog=cat;
+ const KIND_NAMES={souvenir:'纪念品',badge:'徽章',medal:'勋章',avatar_frame:'头像框',coins:'金币',jiubi:'啾币',makeup_checkin:'补签'};
+
  function pool(){
   return all('[data-prize]').map(el=>{
    const id=el.querySelector('[data-pid]').value;
@@ -84,10 +105,10 @@ export async function mountFestival(ctx){
  function total(){const sum=pool().reduce((a,r)=>a+r.weight,0);$('#total').textContent=pool().length?'合计 '+(sum/100).toFixed(2)+'%':'已暂停'}
  function prize(p){
   const row=document.createElement('div');row.className='line';row.dataset.prize='';
-  const opts=cat.products.filter(r=>r.published?.channels.includes('gacha'));
+  const opts=(liveCatalog.products||[]).filter(r=>r.published?.channels.includes('gacha'));
   const st=p?statsMap.get(p.id):null;
   const stockNote=st?`已抽 ${st.drawn}`+(st.stock!=null?` / 余 ${st.remaining}`:' / 不限'):'';
-  row.innerHTML=`<select data-pid aria-label="选择奖品" required><option value="">选择奖品</option>${opts.map(o=>`<option value="${esc(o.id)}" ${p?.id===o.id?'selected':''}>${esc(o.published.name)} · ${esc(o.id)}</option>`).join('')}</select>`+
+  row.innerHTML=`<select data-pid aria-label="选择奖品" required><option value="">选择奖品</option>${opts.map(o=>`<option value="${esc(o.id)}" ${p?.id===o.id?'selected':''}>[${esc(KIND_NAMES[o.published.kind||'souvenir']||'纪念品')}] ${esc(o.published.name)} · ${esc(o.id)}</option>`).join('')}</select>`+
    `<input data-wt type="number" aria-label="概率" min=".01" step=".01" max="100" required value="${p?p.weight/100:1}">% `+
    `<select data-toy aria-label="绑定展示摆件">${TOYS.map(([k,v])=>`<option value="${k}" ${(p?.toy||'')===k?'selected':''}>${v}</option>`).join('')}</select>`+
    `<input data-stock type="number" aria-label="奖池库存上限" min="0" step="1" max="10000000" placeholder="库存不限" value="${p&&p.stock!=null?p.stock:''}">`+
@@ -96,6 +117,48 @@ export async function mountFestival(ctx){
   row.querySelector('button').onclick=()=>{row.remove();total()};row.oninput=total;$('#prizes').append(row);total()
  }
  c.pool.forEach(prize);total();$('#add-prize').onclick=()=>prize();
+
+ // Load souvenir assets for quick-create picker & wire quick-create button
+ const qpKind=$('#qp-kind'),qpAmtWrap=$('#qp-amt-wrap'),qpAsset=$('#qp-asset');
+ const syncAmtVis=()=>{qpAmtWrap.hidden=!['coins','jiubi','makeup_checkin'].includes(qpKind.value)};
+ qpKind.onchange=syncAmtVis;syncAmtVis();
+ request('souvenir-assets').then(res=>{
+  if(!isCurrent())return;
+  for(const item of (res.items||[])){
+   const url=item.imageUrl||item.url||('/assets/souvenirs/'+item.imageHash+'.webp');
+   qpAsset.append(new Option(item.itemName+' · '+url.slice(-18),url));
+  }
+ }).catch(()=>{});
+ $('#qp-create').onclick=async()=>{
+  try{
+   const kind=qpKind.value;
+   const name=$('#qp-name').value.trim();
+   if(!name)throw Error('请填写奖品名称');
+   const needAmt=['coins','jiubi','makeup_checkin'].includes(kind);
+   const grantAmount=needAmt?Number($('#qp-amount').value||1):1;
+   const rarity=$('#qp-rarity').value;
+   const front=qpAsset.value.trim();
+   const toy=$('#qp-toy').value||null;
+   const weight=Math.round(Number($('#qp-wt').value||1)*100);
+   const rawStock=$('#qp-stock').value.trim();
+   const stock=rawStock===''?null:Number(rawStock);
+   const id='gacha-'+kind.replace('_','-')+'-'+Date.now().toString(36).slice(-5)+Math.random().toString(36).slice(2,5);
+   if(!await confirmAction(`确认新建并发布扭蛋奖品「${name}」（类型：${KIND_NAMES[kind]}）并加入奖池列表？`))return;
+   await api('products/draft',{id,name,description:name,series:'winter-2026',rarity,kind,grantAmount,channels:['gacha'],assets:front?{front}:{},expectedRevision:0,confirmed:true});
+   liveCatalog=await api('products/publish',{id,expectedRevision:1,confirmed:true});
+   if(!isCurrent())return;
+   // Refresh options in existing prize selects too
+   const opts=(liveCatalog.products||[]).filter(r=>r.published?.channels.includes('gacha'));
+   for(const sel of all('[data-pid]')){
+    const curVal=sel.value;
+    sel.innerHTML=`<option value="">选择奖品</option>${opts.map(o=>`<option value="${esc(o.id)}">[${esc(KIND_NAMES[o.published.kind||'souvenir']||'纪念品')}] ${esc(o.published.name)} · ${esc(o.id)}</option>`).join('')}`;
+    sel.value=curVal;
+   }
+   prize({id,weight,toy,stock});
+   $('#qp-name').value='';
+   msg.textContent=`已新建并发布「${name}」且加入下方奖池列表，请核对权重合计 100% 后点「确认并保存活动设置」。`;
+  }catch(err){feedback(err)}
+ };
  $('#reload').onclick=async()=>{if(await confirmAction('重新读取并放弃尚未保存的设置？')&&isCurrent())mountFestival(ctx)};
 
  form.noValidate=true;form.onsubmit=async e=>{

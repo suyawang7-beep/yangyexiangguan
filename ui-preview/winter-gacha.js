@@ -343,22 +343,32 @@
     if (!pendingReveal) return;
     const result = pendingReveal;
     pendingReveal = null;
-    const product = catalog.find(p => p.id === result.id) || { id: result.id, name: festival?.pool?.find(x => x.id === result.id)?.name || result.id, rarity: '', kind: result.kind || 'souvenir' };
+    const product = catalog.find(p => p.id === result.id) || { id: result.id, name: festival?.pool?.find(x => x.id === result.id)?.name || result.id, rarity: '', kind: result.kind || 'souvenir', grantAmount: result.grantAmount || 1 };
     const kind = result.kind || product.kind || 'souvenir';
-    const kindLabels = { souvenir: '普通纪念品', medal: '勋章', avatar_frame: '头像框' };
+    const amt = result.grantAmount || product.grantAmount || 1;
+    const kindLabels = { souvenir: '普通纪念品', badge: '徽章', medal: '勋章', avatar_frame: '头像框', coins: '金币', jiubi: '啾币', makeup_checkin: '补签次数' };
     const qty = result.quantity || inventory.find(x => x.productId === result.id)?.quantity || 1;
     const canAgain = freeRollAvailable || tickets > 0;
     const tkIcon = window.BuzhiTicketUI ? window.BuzhiTicketUI.iconHtml(18) + ' ' : '';
     const costLabel = result.free ? '本次使用：今日免费扭蛋' : ('本次消耗：' + tkIcon + '扭蛋券 × 1');
     const isCosmetic = kind === 'medal' || kind === 'avatar_frame';
-    const headline = result.newlyUnlocked
-      ? ('✨ 已解锁新' + kindLabels[kind] + '！')
-      : (isCosmetic && qty > 1 ? ('已拥有此' + kindLabels[kind] + ' · 收藏 +1') : (qty === 1 ? '新周边入藏！' : '已收入背包！'));
-    const cosmeticHint = isCosmetic
-      ? (result.newlyUnlocked
+    let headline = qty === 1 ? '新周边入藏！' : '已收入背包！';
+    let extraHint = '';
+    if (kind === 'coins') {
+      headline = '🪙 获得 ' + amt + ' 金币！';
+      extraHint = '<p>已自动记入你的岛民金币余额，可随时查看。</p>';
+    } else if (kind === 'jiubi') {
+      headline = '✨ 获得 ' + amt + ' 啾币！';
+      extraHint = '<p>已计入线下周边池啾币统计（累计持有 ' + qty + ' 啾币），可在个人中心查看。</p>';
+    } else if (kind === 'makeup_checkin') {
+      headline = '📅 获得补签次数 × ' + amt + '！';
+      extraHint = '<p>已记录至个人中心（累计 ' + qty + ' 次），打卡活动补签由岛主按记录发放。</p>';
+    } else if (isCosmetic) {
+      headline = result.newlyUnlocked ? ('✨ 已解锁新' + kindLabels[kind] + '！') : ('已拥有此' + kindLabels[kind] + ' · 收藏 +1');
+      extraHint = result.newlyUnlocked
         ? '<p>已自动解锁对应装扮，可前往 <a href="/resident.html">个人中心</a> 预览与佩戴。</p>'
-        : '<p>重复抽中仅增加收藏数量（× ' + qty + '），不重复解锁、不额外兑换金币。</p>')
-      : '';
+        : '<p>重复抽中仅增加收藏数量（× ' + qty + '），不重复解锁、不额外兑换金币。</p>';
+    }
     updateUI();
     [659, 830, 988, 1318].forEach((f, j) => setTimeout(() => tone(f, .5), j * 95));
     showModal(
@@ -366,8 +376,8 @@
       '<div class="hero"><img alt="' + esc(product.name) + '" src="' + esc(productArt(product)) + '"></div>' +
       '<h2>' + esc(product.name) + '</h2>' +
       '<p>' + (product.rarity ? '<span class="rarity-pill">' + esc(product.rarity) + '</span> ' : '') + '<span class="rarity-pill">' + esc(kindLabels[kind] || '普通纪念品') + '</span></p>' +
-      cosmeticHint +
-      '<p>' + costLabel + '　·　当前持有 × ' + qty + '　·　剩余 ' + tkIcon + tickets + ' 张</p>' +
+      extraHint +
+      '<p>' + costLabel + '　·　当前累计 × ' + qty + '　·　剩余 ' + tkIcon + tickets + ' 张</p>' +
       '<button class="red" type="button" id="again">' + (canAgain ? '再扭一次' : '收进背包') + '</button>'
     );
     $('again').onclick = () => { modal.close(); if (canAgain) draw(); };

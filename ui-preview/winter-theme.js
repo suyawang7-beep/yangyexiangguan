@@ -414,6 +414,13 @@
    }
    renderCosmetics();
 
+   const sumBox=document.createElement('p');
+   const jTotal=curCos.summary?.jiubiTotal||0,mTotal=curCos.summary?.makeupTotal||0;
+   sumBox.textContent='啾币累计（线下周边池）：'+jTotal+'　·　活动补签次数：'+mTotal+' 次';
+   sumBox.style.cssText='font-weight:600;margin:8px 0';
+   const badgeItems=curCos.unlocked?.badges||[];
+   const badgeHead=make('h3','我的徽章收藏');
+   const badgeText=make('p',badgeItems.map(x=>x.name+' × '+x.quantity).join('、')||'暂未获得徽章。');
    const invHead=make('h3','我的普通纪念品');
    const souvenirItems=curCos.unlocked?.souvenirs||(inv.items||[]).map(x=>({name:names.get(x.productId)||x.productId,quantity:x.quantity}));
    const invText=make('p',souvenirItems.map(x=>x.name+' × '+x.quantity).join('、')||'暂未获得普通纪念品，前往扭蛋屋收集吧。');
@@ -425,7 +432,7 @@
     const line=make('p',(o.product?.name||o.productId)+' × '+o.quantity+' · '+(o.totalTenths/10)+' 金币 · '+new Date(o.createdAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}));
     line.className='resident-muted';ordList.append(line);
    }
-   card.append(h2,assetBar,nav,cosBox,invHead,invText,ordHead,ordList);
+   card.append(h2,assetBar,sumBox,nav,cosBox,badgeHead,badgeText,invHead,invText,ordHead,ordList);
   }catch(e){
    card.innerHTML='<h2>❄ 冬日周边与庆典资产</h2><p class="resident-muted">暂未读取到冬日资产：'+e.message+'</p>';
   }

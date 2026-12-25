@@ -13,6 +13,7 @@ export function createCosmetics({db,tx,now,verify,audit}){
   updated_at TEXT NOT NULL
  );`);
 
+ const VALID_KINDS=['souvenir','badge','medal','avatar_frame','coins','jiubi','makeup_checkin'];
  function publishedMap(){
   const map=new Map();
   for(const r of db.prepare('SELECT id,published FROM winter_products WHERE published IS NOT NULL').all()){
@@ -23,7 +24,8 @@ export function createCosmetics({db,tx,now,verify,audit}){
     description:p.description||'',
     series:p.series||'',
     rarity:p.rarity||'N',
-    kind:['souvenir','medal','avatar_frame'].includes(p.kind)?p.kind:'souvenir',
+    kind:VALID_KINDS.includes(p.kind)?p.kind:'souvenir',
+    grantAmount:Number(p.grantAmount||1),
     image:p.assets?.front||p.assets?.thumb||null,
     thumb:p.assets?.thumb||p.assets?.front||null,
     assets:p.assets||{}
@@ -36,7 +38,8 @@ export function createCosmetics({db,tx,now,verify,audit}){
   const catalog=publishedMap();
   const invRows=db.prepare('SELECT product_id AS productId,quantity,first_at AS firstAt FROM winter_inventory WHERE user_id=? AND quantity>0 ORDER BY first_at DESC,product_id ASC').all(userId);
   const ownedMap=new Map();
-  const avatarFrames=[],medals=[],souvenirs=[];
+  const avatarFrames=[],medals=[],badges=[],souvenirs=[],jiubiItems=[],makeupItems=[],coinWins=[];
+  let jiubiTotal=0,makeupTotal=0;
   for(const row of invRows){
    const meta=catalog.get(row.productId);
    const item={
@@ -46,6 +49,7 @@ export function createCosmetics({db,tx,now,verify,audit}){
     series:meta?.series||'',
     rarity:meta?.rarity||'N',
     kind:meta?.kind||'souvenir',
+    grantAmount:meta?.grantAmount||1,
     quantity:row.quantity,
     firstAt:row.firstAt,
     image:meta?.image||null,
@@ -54,6 +58,10 @@ export function createCosmetics({db,tx,now,verify,audit}){
    ownedMap.set(row.productId,item);
    if(item.kind==='avatar_frame')avatarFrames.push(item);
    else if(item.kind==='medal')medals.push(item);
+   else if(item.kind==='badge')badges.push(item);
+   else if(item.kind==='jiubi'){jiubiItems.push(item);jiubiTotal+=row.quantity}
+   else if(item.kind==='makeup_checkin'){makeupItems.push(item);makeupTotal+=row.quantity}
+   else if(item.kind==='coins')coinWins.push(item);
    else souvenirs.push(item);
   }
 
@@ -70,10 +78,15 @@ export function createCosmetics({db,tx,now,verify,audit}){
     medal:resolveEquipped(eqRow?.medal_id,'medal'),
     updatedAt:eqRow?.updated_at||null
    },
+   summary:{jiubiTotal,makeupTotal},
    unlocked:{
     avatarFrames,
     medals,
-    souvenirs
+    badges,
+    souvenirs,
+    jiubiItems,
+    makeupItems,
+    coinWins
    }
   };
  }
