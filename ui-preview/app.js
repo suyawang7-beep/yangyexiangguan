@@ -145,10 +145,10 @@
   function updateWallet() {
     document.querySelectorAll('[data-balance]').forEach((el) => { el.textContent = state.balance; });
   }
-  const link = (key, label = PATHS[key][1], className = 'btn') => `<a class="${className}" href="${PATHS[key][0]}">${key==='draw'&&livePool?.enabled===false?'前往融卡工坊':label}${icon('arrow')}</a>`;
+  const link = (key, label = PATHS[key][1], className = 'btn', hash = '') => `<a class="${className}" href="${PATHS[key][0]}${hash}">${label}${icon('arrow')}</a>`;
   const heading = (number, english, title, text) => `<div class="page-heading"><div><div class="eyebrow">${english}</div><h1>${title}</h1><p>${text}</p></div><span class="page-number" aria-hidden="true">${number}</span></div>`;
   function needPassport(title = '先领取一张岛民通行证') {
-    return `<section class="glass empty-state">${icon('ticket')}<h2>${title}</h2><p>用一个昵称和一枚庆典头像，记下这次登岛的身份。<br>首次领取，送你恰好够抽一次卡的 50 金币。</p><div class="actions">${link('passport', '去领取通行证', 'btn primary')}${link('home', '先回码头', 'btn')}</div></section>`;
+    return `<section class="glass empty-state">${icon('ticket')}<h2>${title}</h2><p>已有编号可以直接登录，首次登岛请先登记。<br>首次领取，送你恰好够抽一次卡的 50 金币。</p><div class="actions">${link('passport', '去领取通行证', 'btn primary', '#register')}${link('home', '先回码头', 'btn')}</div></section>`;
   }
   function cardPicture(card) {
     const item=LIVE&&liveCatalog.find(c=>c.previewId===card.id),name=item&&'cards/'+item.id+'.webp';
@@ -313,7 +313,7 @@
   }
 
   function renderHome() {
-    let primary = link('passport', '领取岛民通行证', 'btn primary');
+    let primary = link('passport', '领取岛民通行证', 'btn primary', '#register');
     if (state.passport) primary = state.history.length ? link('collection', '查看我的回忆', 'btn primary') : link('draw', '去抽第一张卡', 'btn primary');
     return `<section class="home-hero"><div class="hero-letters" aria-hidden="true">A LITTLE WISH.</div><div class="hero-copy"><div class="eyebrow">✧ 欢迎来到不吱岛 ✧</div><h1>雾岛吱&菜Gina🐟<span>的小岛日常</span></h1><p class="subtitle">海风、来信与收藏，<br>在小岛上留下属于你的回忆。</p><div class="actions">${primary}${link('office', '去岛上逛逛', 'btn')}<a class="btn" href="resident.html">🏝️ 我的岛屿生活</a></div><p class="hero-footnote">${state.passport ? `欢迎回来，${esc(state.passport.nickname)}。你的 ${state.balance} 枚金币在这里等你。` : '无需登录即可浏览 · 每一位赴约的人，都值得被记住。'}</p></div><div class="hero-art"><img src="${activeAsset('decor/home-poster.webp','assets/island.svg')}" alt="菜菜与吱吱的小岛主视觉" width="720" height="760"><div class="floating-note glass shine">来自不吱岛的一封邀请<strong>今天，也要一起快乐呀。</strong>TO OUR DEAREST ISLANDERS ♡</div><div class="birthday-seal">欢迎回到不吱岛<strong>A little island, shared with you ✦</strong></div>${LIVE ? "" : `<span class="art-caption">双人主视觉示意 · 待替换正式立绘</span>`}</div></section>
       <aside class="news-strip glass"><strong>✦ 岛上来信</strong><p>海风已经把邀请送达。来不吱岛，收藏相遇的回忆。</p><a href="mailbox.html">查看岛主信箱 ${icon('arrow')}</a></aside>`;
@@ -325,7 +325,11 @@
       const [label, color] = AVATARS[state.passport.avatar];
       return title + `<div class="passport-grid has-pass"><div class="ticket-station"><section class="ticket souvenir-ticket" aria-label="你的岛民纪念通行证"><div class="ticket-readable"><h2>${esc(state.passport.nickname)}</h2><dl><dt>参与身份</dt><dd>${LIVE ? '访客 · 未核验' : '演示访客 · 未核验'}</dd><dt>岛屿头像</dt><dd>${label}</dd><dt>所属岛屿</dt><dd>${EVENT.name}</dd><dt>共同岛主</dt><dd>菜菜 ＆ 吱吱</dd><dt>开放状态</dt><dd>${EVENT.period}</dd></dl></div><figure class="ticket-figure"><img id="ticket-image" alt="${esc(state.passport.nickname)}的不吱岛岛民通行证，${EVENT.birthday}，参与编号 ${esc(state.passport.id)}，${LIVE ? '访客 · 未核验' : '演示访客 · 未核验'}" width="2400" height="1200" hidden><p id="ticket-render-status" role="status">正在印制你的纪念票根…</p><figcaption><span>一张票根，收藏这次小岛重逢。</span><span>OCEAN POST · KEEP THIS MOMENT</span></figcaption></figure><div class="ticket-tools"><div class="ticket-id"><label for="public-id">唯一参与者编号</label><div class="copy-row"><input id="public-id" readonly value="${esc(state.passport.id)}" aria-describedby="id-help"><button type="button" id="copy-id">${icon('copy')}</button></div><p id="id-help">编号可以私信给岛主核对身份，但不能当作登录密码。</p></div><button class="btn primary" type="button" id="save-pass" disabled>${icon('down')} 保存纪念通行证</button></div><dialog class="detail-dialog" id="ticket-save-dialog" aria-labelledby="ticket-save-title"><button type="button" class="dialog-close" data-ticket-close aria-label="关闭保存图片">${icon('close')}</button><h2 id="ticket-save-title">把这次赴约，存进相册</h2><p>手机可以长按图片保存，也可点击下方下载。图片只作纪念，不能用来登录。</p><img alt="可长按保存的不吱岛岛民纪念通行证" width="2400" height="1200"><div class="actions"><a class="btn primary" id="download-pass" download>下载高清图片 ${icon('down')}</a></div><p class="small muted">只包含可公开的通行证信息，不含恢复密钥或平台 UID。图片记录的是保存时的身份，不作为核验凭证。</p></dialog></section><div class="actions ticket-actions">${link('draw', state.history.length ? '去肥啾邮局' : '去抽第一张卡', 'btn')}${link('office', '看看庆典任务', 'btn text')}</div></div><aside><section class="glass panel"><h2>赴约成功，欢迎上岛</h2><p class="small muted">通行证、金币与卡片由服务器保存，请妥善保留恢复密钥。</p><div class="draw-cost"><span>我的庆典金币</span><span><strong data-balance>${state.balance}</strong> 枚</span></div><p class="small muted">领通行证不代表已通过直播粉丝团核验，纪念图片也不能代替登录。</p></section><div class="info-note"></div></aside></div>`;
     }
-    return title + `<div class="passport-grid"><form class="glass panel" id="passport-form" novalidate><h2>你的登岛信息</h2><div id="form-error" class="form-error" role="alert" tabindex="-1" hidden></div><div class="form-field"><label for="nickname">岛上昵称</label><input id="nickname" name="nickname" placeholder="今天想在岛上叫什么？" autocomplete="nickname" aria-describedby="nickname-hint"><p id="nickname-hint" class="hint">1—20个字符，昵称可以重复，身份由唯一编号区分。</p></div><fieldset><legend>选一枚免费庆典头像</legend><div class="avatar-options">${AVATARS.map(([name, color], index) => `<label class="avatar-option"><input type="radio" name="avatar" value="${index}" ${index === 0 ? 'checked' : ''}><span class="avatar" style="--avatar:${color}">啾</span><span>${name}</span></label>`).join('')}</div></fieldset><div class="privacy-note">这里是外观与流程预览，只需昵称和头像。请勿输入真实平台 UID 或其他私密资料。正式核验入口由主网站接入。</div><button type="submit" class="btn primary full" id="claim-pass">领取我的岛民通行证 ${icon('arrow')}</button><p class="small muted">首次登岛赠送 50 金币，恰好够拆开一张星海回忆卡。</p></form><aside class="glass pass-preview"><div class="eyebrow">A little promise</div><img class="mini-art" src="${activeAsset('decor/home-poster.webp','assets/island.svg')}" alt="不吱岛海风示意插画"><h3>在不吱岛，留一个位置</h3><p>菜菜与吱吱共同守护着这座小岛，期待与你重逢。<br>不管你从哪里来，海风都会记得。</p><span class="pill pink">不吱岛 · 菜菜 ＆ 吱吱</span><div class="preview-stamp">Your story starts here.</div></aside></div>`;
+    return title + `<div class="passport-grid"><form class="glass panel" id="passport-form" novalidate><div id="form-error" class="form-error" role="alert" tabindex="-1" hidden></div><div class="form-field"><label for="nickname">岛上昵称</label><input id="nickname" name="nickname" placeholder="今天想在岛上叫什么？" autocomplete="nickname" aria-describedby="nickname-hint"><p id="nickname-hint" class="hint">1—20个字符，昵称可以重复，身份由唯一编号区分。</p></div>${LIVE ? '' : `<fieldset><legend>选一枚头像</legend><div class="avatar-options">${AVATARS.map(([name, color], index) => `<label class="avatar-option"><input type="radio" name="avatar" value="${index}" ${index === 0 ? 'checked' : ''}><span class="avatar" style="--avatar:${color}">啾</span><span>${name}</span></label>`).join('')}</div></fieldset>`}<div class="privacy-note">这里是外观与流程预览，只需昵称和头像。请勿输入真实平台 UID 或其他私密资料。正式核验入口由主网站接入。</div><button type="submit" class="btn primary full" id="claim-pass">领取岛民通行证 ${icon('arrow')}</button></form>
+      <aside class="landing-art">
+        <div class="landing-daily"><span>不吱岛 · 岛民通行证</span><strong>海风正好，等你登岛</strong></div>
+        <div class="landing-winter"><span id="landing-season">不吱岛 · 冬日来信</span><strong>雪落小岛，等你回家</strong></div>
+        <div class="landing-picture" aria-hidden="true"></div></aside></div>`;
   }
 
   function renderOffice() {
@@ -641,7 +645,7 @@
     const dialog = document.createElement('dialog');
     dialog.id = 'recovery-once'; dialog.className = 'detail-dialog recovery-dialog';
     dialog.setAttribute('aria-labelledby', 'recovery-heading');
-    dialog.innerHTML = `<h2 id="recovery-heading">请保存你的登岛凭证</h2><p>恢复密钥只显示一次，请保存在自己的安全位置。换设备或重新登录时，需要同时提供编号与密钥。不要公开分享密钥。</p><div class="form-field"><label for="recovery-participant">参与者编号（可公开）</label><input id="recovery-participant" readonly autocomplete="off"></div><div class="form-field"><label for="recovery-secret">恢复密钥（请保密）</label><input id="recovery-secret" readonly autocomplete="off" spellcheck="false"></div><div class="actions"><button type="button" class="btn" id="recovery-copy">复制编号与密钥</button><button type="button" class="btn primary" id="recovery-saved">我已安全保存</button></div><p class="small muted">编号本身不是登录密码。此窗口关闭后不会再次展示密钥。</p>`;
+    dialog.innerHTML = `<h2 id="recovery-heading">请保存你的登岛凭证</h2><p>恢复密钥只显示一次，请保存在自己的安全位置。日常登录请使用岛民编号和密码。不要公开分享密钥。</p><div class="form-field"><label for="recovery-participant">参与者编号（可公开）</label><input id="recovery-participant" readonly autocomplete="off"></div><div class="form-field"><label for="recovery-secret">恢复密钥（请保密）</label><input id="recovery-secret" readonly autocomplete="off" spellcheck="false"></div><div class="actions"><button type="button" class="btn" id="recovery-copy">复制编号与密钥</button><button type="button" class="btn primary" id="recovery-saved">我已安全保存</button></div><p class="small muted">编号本身不是登录密码。此窗口关闭后不会再次展示密钥。</p>`;
     document.querySelector('.world').append(dialog);
     dialog.querySelector('#recovery-participant').value = id;
     dialog.querySelector('#recovery-secret').value = recoveryKey;
@@ -661,7 +665,10 @@
     document.querySelector('#copy-id')?.addEventListener('click',()=>navigator.clipboard.writeText(state.passport.id).then(()=>toast('编号已复制，请妥善保存恢复密钥')));
     const form=document.querySelector('#passport-form');
     form?.addEventListener('submit',async e=>{e.preventDefault();const nickname=form.elements.nickname.value.trim();if(!nickname||[...nickname].length>20){toast('昵称请填写 1–20 个字符');return}
-      try{const password=form.elements.password?.value||'';if(password.length<10){toast('密码至少10个字符');return}const result=await liveApi('register',{nickname,password});liveToken=result.token;sessionStorage.setItem('buzhi-online-token',liveToken);takeProfile(result.profile);showRecoveryOnce(result.id,result.recoveryKey)}catch(err){toast(err.message)}
+      const submit = form.querySelector('button[type=submit]');
+      if (submit.disabled) return;
+      submit.disabled = true;
+      try{const password=form.elements.password?.value||'';if(password.length<10){toast('密码至少10个字符');return}const result=await liveApi('register',{nickname,password});liveToken=result.token;sessionStorage.setItem('buzhi-online-token',liveToken);takeProfile(result.profile);showRecoveryOnce(result.id,result.recoveryKey)}catch(err){toast(err.message)}finally{submit.disabled=false}
     });
   }
 
@@ -672,11 +679,34 @@
     registration.before(entry);
     const tabs = document.createElement('div'); tabs.className = 'passport-entry-tabs';
     tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', '选择登岛方式');
-    tabs.innerHTML = `<button type="button" id="passport-new-tab" role="tab" aria-controls="passport-new-panel">${icon('ticket')} 新岛民登记</button><button type="button" id="passport-returning-tab" role="tab" aria-controls="returning-islander-panel">${icon('anchor')} 欢迎老岛民</button>`;
+    tabs.innerHTML = `<button type="button" id="passport-returning-tab" role="tab" aria-controls="returning-islander-panel">岛民登录</button>
+      <button type="button" id="passport-new-tab" role="tab" aria-controls="passport-new-panel">首次登岛</button>`;
+    const heading = document.querySelector('.ticket-office-head');
+    heading.querySelector('.room-label').textContent = '不吱岛　/　登岛处';
+    heading.querySelector('p').remove();
+    heading.querySelector('.ticket-gift').remove();
+    heading.querySelector('.room-emblem').remove();
+    const title = heading.querySelector('h1');
+    const back = document.createElement('a');
+    back.className = 'landing-back';
+    back.href = 'index.html';
+    back.textContent = '← 返回登岛码头';
+    document.querySelector('#main').append(back);
     const login = document.createElement('section');
     login.id = 'returning-islander-panel'; login.className = 'glass panel';
     login.setAttribute('role', 'tabpanel'); login.setAttribute('aria-labelledby', 'passport-returning-tab');
-    login.innerHTML = '<h2>找回你的岛民通行证</h2><p class="small muted">使用岛民编号与自己设置的密码登录；旧岛民也可先用原恢复密钥登录并设置新密码。</p><form id="live-login" class="returning-islander-form"><div class="form-field"><label for="returning-method">登录方式</label><select id="returning-method" name="method"><option value="password">使用登录密码</option><option value="recovery">使用原恢复密钥</option></select></div><div class="form-field"><label for="returning-id">岛民参与者编号</label><input id="returning-id" name="id" required autocomplete="username" placeholder="BZI-..." spellcheck="false"></div><div class="form-field"><label for="returning-key">登录密码</label><input id="returning-key" name="key" required type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" placeholder="输入自己设置的密码"><button type="button" class="btn text" id="toggle-returning-key" aria-pressed="false">显示</button></div><button class="btn primary full" type="submit">登录不吱岛 →</button><p class="small muted">旧恢复密钥仍可用于账户迁移，请勿向他人透露。</p></form>';
+    login.innerHTML = `<form id="live-login" class="returning-islander-form">
+      <div class="form-field"><label for="returning-id">岛民编号</label>
+        <input id="returning-id" name="id" required autocomplete="username" placeholder="请输入完整岛民编号" autocapitalize="none" spellcheck="false"></div>
+      <div class="form-field"><label for="returning-key">密码</label>
+        <div class="landing-secret"><input id="returning-key" name="key" required type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" placeholder="请输入密码">
+          <button type="button" id="toggle-returning-key" aria-pressed="false">显示</button></div></div>
+      <button class="btn primary full" type="submit">登录不吱岛 →</button>
+      </form>
+      <div class="landing-tools"><button type="button" id="switch-credential">使用原恢复密钥</button></div>`;
+    const tools = login.querySelector('.landing-tools');
+    const methodButton = tools.querySelector('#switch-credential');
+    let method = 'password';
     if (LIVE) {
       const recovery = document.createElement('div');
       recovery.className = 'glass panel';
@@ -684,11 +714,11 @@
       recovery.style.marginTop = '16px';
       recovery.innerHTML = '<h3>忘记密码或恢复密钥？</h3><p class="small muted">使用岛民编号和已认证抖音号申请找回。岛主核验身份后，会通过私密渠道提供一次性重置凭证。</p><form id="identity-recovery-form"><div class="form-field"><label>岛民编号<input name="userId" required placeholder="BZI-..." maxlength="110"></label></div><div class="form-field"><label>已认证抖音号<input name="douyinId" required maxlength="64" autocomplete="off"></label></div><button class="btn" type="submit">提交找回申请</button></form><details style="margin-top:16px"><summary>已经收到岛主发放的重置凭证？</summary><form id="identity-reset-form"><div class="form-field"><label>找回申请编号<input name="requestId" required placeholder="REC-..."></label></div><div class="form-field"><label>一次性重置凭证<input name="token" required autocomplete="off"></label></div><div class="form-field"><label>设置新密码（至少10字符）<input type="password" name="password" required minlength="10" maxlength="128" autocomplete="new-password"></label></div><button class="btn primary" type="submit">设置新密码</button></form></details><p class="small muted" id="identity-recovery-status" role="status"></p>';
       const reveal = document.createElement('button');
-      reveal.type='button'; reveal.className='btn text'; reveal.setAttribute('aria-expanded','false');
-      reveal.setAttribute('aria-controls','account-recovery-panel'); reveal.textContent='忘记密码或密钥？点击申请找回 ▾';
+      reveal.type='button'; reveal.className='landing-recover'; reveal.setAttribute('aria-expanded','false');
+      reveal.setAttribute('aria-controls','account-recovery-panel'); reveal.textContent='忘记密码或密钥？';
       recovery.id='account-recovery-panel';
-      reveal.onclick=()=>{const open=recovery.hidden;recovery.hidden=!open;reveal.setAttribute('aria-expanded',String(open));reveal.textContent=open?'收起账户找回 ▴':'忘记密码或密钥？点击申请找回 ▾'};
-      login.append(reveal,recovery);
+      reveal.onclick=()=>{const open=recovery.hidden;recovery.hidden=!open;if(open){recovery.querySelector('[name=userId]').value ||= login.querySelector('#returning-id').value.trim();recovery.scrollIntoView({block:'nearest'})}reveal.setAttribute('aria-expanded',String(open));reveal.textContent=open?'收起账户找回 ▴':'忘记密码或密钥？'};
+      tools.append(reveal); login.append(recovery);
       const status = recovery.querySelector('#identity-recovery-status');
       recovery.querySelector('#identity-recovery-form').onsubmit = async event => {event.preventDefault();const form=event.currentTarget;try{const out=await liveApi('recovery/request',{userId:form.elements.userId.value.trim(),douyinId:form.elements.douyinId.value.trim()});status.textContent=out.message}catch(err){status.textContent=err.message}};
       recovery.querySelector('#identity-reset-form').onsubmit = async event => {event.preventDefault();const form=event.currentTarget;try{const out=await liveApi('recovery/reset',{requestId:form.elements.requestId.value.trim(),token:form.elements.token.value.trim(),password:form.elements.password.value});status.textContent=out.message;form.reset()}catch(err){status.textContent=err.message}};
@@ -696,51 +726,69 @@
     const newPanel = document.createElement('section'); newPanel.id = 'passport-new-panel';
     newPanel.setAttribute('role', 'tabpanel'); newPanel.setAttribute('aria-labelledby', 'passport-new-tab');
     registration.setAttribute('aria-labelledby', 'passport-new-tab');
-    if(LIVE){const passwordLabel=document.createElement('label');passwordLabel.className='form-field';passwordLabel.innerHTML='<span>设置登录密码（至少10个字符）</span><input name="password" type="password" required minlength="10" maxlength="128" autocomplete="new-password" placeholder="自己设置一个安全密码">';registration.querySelector('button[type="submit"]')?.before(passwordLabel)}
-    newPanel.append(registration); entry.append(tabs, newPanel, login);
+    if(LIVE){const passwordLabel=document.createElement('label');passwordLabel.className='form-field';passwordLabel.innerHTML='<span>设置登录密码（至少10个字符）</span><input name="password" type="password" required minlength="10" maxlength="128" autocomplete="new-password" placeholder="自己设置一个安全密码">';registration.querySelector('.privacy-note').before(passwordLabel)}
+    newPanel.append(registration); entry.append(heading, tabs, login, newPanel);
     const switches = Array.from(tabs.querySelectorAll('[role="tab"]'));
     const keyField = login.querySelector('#returning-key');
     const keyToggle = login.querySelector('#toggle-returning-key');
-    const heading = document.querySelector('.ticket-office-head h1');
-    const subtitle = document.querySelector('.ticket-office-head p');
-    const originalTitle = heading.textContent, originalSubtitle = subtitle.textContent;
     function select(index, focus = false) {
       switches.forEach((button, i) => { button.setAttribute('aria-selected', String(i === index)); button.tabIndex = i === index ? 0 : -1; });
-      newPanel.hidden = index !== 0; login.hidden = index !== 1;
-      document.querySelector('.ticket-gift').hidden = index !== 0;
-      heading.textContent = index === 0 ? originalTitle : '欢迎回岛，老岛民';
-      subtitle.textContent = index === 0 ? originalSubtitle : '使用编号和密码，回到熟悉的小岛。';
-      keyField.type = 'password'; keyToggle.textContent = '显示密钥'; keyToggle.setAttribute('aria-pressed', 'false');
+      newPanel.hidden = index !== 1;
+      login.hidden = index !== 0;
+      title.textContent = index === 0 ? '欢迎回岛' : '欢迎来到不吱岛';
+      keyField.type = 'password';
+      keyToggle.textContent = '显示';
+      keyToggle.setAttribute('aria-pressed', 'false');
       if (focus) switches[index].focus();
     }
     switches.forEach((button, i) => button.addEventListener('click', () => select(i)));
-    tabs.addEventListener('keydown', event => {
-      const current = switches.indexOf(event.target);
+    tabs.addEventListener('keydown', (event) => {
+      const current = switches.indexOf(document.activeElement);
       if (current < 0) return;
       const next = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : ['ArrowLeft', 'ArrowRight'].includes(event.key) ? 1 - current : null;
       if (next !== null) { event.preventDefault(); select(next, true); }
     });
-    const methodField=login.querySelector('#returning-method');
-    methodField.onchange=()=>{keyField.value='';keyField.type='password';keyField.autocomplete=methodField.value==='password'?'current-password':'off';login.querySelector('label[for="returning-key"]').textContent=methodField.value==='password'?'登录密码':'原恢复密钥（不是密码）';keyField.placeholder=methodField.value==='password'?'输入自己设置的密码':'输入原恢复密钥';keyToggle.textContent='显示';keyToggle.setAttribute('aria-pressed','false');};
-    keyToggle.onclick = () => { const visible = keyField.type === 'password'; keyField.type = visible ? 'text' : 'password'; keyToggle.textContent = visible ? '隐藏密钥' : '显示密钥'; keyToggle.setAttribute('aria-pressed', String(visible)); };
+    methodButton.onclick = () => {
+      method = method === 'password' ? 'recovery' : 'password';
+      const password = method === 'password';
+      methodButton.textContent = password ? '使用原恢复密钥' : '改用密码登录';
+      keyField.value = '';
+      keyField.type = 'password';
+      keyField.autocomplete = password ? 'current-password' : 'off';
+      keyField.placeholder = password ? '请输入密码' : '请输入原恢复密钥';
+      login.querySelector('label[for="returning-key"]').textContent = password ? '密码' : '原恢复密钥';
+      keyToggle.textContent = '显示';
+      keyToggle.setAttribute('aria-pressed', 'false');
+      loginFeedback.textContent = '';
+      keyField.focus();
+    };
+    keyToggle.onclick = () => {
+      const visible = keyField.type === 'password';
+      keyField.type = visible ? 'text' : 'password';
+      keyToggle.textContent = visible ? '隐藏' : '显示';
+      keyToggle.setAttribute('aria-pressed', String(visible));
+    };
     if (!LIVE) {
       const note = document.createElement('p'); note.className = 'small passport-preview-note';
       note.textContent = '这里只是设计预览，请勿输入真实密钥。找回账户需在正式网站操作；本地演示记录不能跨设备恢复。';
-      login.querySelector('h2').after(note);
+      login.prepend(note);
       login.querySelectorAll('input').forEach(input => { input.readOnly = true; input.autocomplete = 'off'; });
       login.querySelectorAll('button').forEach(button => { button.disabled = true; });
     }
-    const loginFeedback=document.createElement('p');loginFeedback.id='login-feedback';loginFeedback.className='small';loginFeedback.setAttribute('role','alert');login.querySelector('form').append(loginFeedback);
+    const loginFeedback = document.createElement('p'); loginFeedback.className = 'small muted'; loginFeedback.setAttribute('role','status'); login.querySelector('form').append(loginFeedback);
     let loginPending=false;
     login.querySelector('form').onsubmit = async event => {
       event.preventDefault(); if (!LIVE||loginPending) return;
-      const form = event.currentTarget,method=form.elements.method.value,button=form.querySelector('button[type=submit]');loginPending=true;button.disabled=true;loginFeedback.textContent='正在核对账号…';
+      const form = event.currentTarget, button = form.querySelector('button[type=submit]');
+      loginPending = true;
+      methodButton.disabled = button.disabled = true;
+      loginFeedback.textContent = '正在核对账号…';
       const credentials=method==='password'?{password:form.elements.key.value}:{recoveryKey:form.elements.key.value.trim()};
       try { const data = await liveApi('login', {id:form.elements.id.value.trim(),method,...credentials}); liveToken = data.token; sessionStorage.setItem('buzhi-online-token', liveToken); takeProfile(data.profile); }
       catch (err) { loginFeedback.textContent=err.status===401?(method==='password'?'密码登录未通过。请核对完整BZI编号（区分大小写）和原密码；管理员发来的恢复密钥请切换登录方式使用。':'恢复密钥登录未通过。请核对完整BZI编号与最新恢复密钥；重发后旧密钥会失效。'):err.message;toast(err.message); }
-      finally{loginPending=false;button.disabled=false;}
+      finally{loginPending=false;methodButton.disabled=button.disabled=false;}
     };
-    select(0);
+    select(!LIVE || location.hash === '#register' ? 1 : 0);
   }
   
   // Native dialog keeps the approved page layout and keyboard focus behavior.
@@ -913,15 +961,13 @@
     if (PAGE === 'passport') {
       replaceOpening(`<header class="ticket-office-head"><span class="room-emblem">${icon('ticket')}</span><div><span class="room-label">不吱岛 · 登岛登记处</span><h1>把名字留在小岛</h1><p>领一张岛民通行证，留一份属于你的回忆。</p></div><span class="ticket-gift">${icon('coin')} 首次登岛 +50</span></header>`);
       const privacy = main.querySelector('#passport-form .privacy-note');
-      if (privacy) privacy.textContent = LIVE ? '请勿填写平台 UID 等私密资料。注册不代表岛民核验；头像可从庆典提供的款式中选择。' : '仅供演示，请勿填写平台 UID 等私密资料。正式核验由主网站接入。';
+      if (privacy) privacy.textContent = LIVE ? '请勿填写平台 UID 等私密资料。登记后还需单独申请岛民认证。' : '仅供演示，请勿填写平台 UID 等私密资料。正式核验由主网站接入。';
       const hint = main.querySelector('#nickname-hint'); if (hint) hint.textContent = `1—${LIVE ? 20 : 24}个字符，昵称可重复，身份由唯一编号区分。`;
       const savedNote = main.querySelector('.passport-grid > aside .panel > .small');
       if (savedNote) savedNote.textContent = LIVE ? '通行证、金币与卡片由服务器保存。请安全保留恢复密钥，以便重新登录。' : '通行证、金币与卡片只保存在当前浏览器。刷新后可以继续，换设备不能自动恢复。';
       const recoveryNote = main.querySelector('.passport-grid > aside > .info-note');
       if (recoveryNote) recoveryNote.innerHTML = LIVE ? '<strong>妥善保留恢复密钥</strong><br>恢复密钥只在注册时显示一次。重新登录需要参与者编号和恢复密钥；公开编号本身不是密码。' : '<strong>请使用同一浏览器继续体验</strong><br>本地预览没有正式账户或恢复密钥，换设备不能恢复。正式版不会公开完整平台 UID。';
       main.querySelector('#copy-id')?.setAttribute('aria-label', '复制参与者编号');
-      const formTitle = main.querySelector('#passport-form h2');
-      if (formTitle) formTitle.textContent = '领取你的岛民通行证';
     } else if (PAGE === 'office') {
       replaceOpening(`<header class="notice-board-head"><div class="office-sign"><span class="room-label">庆典筹备公告栏 · ISLAND OFFICE</span><h1>岛民事务所</h1><p>做一点小事，把快乐和金币一起装进口袋。</p></div><div class="board-wallet">${icon('coin')}<span>我的庆典金币<strong data-balance>${state.balance}</strong></span></div></header>`);
       const notice = main.querySelector('.office-layout > div > .info-note');
@@ -996,10 +1042,14 @@
     const main = document.querySelector('#main');
     main.innerHTML = renderers[PAGE]();
     applyPageLayout();
-    decoratePageHeading();
+    if (PAGE !== 'passport' || state.passport) decoratePageHeading();
     const binders = { passport: bindPassport, office: bindOffice, checkin: bindCheckin, draw: bindDraw, collection: bindCollection };
     binders[PAGE]?.();
-    if (PAGE === 'passport') installPassportTabs();
+    if (PAGE === 'passport') {
+      document.body.classList.toggle('landing', !state.passport);
+      document.title = state.passport ? '岛民通行证 · 不吱岛' : '登岛处 · 不吱岛';
+      installPassportTabs();
+    }
     updateWallet();
     document.dispatchEvent(new CustomEvent('buzhi:render'));
     if(PAGE==='collection')document.dispatchEvent(new CustomEvent('buzhi:collection-data',{detail:{catalogReady:!LIVE||liveCatalogReady,error:liveCatalogFailed,profileReady:!LIVE||!liveToken||!!latestLiveProfile,signedIn:!!liveToken,cards:(!LIVE||liveCatalogReady?CARDS.filter(c=>!LIVE||liveCatalog.some(item=>item.previewId===c.id)):[]).map(c=>({...c,image:LIVE?assetUrl('cards/'+liveCatalog.find(item=>item.previewId===c.id).id+'.webp'):'assets/island.svg',quantity:Number(state.collection[c.id]?.quantity)||0})),history:state.history}}));

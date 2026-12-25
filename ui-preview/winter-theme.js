@@ -603,8 +603,49 @@
  document.addEventListener('buzhi:resident-ready',()=>{mountResidentWinter();syncTopIdentity()});
  if(el('center')?.buzhiJournalState)mountResidentWinter();
  syncTopIdentity();
+ // Login-specific snowfall, kept away from the credential form.
+ function syncLandingSnow(){
+  if(document.body.dataset.page!=='passport')return;
+  const art=document.querySelector('body.landing .landing-art');
+  if(!root.classList.contains('winter-on')||!art){
+   el('landing-edge-snow')?.remove();
+   document.querySelector('.landing-art-snow')?.remove();
+   return;
+  }
+  function particles(host,count,seed){
+   for(let i=0;i<count;i++){
+    const f=make('i',''),n=i+seed,crystal=n%3===0;
+    f.className=crystal?'snow-crystal':'snow-dot';
+    const size=crystal?14+n*7%17:3+n*3%7;
+    const duration=crystal?13+n%8:8+n%10;
+    f.style.cssText='left:'+(5+n*47%90)+'%;--size:'+size+'px;--alpha:'+(crystal?.94:.62+n%4*.09)+';--drift:'+(n%2?12:-12)*(1+n%3)+'px;--turn:'+(n%2?95:-90)+'deg;animation-duration:'+duration+'s;animation-delay:-'+(n*3.73%duration).toFixed(2)+'s';
+    host.append(f);
+   }
+  }
+  if(!el('landing-edge-snow')){
+   const edges=make('div','');edges.id='landing-edge-snow';edges.setAttribute('aria-hidden','true');
+   for(const [side,seed] of [['left',1],['right',31]]){
+    const strip=make('div','');strip.className='landing-snow-strip '+side;particles(strip,20,seed);edges.append(strip);
+   }
+   document.body.append(edges);
+  }
+  if(!art.querySelector('.landing-art-snow')){
+   const layer=make('div','');layer.className='landing-art-snow';layer.setAttribute('aria-hidden','true');
+   particles(layer,28,61);art.append(layer);
+  }
+ }
+ function landingDate() {
+  const line = el('landing-season');
+  if (!line || !live) return;
+  const stamp = iso => dateAt(iso).slice(5).replace('-', '.');
+  line.nextElementSibling.textContent = live.active ? '一起去许愿树下吧' : '雪落小岛，等你回家';
+  line.textContent = live.active && live.start && live.end
+   ? stamp(live.start)+' — '+stamp(new Date(Date.parse(live.end)-1).toISOString())+'　冬日庆典'
+   : '不吱岛 · 冬日来信';
+ }
+ if(document.body.dataset.page==='passport')document.addEventListener('buzhi:render',()=>{landingDate();syncLandingSnow()});
  function update(s){
- live=s;skin(s.pearl??s.active);
+ live=s;skin(s.pearl??s.active);landingDate();syncLandingSnow();
  if(!s.fx)el('winter-crystals')?.remove();
  if(!s.active){seq++;el('winter-entry')?.remove();el('winter-panel')?.remove();return}
  if(s.fx&&!el('winter-crystals')){

@@ -227,8 +227,10 @@ test('Dec 25 launch consolidation: module gates, fusion retirement, Breeze Commi
     assert.doesNotMatch(collHtml, /正在整理生日回忆/);
 
     const passHtml = await (await fetch(`${srv.base}/passport.html`)).text();
-    assert.match(passHtml, /岛民通行证/);
+    assert.match(passHtml, /登岛处|岛民通行证/);
     assert.doesNotMatch(passHtml, /生日通行证/);
+    assert.equal((await fetch(`${srv.base}/landing.css`)).status, 200);
+    assert.equal((await fetch(`${srv.base}/assets/landing-pass.png`)).status, 200);
   } finally {
     await srv.cleanup();
   }

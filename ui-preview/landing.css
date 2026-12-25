@@ -1,0 +1,141 @@
+/* Only applies before authentication. The account and membership views keep their own layout. */
+body.landing {
+  --sea:#c9ede6; --haze:#d5e9ff; --deep:#214e60; --action:#236e7a;
+  background:linear-gradient(125deg,var(--sea),var(--haze)) fixed;
+}
+html.winter-on body.landing {--sea:#c9e7fc; --haze:#e2dafa; --deep:#263f68; --action:#4661a6}
+body.landing .world {padding:0 4vw 28px; color:var(--deep)}
+body.landing .world :is(.mobile-nav,.demo-line,.site-footer,.ocean,.ambient,.bubble,.desktop-nav,.mobile-secondary-nav,.wallet,.header-actions a,.scene-decor){display:none!important}
+body.landing .world .container {width:100%;max-width:1110px;padding:0;margin:auto}
+body.landing .world .site-header {
+  width:100%;max-width:1110px;margin:0 auto;padding:14px 0;display:flex;justify-content:space-between;
+  position:relative;top:auto;min-height:0;box-shadow:none!important;border:none;
+  background:transparent!important;backdrop-filter:none!important;
+}
+body.landing #main {padding:clamp(8px,calc(30vh - 210px),100px) 0 0;margin:0}
+body.landing #main .passport-grid {
+  display:grid;grid-template-columns:46% 54%;gap:0;align-items:stretch;
+  max-width:none;width:100%;border-radius:36px;border:1px solid #fffb;
+  background:linear-gradient(135deg,#fff5,#fff2);box-shadow:0 22px 60px #385a8c15;overflow:hidden;
+}
+.landing #main .passport-entry {margin:18px 0 18px 18px;background:#ffffffe0;border-radius:26px;padding:32px clamp(24px,3vw,42px)}
+.landing #main .ticket-office-head {display:block;margin:0 0 20px;padding:0;min-height:0;text-align:left;max-width:none}
+.landing #main .room-label {font-size:14px;color:var(--action);letter-spacing:2px}
+.landing #main h1 {font:600 32px/1.35 var(--display);letter-spacing:1px;margin:6px 0;color:var(--deep)}
+.landing #main .passport-entry-tabs {margin:0;background:var(--sea);border-radius:18px;padding:4px}
+.landing #main [role=tab] {font:600 16px var(--display);color:var(--deep);border-radius:14px;min-height:44px}
+.landing #main [aria-selected=true] {background:white;color:var(--action)}
+.landing #main :is(#passport-form,#returning-islander-panel,#account-recovery-panel) {
+  padding:0;margin:0;box-shadow:none!important;background:transparent!important;border:0;backdrop-filter:none!important;
+}
+.landing #main .passport-entry .form-field {display:block;margin:18px 0 0;font:500 16px/1.5 var(--display);color:var(--deep)}
+.landing #main .passport-entry input:not([type=radio]) {
+  width:100%;height:52px;font:16px var(--display);margin:6px 0 0;padding:0 14px;border-radius:14px;
+  color:var(--deep);border:1px solid #bfd2e1;background:white;
+}
+.landing #main .landing-secret {position:relative}
+.landing #main #returning-key {padding-right:68px}
+.landing #main #toggle-returning-key {position:absolute;right:4px;bottom:4px;min-height:44px;padding:0 12px}
+.landing #main .passport-entry button[type=submit] {margin:22px 0 8px;min-height:50px;font-size:17px;border-radius:15px}
+.landing #main .btn.primary {background:var(--action);color:white}
+.landing #main .landing-tools {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.landing #main :is(.landing-tools button,#toggle-returning-key) {color:var(--action);background:none;font:14px var(--display);border:none;cursor:pointer;min-height:44px;padding:0}
+.landing #main .landing-tools button:hover {text-decoration:underline}
+.landing #main .passport-entry :focus-visible {outline:3px solid var(--action);outline-offset:2px}
+.landing #main #login-feedback:empty {display:none}
+.landing #main #login-feedback {color:#96354a;margin:6px 0}
+.landing #main #account-recovery-panel {padding-top:16px;border-top:1px solid #cad9ee;border-radius:0}
+.landing #main .privacy-note {font-size:13px;margin:12px 0 0;line-height:1.6}
+.landing #main .landing-back {display:inline-block;color:var(--deep);font-size:15px;text-decoration:none;padding:16px 0}
+.landing-art {position:relative;overflow:hidden;text-align:center;padding-top:34px;align-self:start;height:100%;max-height:615px}
+.landing-art span {font-size:14px;letter-spacing:1px;color:var(--action)}
+.landing-art strong {display:block;font:600 26px/1.4 var(--display);margin-top:8px;color:var(--deep)}
+.landing-picture {position:absolute;top:24%;width:78%;left:11%;height:60%;background:center/contain no-repeat url('assets/landing-pass.png');transform:rotate(-6deg);filter:drop-shadow(0 12px 16px #19587d25)}
+.landing-winter,html.winter-on .landing-daily {display:none}
+html.winter-on .landing-winter {display:block}
+html.winter-on .landing-picture {background-image:url('assets/winter-duo.png');transform:none;filter:none;top:21%;left:4%;width:92%;height:92%;background-position:top center}
+@media(max-width:850px){
+  body.landing .world .site-header {padding:8px 0;min-height:60px}
+  body.landing .world .container,body.landing .world .site-header {max-width:530px}
+  body.landing #main .passport-grid {display:flex;flex-direction:column;border-radius:25px}
+  .landing #main .passport-entry {margin:0 5px 5px;border-radius:20px;padding:20px}
+  .landing #main .room-label {display:none}
+  .landing #main .ticket-office-head {margin-bottom:14px}
+  .landing #main h1 {font-size:25px;margin:0}
+  .landing #main .passport-entry .form-field {margin-top:14px}
+  .landing #main .passport-entry button[type=submit] {margin:18px 0 4px}
+  .landing-art {order:-1;text-align:left;height:clamp(106px,34vw,160px);width:100%;display:flex;align-items:center;padding:0 0 0 5%}
+  .landing-art span {font-size:clamp(11px,3vw,14px)}
+  .landing-art strong {font-size:clamp(15px,4.4vw,22px);margin-top:5px}
+  .landing-picture,html.winter-on .landing-picture {left:auto;right:5%;width:39%;height:80%;top:10%}
+  html.winter-on .landing-picture {right:0;top:2%;height:140%;width:47%}
+}
+@media(max-width:360px){
+  .landing #main .passport-entry {padding:13px}
+  .landing #main .landing-tools button {font-size:13px}
+  .landing #main h1 {font-size:22px}
+}
+body.landing #main #openMembershipDialog {display:none}
+body.landing #main .returning-islander-form {display:block}
+body.landing #main .passport-entry #toggle-returning-key {width:54px}
+body.landing .world .container {margin:0 auto}
+html body.landing .world {background:linear-gradient(125deg,var(--sea),var(--haze)) fixed!important;min-height:100svh}
+html.winter-on body.landing .world .site-header {background:transparent!important;box-shadow:none!important}
+@media(max-width:850px){
+  body.landing #main {padding-top:6px}
+  body.landing .world .site-header {height:auto;margin:0 auto}
+}
+body.landing #main .pencil-stickers {display:none!important}
+html.winter-on body.landing #main .ticket-office-head,
+html.winter-on body.landing #app .world .site-header {
+  background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;
+}
+body.landing #main .landing-back {margin-top:4px}
+body.landing #main .passport-entry {position:relative;z-index:1}
+
+html:not(.winter-on) .landing-picture {height:auto;aspect-ratio:1672/941;top:50%;transform:translateY(-40%) rotate(-6deg);border-radius:17px;box-shadow:0 12px 18px #19587d1a}
+@media(max-width:850px){html:not(.winter-on) .landing-picture{transform:translateY(-50%) rotate(-6deg);border-radius:8px}}
+@media(min-width:851px){html.winter-on .landing-picture{background-position:center bottom;top:18%;height:87%}}
+body.landing #main #account-recovery-panel input {display:block}
+body.landing #main #account-recovery-panel summary {cursor:pointer}
+body.landing #main #identity-recovery-status:not(:empty) {padding:12px;background:#e5f3fa;border-radius:12px;color:var(--deep)}
+
+/* Stronger winter snowfall just at the island entrance. All flakes are decorative. */
+html.winter-on body.landing #pearl-snow {display:none}
+#landing-edge-snow,.landing-art-snow {display:none;pointer-events:none;overflow:hidden}
+html.winter-on body.landing #landing-edge-snow {display:block;position:fixed;inset:0;z-index:48}
+.landing-snow-strip {
+  --snow-travel:calc(100vh + 76px);
+  position:absolute;top:0;bottom:0;width:max(4vw,calc((100vw - 1110px)/2 - 4px));
+  overflow:hidden;container-type:size;
+}
+.landing-snow-strip.left {left:0}
+.landing-snow-strip.right {right:0}
+html.winter-on body.landing .landing-art-snow {
+  display:block;position:absolute;inset:0;z-index:1;container-type:size;
+  --snow-travel:calc(100cqh + 76px);
+}
+html.winter-on body.landing .landing-winter {position:relative;z-index:2}
+#landing-edge-snow i,.landing-art-snow i {
+  position:absolute;top:-38px;width:var(--size);height:var(--size);
+  opacity:var(--alpha);animation:landing-snow-fall linear infinite;
+}
+.landing-art-snow i {--alpha-scale:.85;opacity:calc(var(--alpha)*var(--alpha-scale))}
+.snow-crystal {
+  background:center/contain no-repeat url('assets/pearl-flake.svg');
+  filter:brightness(0) invert(1) drop-shadow(0 1px 1.3px #5179b38c);
+}
+.snow-dot {border-radius:50%;background:#fff;box-shadow:0 0 4px #fff9,0 1px 2px #7a9fd56b}
+@keyframes landing-snow-fall {
+  from {transform:translate3d(calc(-1 * var(--drift)),0,0) rotate(0)}
+  to {transform:translate3d(var(--drift),var(--snow-travel),0) rotate(var(--turn))}
+}
+@media(max-width:850px){
+  .landing-snow-strip {width:max(4vw,calc((100vw - 530px)/2 - 4px))}
+  .landing-art-snow i {width:calc(var(--size)*.75);height:calc(var(--size)*.75)}
+  .landing-art-snow i:nth-child(n+17),.landing-snow-strip i:nth-child(n+13) {display:none}
+}
+body:has(.world[data-motion=off]) :is(#landing-edge-snow,.landing-art-snow) {display:none!important}
+@media(prefers-reduced-motion:reduce){
+  #landing-edge-snow,.landing-art-snow {display:none!important}
+}
