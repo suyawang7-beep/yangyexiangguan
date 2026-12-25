@@ -247,14 +247,26 @@
     const a=document.createElement('a');a.href=href;a.textContent=label;a.className='resident-btn';a.style.marginRight='8px';nav.append(a);
    }
 
-   // === Cosmetics: Avatar Frame on #journal-avatar + Medal in Archive (#journal-person-copy & #profile) ===
-   let curCos=cosData||{equipped:{avatarFrame:null,medal:null},unlocked:{avatarFrames:[],medals:[],souvenirs:[]}};
-   let previewFrame=null,previewMedal=null,previewActive=false;
-   const applyEquippedToPage=eq=>{
+   // === Unified Identity: Avatar Source (Default/OC), Avatar Frame, up to 3 Medals, and 1 Title ===
+   let curCos=cosData||{equipped:{avatarFrame:null,medal:null,medals:[],avatarSource:'default',avatarUrl:null,title:null,boundOc:null},titles:{owned:[],equipped:null},unlocked:{avatarFrames:[],medals:[],souvenirs:[]}};
+   let previewFrame=null,previewMedals=null,previewSource=null,previewTitle=null,previewActive=false;
+
+   const applyEquippedToPage=(eq,identity)=>{
+    const idObj=identity||curCos.identity||null;
     const av=el('journal-avatar');
+    const nickChar=Array.from(idObj?.nickname||el('hello')?.textContent||'岛')[0]||'岛';
     if(av){
      av.style.position='relative';
      av.style.overflow='visible';
+     let ocImg=el('winter-avatar-oc-img');
+     if(eq?.avatarSource==='oc'&&eq?.avatarUrl){
+      if(!ocImg){
+       ocImg=document.createElement('img');ocImg.id='winter-avatar-oc-img';ocImg.decoding='async';
+       ocImg.style.cssText='position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;z-index:1;pointer-events:none;filter:none';
+       av.append(ocImg);
+      }
+      ocImg.src=eq.avatarUrl;ocImg.alt=(eq.boundOc?.name||'OC')+'头像';
+     }else if(ocImg){ocImg.remove()}
      let ov=el('winter-avatar-frame-overlay');
      if(eq?.avatarFrame?.image){
       if(!ov){
@@ -266,44 +278,65 @@
      }else if(ov){ov.remove()}
     }
     const personCopy=el('journal-person-copy');
+    const eqMedals=Array.isArray(eq?.medals)?eq.medals:(eq?.medal?[eq.medal]:[]);
     if(personCopy){
      let badge=el('winter-archive-medal-badge');
-     if(eq?.medal){
+     if(eq?.title||eqMedals.length){
       if(!badge){
        badge=document.createElement('div');badge.id='winter-archive-medal-badge';
-       badge.style.cssText='display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:3px 10px 3px 6px;border-radius:999px;background:rgba(240,247,255,.92);border:1px solid rgba(160,192,232,.75);font-size:12px;font-weight:600;color:#213d69';
+       badge.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px';
        personCopy.append(badge);
       }
       badge.replaceChildren();
-      if(eq.medal.image){
-       const im=document.createElement('img');im.src=eq.medal.image;im.alt=eq.medal.name;im.decoding='async';
-       im.style.cssText='width:22px;height:22px;object-fit:contain;flex-shrink:0;filter:none';
-       badge.append(im);
+      if(eq?.title){
+       const tp=make('span','✦ '+eq.title.name);
+       tp.style.cssText='display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:linear-gradient(135deg,#e8f2ff,#f4ecff);border:1px solid rgba(145,176,228,.8);font-size:12px;font-weight:700;color:#274477';
+       badge.append(tp);
       }
-      badge.append(make('span','🏅 '+eq.medal.name));
+      for(const m of eqMedals.slice(0,3)){
+       const mp=document.createElement('span');
+       mp.style.cssText='display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 6px;border-radius:999px;background:rgba(240,247,255,.92);border:1px solid rgba(160,192,232,.75);font-size:12px;font-weight:600;color:#213d69';
+       if(m.image){
+        const im=document.createElement('img');im.src=m.image;im.alt=m.name;im.decoding='async';
+        im.style.cssText='width:20px;height:20px;object-fit:contain;flex-shrink:0;filter:none';
+        mp.append(im);
+       }
+       mp.append(make('span',m.name));
+       badge.append(mp);
+      }
      }else if(badge){badge.remove()}
     }
     const prof=el('profile');
     if(prof){
      let pm=el('winter-profile-medal-display');
-     if(eq?.medal){
+     if(eqMedals.length||eq?.title||eq?.boundOc){
       if(!pm){
        pm=document.createElement('div');pm.id='winter-profile-medal-display';
-       pm.style.cssText='display:flex;align-items:center;gap:10px;padding:10px 12px;margin:10px 0;border-radius:14px;background:rgba(244,248,255,.85);border:1px solid rgba(186,208,238,.7)';
+       pm.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;margin:10px 0;border-radius:14px;background:rgba(244,248,255,.85);border:1px solid rgba(186,208,238,.7)';
        prof.insertBefore(pm,prof.querySelector('form')||null);
       }
       pm.replaceChildren();
-      if(eq.medal.image){
-       const im=document.createElement('img');im.src=eq.medal.image;im.alt=eq.medal.name;im.decoding='async';
-       im.style.cssText='width:38px;height:38px;object-fit:contain;flex-shrink:0;filter:none';
-       pm.append(im);
+      if(eq?.boundOc){
+       pm.append(make('span','专属 OC：'+eq.boundOc.name));
       }
-      const txt=make('div','');
-      txt.append(make('strong','当前档案勋章：'+eq.medal.name));
-      if(eq.medal.description)txt.append(make('p',eq.medal.description));
-      pm.append(txt);
+      if(eq?.title){
+       pm.append(make('strong','当前头衔：'+eq.title.name));
+      }
+      for(const m of eqMedals.slice(0,3)){
+       const chip=document.createElement('span');
+       chip.style.cssText='display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:#fff;border:1px solid rgba(176,200,232,.75);font-size:12px;font-weight:600';
+       if(m.image){
+        const im=document.createElement('img');im.src=m.image;im.alt=m.name;im.decoding='async';
+        im.style.cssText='width:22px;height:22px;object-fit:contain;filter:none';
+        chip.append(im);
+       }
+       chip.append(make('span',m.name));
+       pm.append(chip);
+      }
      }else if(pm){pm.remove()}
     }
+    if(idObj)renderTopIdentity(idObj);
+    void nickChar;
    };
 
    const cosBox=document.createElement('section');
@@ -312,35 +345,48 @@
    const cosStatus=make('p','');cosStatus.className='resident-muted';cosStatus.setAttribute('role','status');
 
    function renderCosmetics(){
-    applyEquippedToPage(curCos.equipped);
+    applyEquippedToPage(curCos.equipped,curCos.identity);
     cosBox.replaceChildren();
-    cosBox.append(make('h3','✨ 我的岛屿装扮（头像框与勋章）'));
+    cosBox.append(make('h3','✨ 我的岛民身份与装扮（OC头像、头像框、勋章与头衔）'));
+    const curMedals=Array.isArray(curCos.equipped?.medals)?curCos.equipped.medals:(curCos.equipped?.medal?[curCos.equipped.medal]:[]);
     const shownFrame=previewActive?previewFrame:curCos.equipped?.avatarFrame;
-    const shownMedal=previewActive?previewMedal:curCos.equipped?.medal;
-    const nickChar=Array.from(el('hello')?.textContent||'岛')[0]||'岛';
+    const shownMedals=previewActive?previewMedals:curMedals;
+    const shownSource=previewActive?previewSource:(curCos.equipped?.avatarSource||'default');
+    const shownTitle=previewActive?previewTitle:curCos.equipped?.title;
+    const boundOc=curCos.equipped?.boundOc||null;
+    const nickChar=Array.from(curCos.identity?.nickname||el('hello')?.textContent||'岛')[0]||'岛';
 
     // Live Preview Bar
     const prevBar=document.createElement('div');
     prevBar.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:12px 14px;margin:8px 0 12px;border-radius:14px;background:#fff;border:1px solid rgba(188,208,236,.75)';
     const avPrev=document.createElement('div');
     avPrev.style.cssText='position:relative;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#cfe6fb,#e7dffd);color:#234470;font-weight:700;font-size:22px;flex-shrink:0';
-    avPrev.textContent=nickChar;
+    if(shownSource==='oc'&&boundOc?.avatarUrl){
+     const oim=document.createElement('img');oim.src=boundOc.avatarUrl;oim.alt=boundOc.name;oim.decoding='async';
+     oim.style.cssText='width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;filter:none';
+     avPrev.append(oim);
+    }else{
+     avPrev.textContent=nickChar;
+    }
     if(shownFrame?.image){
      const fim=document.createElement('img');fim.src=shownFrame.image;fim.alt=shownFrame.name;fim.decoding='async';
      fim.style.cssText='position:absolute;inset:-18%;width:136%;height:136%;object-fit:contain;pointer-events:none;filter:none';
      avPrev.append(fim);
     }
     const prevInfo=document.createElement('div');
-    prevInfo.style.cssText='flex:1;min-width:180px;display:flex;flex-direction:column;gap:4px';
+    prevInfo.style.cssText='flex:1;min-width:190px;display:flex;flex-direction:column;gap:4px';
     prevInfo.append(
-     make('strong',(previewActive?'预览效果':'当前佩戴')+' · 头像框：'+(shownFrame?shownFrame.name:'未佩戴')),
-     make('span','档案勋章：'+(shownMedal?shownMedal.name:'未佩戴'))
+     make('strong',(previewActive?'预览效果':'当前生效')+' · 头像：'+(shownSource==='oc'&&boundOc?('OC 头像（'+boundOc.name+'）'):'默认头像')+' · 头像框：'+(shownFrame?shownFrame.name:'未佩戴')),
+     make('span','头衔：'+(shownTitle?shownTitle.name:'未佩戴')+' · 展示勋章：'+(shownMedals.length?shownMedals.map(m=>m.name).join('、'):'未佩戴')+'（'+shownMedals.length+'/3）')
     );
-    if(shownMedal?.image){
-     const mRow=document.createElement('div');mRow.style.cssText='display:inline-flex;align-items:center;gap:6px;margin-top:2px';
-     const mim=document.createElement('img');mim.src=shownMedal.image;mim.alt=shownMedal.name;mim.decoding='async';
-     mim.style.cssText='width:26px;height:26px;object-fit:contain;filter:none';
-     mRow.append(mim,make('span',shownMedal.name));
+    if(shownMedals.length){
+     const mRow=document.createElement('div');mRow.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px';
+     for(const m of shownMedals){
+      const chip=document.createElement('span');chip.style.cssText='display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:#f2f7ff;border:1px solid #cddff6;font-size:12px';
+      if(m.image){const mim=document.createElement('img');mim.src=m.image;mim.alt=m.name;mim.decoding='async';mim.style.cssText='width:20px;height:20px;object-fit:contain;filter:none';chip.append(mim)}
+      chip.append(make('span',m.name));
+      mRow.append(chip);
+     }
      prevInfo.append(mRow);
     }
     prevBar.append(avPrev,prevInfo);
@@ -351,66 +397,142 @@
     }
     cosBox.append(prevBar,cosStatus);
 
-    async function doEquip(slot,productId,label){
+    async function doEquipPayload(payload,doneMsg){
      try{
-      cosStatus.textContent='正在保存装扮设置…';
-      curCos=await call('cosmetics/equip',{slot,productId},true);
+      cosStatus.textContent='正在同步身份装扮到全站…';
+      curCos=await call('cosmetics/equip',payload,true);
       previewActive=false;
-      cosStatus.textContent=productId?('已佩戴：'+label):('已卸下'+(slot==='avatar_frame'?'头像框':'勋章'));
+      cosStatus.textContent=doneMsg;
       renderCosmetics();
+      document.dispatchEvent(new CustomEvent('buzhi:identity-updated',{detail:curCos.identity||null}));
      }catch(err){cosStatus.textContent=err.message}
     }
 
-    const renderGroup=(title,slot,items,equippedItem)=>{
-     const wrap=document.createElement('div');wrap.style.marginTop='10px';
-     const head=document.createElement('div');head.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px';
-     head.append(make('strong',title+'（已解锁 '+items.length+' 款）'));
-     if(equippedItem){
-      const unBtn=document.createElement('button');unBtn.type='button';unBtn.className='resident-btn';unBtn.textContent='卸下当前'+(slot==='avatar_frame'?'头像框':'勋章');
-      unBtn.onclick=()=>doEquip(slot,null,'');
-      head.append(unBtn);
+    // 1) Avatar Source (Default vs Bound OC Crop)
+    const ocSection=document.createElement('div');ocSection.style.marginTop='10px';
+    ocSection.append(make('strong','头像来源（默认头像 / 已绑定 OC 头像裁剪图）'));
+    const ocRow=document.createElement('div');ocRow.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px';
+    const defBtn=document.createElement('button');defBtn.type='button';
+    defBtn.className=(curCos.equipped?.avatarSource!=='oc')?'resident-btn primary':'resident-btn';
+    defBtn.textContent=(curCos.equipped?.avatarSource!=='oc')?'已使用：默认头像':'切换为默认头像';
+    defBtn.onclick=()=>doEquipPayload({slot:'avatar_source',source:'default'},'已切换为默认头像，全站同步生效');
+    ocRow.append(defBtn);
+    if(boundOc){
+     const ocBtn=document.createElement('button');ocBtn.type='button';
+     ocBtn.className=(curCos.equipped?.avatarSource==='oc')?'resident-btn primary':'resident-btn';
+     ocBtn.disabled=!boundOc.avatarUrl;
+     ocBtn.textContent=boundOc.avatarUrl?((curCos.equipped?.avatarSource==='oc')?('已使用：'+boundOc.name+' 头像'):('使用 '+boundOc.name+' OC 头像')):(boundOc.name+'（等待岛主上传头像裁剪图）');
+     ocBtn.onclick=()=>doEquipPayload({slot:'avatar_source',source:'oc'},'已切换为专属 OC「'+boundOc.name+'」头像，全站同步生效');
+     ocRow.append(ocBtn);
+     if(boundOc.avatarUrl){
+      const pOc=document.createElement('button');pOc.type='button';pOc.className='resident-btn';pOc.textContent='预览 OC 头像';
+      pOc.onclick=()=>{previewActive=true;previewFrame=curCos.equipped?.avatarFrame;previewMedals=curMedals;previewSource='oc';previewTitle=curCos.equipped?.title;cosStatus.textContent='正在预览专属 OC 头像（未保存）';renderCosmetics()};
+      ocRow.append(pOc);
      }
-     wrap.append(head);
-     if(!items.length){
-      const empty=make('p','暂未解锁'+title+'，可在雪啾冬日扭蛋屋抽取获得。');empty.className='resident-muted';
-      wrap.append(empty);return wrap;
-     }
-     const grid=document.createElement('div');
-     grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px';
-     for(const item of items){
-      const isEq=equippedItem?.productId===item.productId;
+    }else{
+     const note=make('span','暂未绑定专属 OC（仅由岛主后台为已认证岛民手动绑定）');note.className='resident-muted';
+     ocRow.append(note);
+    }
+    ocSection.append(ocRow);
+    cosBox.append(ocSection);
+
+    // 2) Avatar Frames (0 or 1)
+    const frameItems=curCos.unlocked?.avatarFrames||[];
+    const frameWrap=document.createElement('div');frameWrap.style.marginTop='12px';
+    const frameHead=document.createElement('div');frameHead.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px';
+    frameHead.append(make('strong','头像框（已解锁 '+frameItems.length+' 款，可选 1 款）'));
+    if(curCos.equipped?.avatarFrame){
+     const unBtn=document.createElement('button');unBtn.type='button';unBtn.className='resident-btn';unBtn.textContent='卸下当前头像框';
+     unBtn.onclick=()=>doEquipPayload({slot:'avatar_frame',productId:null},'已卸下头像框');
+     frameHead.append(unBtn);
+    }
+    frameWrap.append(frameHead);
+    if(!frameItems.length){
+     const empty=make('p','暂未解锁头像框，可在雪啾冬日扭蛋屋抽取获得。');empty.className='resident-muted';frameWrap.append(empty);
+    }else{
+     const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px';
+     for(const item of frameItems){
+      const isEq=curCos.equipped?.avatarFrame?.productId===item.productId;
       const tile=document.createElement('div');
       tile.style.cssText='padding:10px;border-radius:12px;background:#fff;border:1.5px solid '+(isEq?'#4a78c2':'rgba(195,212,238,.75)')+';display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center';
-      if(item.image){
-       const im=document.createElement('img');im.src=item.image;im.alt=item.name;im.decoding='async';
-       im.style.cssText='width:64px;height:64px;object-fit:contain;filter:none';
-       tile.append(im);
-      }
+      if(item.image){const im=document.createElement('img');im.src=item.image;im.alt=item.name;im.decoding='async';im.style.cssText='width:60px;height:60px;object-fit:contain;filter:none';tile.append(im)}
       tile.append(make('strong',item.name),make('small',item.rarity+' · 收藏 × '+item.quantity+(isEq?' · 已佩戴':'')));
       const btns=document.createElement('div');btns.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:center';
       const pBtn=document.createElement('button');pBtn.type='button';pBtn.className='resident-btn';pBtn.textContent='预览';
-      pBtn.onclick=()=>{
-       previewActive=true;
-       previewFrame=slot==='avatar_frame'?item:curCos.equipped?.avatarFrame;
-       previewMedal=slot==='medal'?item:curCos.equipped?.medal;
-       cosStatus.textContent='正在预览「'+item.name+'」（未保存，点击佩戴即可生效）';
-       renderCosmetics();
-      };
+      pBtn.onclick=()=>{previewActive=true;previewFrame=item;previewMedals=curMedals;previewSource=curCos.equipped?.avatarSource||'default';previewTitle=curCos.equipped?.title;cosStatus.textContent='正在预览「'+item.name+'」（未保存）';renderCosmetics()};
       const eqBtn=document.createElement('button');eqBtn.type='button';eqBtn.className=isEq?'resident-btn':'resident-btn primary';
-      eqBtn.textContent=isEq?'卸下':(equippedItem?'更换佩戴':'佩戴');
-      eqBtn.onclick=()=>doEquip(slot,isEq?null:item.productId,item.name);
-      btns.append(pBtn,eqBtn);
-      tile.append(btns);
-      grid.append(tile);
+      eqBtn.textContent=isEq?'卸下':(curCos.equipped?.avatarFrame?'更换':'佩戴');
+      eqBtn.onclick=()=>doEquipPayload({slot:'avatar_frame',productId:isEq?null:item.productId},isEq?'已卸下头像框':('已佩戴头像框：'+item.name));
+      btns.append(pBtn,eqBtn);tile.append(btns);grid.append(tile);
      }
-     wrap.append(grid);
-     return wrap;
-    };
+     frameWrap.append(grid);
+    }
+    cosBox.append(frameWrap);
 
-    cosBox.append(
-     renderGroup('头像框','avatar_frame',curCos.unlocked?.avatarFrames||[],curCos.equipped?.avatarFrame||null),
-     renderGroup('岛民勋章','medal',curCos.unlocked?.medals||[],curCos.equipped?.medal||null)
-    );
+    // 3) Display Medals (0 to 3)
+    const medalItems=curCos.unlocked?.medals||[];
+    const curMedalIds=curMedals.map(m=>m.productId);
+    const medalWrap=document.createElement('div');medalWrap.style.marginTop='12px';
+    const medalHead=document.createElement('div');medalHead.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px';
+    medalHead.append(make('strong','展示勋章（已解锁 '+medalItems.length+' 款 · 已佩戴 '+curMedalIds.length+'/3 枚）'));
+    if(curMedalIds.length){
+     const unBtn=document.createElement('button');unBtn.type='button';unBtn.className='resident-btn';unBtn.textContent='卸下全部勋章';
+     unBtn.onclick=()=>doEquipPayload({slot:'medals',productIds:[]},'已卸下全部展示勋章');
+     medalHead.append(unBtn);
+    }
+    medalWrap.append(medalHead);
+    if(!medalItems.length){
+     const empty=make('p','暂未解锁勋章，可在雪啾冬日扭蛋屋抽取获得。');empty.className='resident-muted';medalWrap.append(empty);
+    }else{
+     const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px';
+     for(const item of medalItems){
+      const idx=curMedalIds.indexOf(item.productId);
+      const isEq=idx!==-1;
+      const tile=document.createElement('div');
+      tile.style.cssText='padding:10px;border-radius:12px;background:#fff;border:1.5px solid '+(isEq?'#4a78c2':'rgba(195,212,238,.75)')+';display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center';
+      if(item.image){const im=document.createElement('img');im.src=item.image;im.alt=item.name;im.decoding='async';im.style.cssText='width:58px;height:58px;object-fit:contain;filter:none';tile.append(im)}
+      tile.append(make('strong',item.name),make('small',item.rarity+' · 收藏 × '+item.quantity+(isEq?' · 展示位 #'+(idx+1):'')));
+      const btns=document.createElement('div');btns.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:center';
+      const eqBtn=document.createElement('button');eqBtn.type='button';eqBtn.className=isEq?'resident-btn':'resident-btn primary';
+      eqBtn.textContent=isEq?'卸下':(curMedalIds.length>=3?'已满 3 枚':'加入展示');
+      eqBtn.disabled=!isEq&&curMedalIds.length>=3;
+      eqBtn.onclick=()=>{
+       const next=isEq?curMedalIds.filter(id=>id!==item.productId):[...curMedalIds,item.productId].slice(0,3);
+       doEquipPayload({slot:'medals',productIds:next},isEq?('已取消展示勋章：'+item.name):('已加入展示勋章：'+item.name));
+      };
+      btns.append(eqBtn);tile.append(btns);grid.append(tile);
+     }
+     medalWrap.append(grid);
+    }
+    cosBox.append(medalWrap);
+
+    // 4) Titles (0 or 1)
+    const ownedTitles=curCos.titles?.owned||[];
+    const eqTitleId=curCos.titles?.equipped||null;
+    const titleWrap=document.createElement('div');titleWrap.style.marginTop='12px';
+    const titleHead=document.createElement('div');titleHead.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px';
+    titleHead.append(make('strong','岛民头衔（已解锁 '+ownedTitles.length+' 个，可选 1 个）'));
+    if(eqTitleId){
+     const unBtn=document.createElement('button');unBtn.type='button';unBtn.className='resident-btn';unBtn.textContent='卸下当前头衔';
+     unBtn.onclick=()=>doEquipPayload({slot:'title',titleId:null},'已卸下当前头衔');
+     titleHead.append(unBtn);
+    }
+    titleWrap.append(titleHead);
+    if(!ownedTitles.length){
+     const empty=make('p','暂未解锁头衔，参与签到与海风委托簿即可陆续解锁。');empty.className='resident-muted';titleWrap.append(empty);
+    }else{
+     const row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:8px';
+     for(const t of ownedTitles){
+      const isEq=eqTitleId===t.id;
+      const btn=document.createElement('button');btn.type='button';
+      btn.className=isEq?'resident-btn primary':'resident-btn';
+      btn.textContent=(isEq?'✦ 已佩戴：':'佩戴：')+t.name;
+      btn.onclick=()=>doEquipPayload({slot:'title',titleId:isEq?null:t.id},isEq?'已卸下头衔':('已佩戴头衔：'+t.name));
+      row.append(btn);
+     }
+     titleWrap.append(row);
+    }
+    cosBox.append(titleWrap);
    }
    renderCosmetics();
 
@@ -437,8 +559,50 @@
    card.innerHTML='<h2>❄ 冬日周边与庆典资产</h2><p class="resident-muted">暂未读取到冬日资产：'+e.message+'</p>';
   }
  }
- document.addEventListener('buzhi:resident-ready',()=>{mountResidentWinter()});
+ function renderTopIdentity(identity){
+  if(!identity||!identity.nickname)return;
+  const host=document.querySelector('.site-header .nav-inner, .site-header, header .nav, header');
+  if(!host)return;
+  let chip=el('buzhi-top-identity');
+  if(!chip){
+   chip=document.createElement('a');
+   chip.id='buzhi-top-identity';
+   chip.href='/resident.html';
+   chip.style.cssText='display:inline-flex;align-items:center;gap:8px;padding:4px 10px 4px 5px;border-radius:999px;background:rgba(255,255,255,.88);border:1px solid rgba(178,204,238,.8);color:#203b66;text-decoration:none;font-size:12.5px;font-weight:600;box-shadow:0 4px 14px rgba(32,68,122,.08);margin-left:auto;flex-shrink:0';
+   host.append(chip);
+  }
+  chip.replaceChildren();
+  const av=document.createElement('span');
+  av.style.cssText='position:relative;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#cfe6fb,#e7dffd);color:#234470;font-size:13px;font-weight:700;flex-shrink:0';
+  if(identity.avatarSource==='oc'&&identity.avatarUrl){
+   const im=document.createElement('img');im.src=identity.avatarUrl;im.alt=identity.nickname;im.decoding='async';
+   im.style.cssText='width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;filter:none';
+   av.append(im);
+  }else{
+   av.textContent=Array.from(identity.nickname)[0]||'岛';
+  }
+  if(identity.avatarFrame?.image){
+   const fm=document.createElement('img');fm.src=identity.avatarFrame.image;fm.alt=identity.avatarFrame.name||'头像框';fm.decoding='async';
+   fm.style.cssText='position:absolute;inset:-20%;width:140%;height:140%;object-fit:contain;pointer-events:none;filter:none';
+   av.append(fm);
+  }
+  const nameEl=make('span',identity.nickname);
+  chip.append(av,nameEl);
+  if(identity.title?.name){
+   const tp=make('span',identity.title.name);
+   tp.style.cssText='padding:1px 7px;border-radius:999px;background:linear-gradient(135deg,#e8f2ff,#f4ecff);border:1px solid rgba(154,184,230,.75);font-size:11px;color:#2b4c80';
+   chip.append(tp);
+  }
+ }
+ async function syncTopIdentity(){
+  if(!token())return;
+  try{const me=await call('me',null,true,true);if(me?.identity)renderTopIdentity(me.identity)}catch{}
+ }
+ document.addEventListener('buzhi:identity-updated',e=>{if(e.detail)renderTopIdentity(e.detail)});
+ document.addEventListener('buzhi:render',()=>{syncTopIdentity()});
+ document.addEventListener('buzhi:resident-ready',()=>{mountResidentWinter();syncTopIdentity()});
  if(el('center')?.buzhiJournalState)mountResidentWinter();
+ syncTopIdentity();
  function update(s){
  live=s;skin(s.pearl??s.active);
  if(!s.fx)el('winter-crystals')?.remove();

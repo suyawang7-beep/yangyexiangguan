@@ -40,6 +40,12 @@ ALLOWED_ADDED_TABLES = frozenset({
     'commission_task_configs',
     'special_commissions',
     'special_commission_submissions',
+    # Resident OC binding & title tables
+    'resident_oc_bindings',
+    'resident_title_catalog',
+    'resident_titles',
+    'resident_equipped_title',
+    'resident_title_operations',
     # SQLite internal sequence table (created automatically on first AUTOINCREMENT table)
     'sqlite_sequence',
 })
@@ -49,6 +55,7 @@ ALLOWED_ADDED_TABLES = frozenset({
 ALLOWED_ADDITIVE_COLUMN_TABLES = frozenset({
     'commission_claims',
     'special_commissions',
+    'winter_resident_cosmetics',
 })
 
 

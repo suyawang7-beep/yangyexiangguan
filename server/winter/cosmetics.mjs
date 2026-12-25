@@ -1,17 +1,19 @@
 const fail=(status,message)=>{throw Object.assign(Error(message),{status})};
 
-const SLOTS={
- avatar_frame:{col:'avatar_frame_id',label:'头像框'},
- medal:{col:'medal_id',label:'勋章'}
-};
+const MAX_DISPLAY_MEDALS=3;
 
-export function createCosmetics({db,tx,now,verify,audit}){
+export function createCosmetics({db,tx,now,verify,audit,getBoundOc,getTitles,getIdentity}){
  db.exec(`CREATE TABLE IF NOT EXISTS winter_resident_cosmetics(
   user_id TEXT PRIMARY KEY REFERENCES users(id),
   avatar_frame_id TEXT,
   medal_id TEXT,
+  medal_ids_json TEXT NOT NULL DEFAULT '[]',
+  avatar_source TEXT NOT NULL DEFAULT 'default',
   updated_at TEXT NOT NULL
  );`);
+ const cols=db.prepare('PRAGMA table_info(winter_resident_cosmetics)').all().map(c=>c.name);
+ if(!cols.includes('medal_ids_json'))db.exec("ALTER TABLE winter_resident_cosmetics ADD COLUMN medal_ids_json TEXT NOT NULL DEFAULT '[]'");
+ if(!cols.includes('avatar_source'))db.exec("ALTER TABLE winter_resident_cosmetics ADD COLUMN avatar_source TEXT NOT NULL DEFAULT 'default'");
 
  const VALID_KINDS=['souvenir','badge','medal','avatar_frame','coins','jiubi','makeup_checkin'];
  function publishedMap(){
@@ -34,7 +36,19 @@ export function createCosmetics({db,tx,now,verify,audit}){
   return map;
  }
 
- function readForUser(userId){
+ function parseMedalIds(eqRow){
+  if(!eqRow)return [];
+  let list=[];
+  if(eqRow.medal_ids_json){
+   try{const parsed=JSON.parse(eqRow.medal_ids_json);if(Array.isArray(parsed))list=parsed.map(x=>String(x||'').trim()).filter(Boolean)}catch{}
+  }
+  if(!list.length&&eqRow.medal_id)list=[String(eqRow.medal_id).trim()];
+  const seen=new Set(),out=[];
+  for(const id of list){if(!seen.has(id)&&out.length<MAX_DISPLAY_MEDALS){seen.add(id);out.push(id)}}
+  return out;
+ }
+
+ function readForUser(userId,{includeIdentity=true}={}){
   const catalog=publishedMap();
   const invRows=db.prepare('SELECT product_id AS productId,quantity,first_at AS firstAt FROM winter_inventory WHERE user_id=? AND quantity>0 ORDER BY first_at DESC,product_id ASC').all(userId);
   const ownedMap=new Map();
@@ -65,19 +79,40 @@ export function createCosmetics({db,tx,now,verify,audit}){
    else souvenirs.push(item);
   }
 
-  const eqRow=db.prepare('SELECT avatar_frame_id,medal_id,updated_at FROM winter_resident_cosmetics WHERE user_id=?').get(userId);
+  const eqRow=db.prepare('SELECT avatar_frame_id,medal_id,medal_ids_json,avatar_source,updated_at FROM winter_resident_cosmetics WHERE user_id=?').get(userId);
   const resolveEquipped=(productId,expectedKind)=>{
    if(!productId)return null;
    const item=ownedMap.get(productId);
    if(!item||item.kind!==expectedKind)return null;
    return item;
   };
-  return {
+  const equippedMedals=parseMedalIds(eqRow).map(id=>resolveEquipped(id,'medal')).filter(Boolean).slice(0,MAX_DISPLAY_MEDALS);
+  const boundOc=typeof getBoundOc==='function'?getBoundOc(userId):null;
+  const rawSource=eqRow?.avatar_source==='oc'?'oc':'default';
+  const avatarSource=(rawSource==='oc'&&boundOc?.avatarUrl)?'oc':'default';
+
+  let titlesInfo={owned:[],equipped:null};
+  const titlesSvc=typeof getTitles==='function'?getTitles():null;
+  if(titlesSvc){
+   try{
+    const t=titlesSvc.read(userId);
+    titlesInfo={owned:t.owned||[],equipped:t.equipped||null};
+   }catch{}
+  }
+  const equippedTitleObj=titlesInfo.equipped?(titlesInfo.owned.find(x=>x.id===titlesInfo.equipped)||null):null;
+
+  const result={
    equipped:{
     avatarFrame:resolveEquipped(eqRow?.avatar_frame_id,'avatar_frame'),
-    medal:resolveEquipped(eqRow?.medal_id,'medal'),
+    medal:equippedMedals[0]||null,
+    medals:equippedMedals,
+    avatarSource,
+    avatarUrl:avatarSource==='oc'?boundOc.avatarUrl:null,
+    title:equippedTitleObj?{id:equippedTitleObj.id,name:equippedTitleObj.name}:null,
+    boundOc,
     updatedAt:eqRow?.updated_at||null
    },
+   titles:titlesInfo,
    summary:{jiubiTotal,makeupTotal},
    unlocked:{
     avatarFrames,
@@ -89,6 +124,8 @@ export function createCosmetics({db,tx,now,verify,audit}){
     coinWins
    }
   };
+  if(includeIdentity&&typeof getIdentity==='function')result.identity=getIdentity(userId);
+  return result;
  }
 
  function read(userId){
@@ -97,33 +134,79 @@ export function createCosmetics({db,tx,now,verify,audit}){
  }
 
  function equippedSummary(userId){
-  return readForUser(userId).equipped;
+  return readForUser(userId,{includeIdentity:false}).equipped;
+ }
+
+ function verifyOwnedKind(userId,productId,expectedKind,label){
+  const owned=db.prepare('SELECT quantity FROM winter_inventory WHERE user_id=? AND product_id=?').get(userId,productId);
+  if(!owned||owned.quantity<=0)fail(403,'尚未解锁该'+label+'，无法佩戴');
+  const prodRow=db.prepare('SELECT published FROM winter_products WHERE id=?').get(productId);
+  const pub=prodRow?.published?JSON.parse(prodRow.published):null;
+  const kind=pub?.kind||'souvenir';
+  if(!pub||kind!==expectedKind)fail(400,'该物品不是可佩戴的'+label);
  }
 
  function equip(userId,body){
   verify(userId);
   if(!body||typeof body!=='object'||Array.isArray(body))fail(400,'请提交有效的装扮设置');
   const slot=String(body.slot||'');
-  const spec=SLOTS[slot];
-  if(!spec)fail(400,'无效的装扮槽位，仅支持 avatar_frame 或 medal');
-  const productId=body.productId===null||body.productId===undefined||body.productId===''?null:String(body.productId).trim();
+  if(!['avatar_frame','medal','medals','avatar_source','title'].includes(slot)){
+   fail(400,'无效的装扮槽位，支持 avatar_frame、medal、medals、avatar_source 或 title');
+  }
+
+  if(slot==='title'){
+   const titlesSvc=typeof getTitles==='function'?getTitles():null;
+   if(!titlesSvc)fail(503,'称号系统暂不可用');
+   const titleId=body.titleId===null||body.titleId===undefined||body.titleId===''?null:String(body.titleId).trim();
+   titlesSvc.equip(userId,{titleId});
+   audit?.('winter.cosmetics.equip',{userId,slot:'title',titleId});
+   return readForUser(userId);
+  }
 
   return tx(()=>{
-   if(productId!==null){
-    const owned=db.prepare('SELECT quantity FROM winter_inventory WHERE user_id=? AND product_id=?').get(userId,productId);
-    if(!owned||owned.quantity<=0)fail(403,'尚未解锁该'+spec.label+'，无法佩戴');
-    const prodRow=db.prepare('SELECT published FROM winter_products WHERE id=?').get(productId);
-    const pub=prodRow?.published?JSON.parse(prodRow.published):null;
-    const kind=pub?.kind||'souvenir';
-    if(!pub||kind!==slot)fail(400,'该物品不是可佩戴的'+spec.label);
+   const cur=db.prepare('SELECT avatar_frame_id,medal_id,medal_ids_json,avatar_source FROM winter_resident_cosmetics WHERE user_id=?').get(userId);
+   let nextFrame=cur?.avatar_frame_id??null;
+   let nextMedals=parseMedalIds(cur);
+   let nextSource=cur?.avatar_source==='oc'?'oc':'default';
+
+   if(slot==='avatar_frame'){
+    const productId=body.productId===null||body.productId===undefined||body.productId===''?null:String(body.productId).trim();
+    if(productId!==null)verifyOwnedKind(userId,productId,'avatar_frame','头像框');
+    nextFrame=productId;
+    audit?.('winter.cosmetics.equip',{userId,slot,productId});
+   }else if(slot==='medal'){
+    const productId=body.productId===null||body.productId===undefined||body.productId===''?null:String(body.productId).trim();
+    if(productId!==null)verifyOwnedKind(userId,productId,'medal','勋章');
+    nextMedals=productId?[productId]:[];
+    audit?.('winter.cosmetics.equip',{userId,slot,productId});
+   }else if(slot==='medals'){
+    if(!Array.isArray(body.productIds))fail(400,'请提交有效的展示勋章列表');
+    const seen=new Set(),clean=[];
+    for(const raw of body.productIds){
+     const id=String(raw||'').trim();
+     if(!id||seen.has(id))continue;
+     seen.add(id);clean.push(id);
+    }
+    if(clean.length>MAX_DISPLAY_MEDALS)fail(400,'最多同时展示 '+MAX_DISPLAY_MEDALS+' 枚勋章');
+    for(const id of clean)verifyOwnedKind(userId,id,'medal','勋章');
+    nextMedals=clean;
+    audit?.('winter.cosmetics.equip',{userId,slot,productIds:clean});
+   }else if(slot==='avatar_source'){
+    const source=String(body.source||'');
+    if(source!=='default'&&source!=='oc')fail(400,'头像来源仅支持 default 或 oc');
+    if(source==='oc'){
+     const bound=typeof getBoundOc==='function'?getBoundOc(userId):null;
+     if(!bound)fail(403,'当前账号尚未由岛主绑定专属 OC');
+     if(!bound.avatarUrl)fail(400,'专属 OC 尚未上传头像裁剪图，请联系岛主在后台上传');
+    }
+    nextSource=source;
+    audit?.('winter.cosmetics.equip',{userId,slot,source});
    }
-   const cur=db.prepare('SELECT avatar_frame_id,medal_id FROM winter_resident_cosmetics WHERE user_id=?').get(userId);
-   const nextFrame=slot==='avatar_frame'?productId:(cur?.avatar_frame_id??null);
-   const nextMedal=slot==='medal'?productId:(cur?.medal_id??null);
-   db.prepare(`INSERT INTO winter_resident_cosmetics(user_id,avatar_frame_id,medal_id,updated_at) VALUES(?,?,?,?)
-    ON CONFLICT(user_id) DO UPDATE SET avatar_frame_id=excluded.avatar_frame_id,medal_id=excluded.medal_id,updated_at=excluded.updated_at`)
-    .run(userId,nextFrame,nextMedal,now());
-   audit?.('winter.cosmetics.equip',{userId,slot,productId});
+
+   const primaryMedal=nextMedals[0]||null;
+   db.prepare(`INSERT INTO winter_resident_cosmetics(user_id,avatar_frame_id,medal_id,medal_ids_json,avatar_source,updated_at) VALUES(?,?,?,?,?,?)
+    ON CONFLICT(user_id) DO UPDATE SET avatar_frame_id=excluded.avatar_frame_id,medal_id=excluded.medal_id,medal_ids_json=excluded.medal_ids_json,avatar_source=excluded.avatar_source,updated_at=excluded.updated_at`)
+    .run(userId,nextFrame,primaryMedal,JSON.stringify(nextMedals),nextSource,now());
    return readForUser(userId);
   });
  }

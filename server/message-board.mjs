@@ -1,4 +1,5 @@
-export function createMessageBoard(db, audit, tx) {
+export function createMessageBoard(db, audit, tx, options={}) {
+  const resolveIdentity=typeof options.resolveIdentity==='function'?options.resolveIdentity:null;
   db.exec(`CREATE TABLE IF NOT EXISTS island_messages (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id TEXT NOT NULL REFERENCES users(id),
@@ -12,10 +13,18 @@ export function createMessageBoard(db, audit, tx) {
   const columns=db.prepare('PRAGMA table_info(island_messages)').all().map(c=>c.name);
   if(!columns.includes('hidden'))db.exec('ALTER TABLE island_messages ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0');
   const err=(status,message)=>Object.assign(new Error(message),{status});
-  const publicRows=()=>db.prepare(`SELECT m.id,m.body,m.anonymous AS anonymous,m.reply,m.created_at AS createdAt,m.replied_at AS repliedAt,
+  const publicRows=()=>db.prepare(`SELECT m.id,m.user_id AS _uid,m.body,m.anonymous AS anonymous,m.reply,m.created_at AS createdAt,m.replied_at AS repliedAt,
     CASE WHEN m.anonymous=1 THEN '匿名岛民' ELSE u.nickname END AS author
     FROM island_messages m JOIN users u ON u.id=m.user_id WHERE m.hidden=0 ORDER BY m.id DESC LIMIT 100`).all()
-    .map(m=>({...m,anonymous:!!m.anonymous}));
+    .map(({_uid,...m})=>{
+      const isAnon=!!m.anonymous;
+      return {
+        ...m,
+        anonymous:isAnon,
+        author:isAnon?'匿名岛民':m.author,
+        identity:isAnon?null:(resolveIdentity?resolveIdentity(_uid):null)
+      };
+    });
   function submit(userId,payload) {
     const body=typeof payload.body==='string'?payload.body.trim():'';
     if(!body||body.length>500||typeof payload.anonymous!=='boolean')throw err(400,'留言需为1至500字，并选择实名或匿名');

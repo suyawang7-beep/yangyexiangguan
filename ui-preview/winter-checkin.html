@@ -66,6 +66,7 @@ button:disabled{cursor:default}
     <a href="/resident.html">个人中心</a>
   </div>
 </nav>
+<section id="wc-identity" hidden style="width:min(100%,680px);display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 14px;border-radius:16px;background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.92);color:#213a61;font-size:13px;box-shadow:0 8px 24px rgba(24,52,96,.08)" aria-label="岛民护照身份"></section>
 <main>
   <img id="base" alt="2026年12月不吱岛七日签到手账日历">
   <div id="days" role="group" aria-label="七日签到印章"></div>
@@ -166,7 +167,49 @@ button:disabled{cursor:default}
     box.hidden = false;
   }
 
+  function renderIdentity() {
+    const box = $('wc-identity');
+    if (!box) return;
+    const id = passport?.identity;
+    if (!loggedIn || !id || !id.nickname) { box.hidden = true; return; }
+    box.replaceChildren();
+    const av = document.createElement('span');
+    av.style.cssText = 'position:relative;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#cfe6fb,#e7dffd);color:#234470;font-weight:700;font-size:15px;flex-shrink:0';
+    if (id.avatarSource === 'oc' && id.avatarUrl) {
+      const im = document.createElement('img'); im.src = id.avatarUrl; im.alt = id.nickname; im.decoding = 'async';
+      im.style.cssText = 'width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;filter:none';
+      av.append(im);
+    } else {
+      av.textContent = Array.from(id.nickname)[0] || '岛';
+    }
+    if (id.avatarFrame?.image) {
+      const fm = document.createElement('img'); fm.src = id.avatarFrame.image; fm.alt = id.avatarFrame.name || '头像框'; fm.decoding = 'async';
+      fm.style.cssText = 'position:absolute;inset:-18%;width:136%;height:136%;object-fit:contain;pointer-events:none;filter:none';
+      av.append(fm);
+    }
+    const name = document.createElement('strong'); name.textContent = id.nickname;
+    box.append(av, name);
+    if (id.title?.name) {
+      const tp = document.createElement('span'); tp.textContent = '✦ ' + id.title.name;
+      tp.style.cssText = 'padding:2px 9px;border-radius:999px;background:linear-gradient(135deg,#e8f2ff,#f4ecff);border:1px solid rgba(154,184,230,.75);font-size:11.5px;font-weight:700;color:#2b4c80';
+      box.append(tp);
+    }
+    for (const m of (id.medals || []).slice(0, 3)) {
+      const chip = document.createElement('span');
+      chip.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:#fff;border:1px solid rgba(176,200,232,.75);font-size:11.5px;font-weight:600';
+      if (m.image) {
+        const mim = document.createElement('img'); mim.src = m.image; mim.alt = m.name; mim.decoding = 'async';
+        mim.style.cssText = 'width:18px;height:18px;object-fit:contain;filter:none';
+        chip.append(mim);
+      }
+      chip.append(document.createTextNode(m.name));
+      box.append(chip);
+    }
+    box.hidden = false;
+  }
+
   function render(hitDay = null) {
+    renderIdentity();
     const startDay = festival?.start ? bjDate(festival.start) : '2026-12-25';
     const todayStr = festival?.serverTime ? bjDate(festival.serverTime) : '';
     const rewards = Array.isArray(festival?.rewards) && festival.rewards.length ? festival.rewards : Array.from({ length: 7 }, () => null);

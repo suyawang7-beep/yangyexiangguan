@@ -30,7 +30,44 @@
       const result=await resp.json();if(!resp.ok)throw Error(result.error||'提交失败');textarea.value='';status.textContent='投递成功！';await load();
     }catch(error){status.textContent=error.message}finally{send.disabled=false}};
     async function load(){list.replaceChildren(make('p','','正在读取留言…'));try{const response=await fetch('/api/messages');if(!response.ok)throw Error('暂时无法加载留言');const payload=await response.json();const items=Array.isArray(payload)?payload:payload.items;const accepting=Array.isArray(payload)?true:payload.accepting;form.hidden=!accepting;if(!accepting)status.textContent='活动未开放或已结束，留言板目前仅供阅读。';list.replaceChildren();if(!items.length)list.append(make('p','','还没有留言，来写第一封吧！'));
-      for(const m of items){const item=make('article','board-entry'),meta=make('div','board-meta',m.author+' · '+new Date(m.createdAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})),body=make('p','',m.body);item.append(meta,body);if(m.reply){const reply=make('div','board-reply');reply.append(make('strong','','岛主回复'),make('p','',m.reply));item.append(reply)}list.append(item)}
+      for(const m of items){
+        const item=make('article','board-entry');
+        const meta=make('div','board-meta');
+        meta.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px';
+        const when=new Date(m.createdAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'});
+        if(!m.anonymous&&m.identity){
+          const id=m.identity;
+          const av=document.createElement('span');
+          av.style.cssText='position:relative;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#cfe6fb,#e7dffd);color:#234470;font-weight:700;font-size:13px;flex-shrink:0';
+          if(id.avatarSource==='oc'&&id.avatarUrl){
+            const im=document.createElement('img');im.src=id.avatarUrl;im.alt=id.nickname||m.author;im.decoding='async';
+            im.style.cssText='width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;filter:none';
+            av.append(im);
+          }else{av.textContent=Array.from(id.nickname||m.author||'岛')[0]||'岛'}
+          if(id.avatarFrame?.image){
+            const fm=document.createElement('img');fm.src=id.avatarFrame.image;fm.alt=id.avatarFrame.name||'头像框';fm.decoding='async';
+            fm.style.cssText='position:absolute;inset:-18%;width:136%;height:136%;object-fit:contain;pointer-events:none;filter:none';
+            av.append(fm);
+          }
+          meta.append(av,make('strong','',id.nickname||m.author));
+          if(id.title?.name){
+            const tp=make('span','','✦ '+id.title.name);
+            tp.style.cssText='padding:1px 8px;border-radius:999px;background:linear-gradient(135deg,#e8f2ff,#f4ecff);border:1px solid rgba(154,184,230,.75);font-size:11.5px;font-weight:700;color:#2b4c80';
+            meta.append(tp);
+          }
+          for(const med of (id.medals||[]).slice(0,3)){
+            const chip=document.createElement('span');
+            chip.style.cssText='display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:999px;background:#fff;border:1px solid rgba(176,200,232,.75);font-size:11px;font-weight:600;color:#234470';
+            if(med.image){const mim=document.createElement('img');mim.src=med.image;mim.alt=med.name;mim.decoding='async';mim.style.cssText='width:16px;height:16px;object-fit:contain;filter:none';chip.append(mim)}
+            chip.append(document.createTextNode(med.name));
+            meta.append(chip);
+          }
+          meta.append(make('span','','· '+when));
+        }else{
+          meta.textContent='匿名岛民 · '+when;
+        }
+        const body=make('p','',m.body);item.append(meta,body);if(m.reply){const reply=make('div','board-reply');reply.append(make('strong','','岛主回复'),make('p','',m.reply));item.append(reply)}list.append(item)
+      }
     }catch(e){list.replaceChildren(make('p','',e.message))}}
     show(new URLSearchParams(location.search).get('tab')==='messages'?'board':'letters');
   }
