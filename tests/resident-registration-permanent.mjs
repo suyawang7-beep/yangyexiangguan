@@ -126,6 +126,20 @@ test('Permanent registration works when legacy activity phase is ended, with log
     });
     assert.equal(approve.status, 200);
 
+    // 6b. Office daily quiz GET + POST /api/quiz/submit work even while legacy activity is ended
+    const qToday = await api(base, '/api/quiz', { token: loginPw.json.token });
+    assert.equal(qToday.status, 200);
+    assert.equal(qToday.json.questions.length, 5);
+    const qSub = await api(base, '/api/quiz/submit', {
+      token: loginPw.json.token,
+      body: {
+        date: qToday.json.date,
+        answers: qToday.json.questions.map((q) => ({ questionId: q.id, optionId: q.options[0].id })),
+      },
+    });
+    assert.equal(qSub.status, 200, JSON.stringify(qSub.json));
+    assert.ok(Number.isInteger(qSub.json.score));
+
     // 7. Legacy activity stays ended & legacy fusion stays closed
     const actAfter = await api(base, '/api/activity');
     assert.equal(actAfter.json.phase, 'ended');

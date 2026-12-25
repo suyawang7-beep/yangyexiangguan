@@ -271,7 +271,7 @@ const residentTitles=createResidentTitles({db,tx,now,error,audit:auditAdmin,veri
 let winterCosmetics=null;
 const ocIdentity=createOcIdentity({db,tx,now,assetDir:ASSET_DIR,audit:auditAdmin,getCosmetics:()=>winterCosmetics,getTitles:()=>residentTitles});
 winterCosmetics=winterCommerce?createCosmetics({db,tx,now,verify:id=>membership.requireVerified(id),audit:auditAdmin,getBoundOc:uid=>ocIdentity.getBoundOc(uid),getTitles:()=>residentTitles,getIdentity:uid=>ocIdentity.identitySummary(uid)}):null;
-const officeOpenGuard=()=>{siteModules.requireOpen('office');featureAccess.requireActive('office')};
+const officeOpenGuard=()=>{siteModules.requireOpen('office');if(featureAccess.read('office').source==='independent')featureAccess.requireActive('office')};
 const quiz=createQuiz(db,{membership,requireActiveActivity:officeOpenGuard,tx,earn,state,awardTaskStages,longTerm:true});
 const commissions=createCommissions({db,tx,now,error,audit:auditAdmin,earn,grantTickets:winterTickets?(uid,opt)=>winterTickets.change(uid,opt):null,getBalances:uid=>({coins:balance(uid),tickets:winterTickets?winterTickets.balance(uid):0}),verify:id=>membership.requireVerified(id),requireOpen:officeOpenGuard});
 const requireTitles=()=>residentTitles;

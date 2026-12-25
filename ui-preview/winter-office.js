@@ -275,15 +275,19 @@
       $('#w-quiz-form').onsubmit = async (e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
-        const answers = {};
-        for (const q of questions) answers[q.id] = fd.get('q_' + q.id);
+        const answers = questions.map((q) => ({ questionId: q.id, optionId: String(fd.get('q_' + q.id) || '') }));
+        if (answers.some((a) => !a.optionId)) {
+          toast('请先完成全部 5 道题再提交');
+          return;
+        }
         const sub = $('#w-quiz-submit');
         sub.disabled = true;
         try {
-          const res = await api('quiz', { answers });
+          const res = await api('quiz/submit', { date: qData.date, answers });
           closeModal();
           await refreshData();
-          toast(res.passed ? `答对 ${res.correct}/${res.total} 题，已通过试炼，点击领取奖励！` : `本次答对 ${res.correct}/${res.total} 题，需答对至少 3 题哦`);
+          const score = Number.isInteger(res.score) ? res.score : 0;
+          toast(res.passed ? `答对 ${score} / ${questions.length} 题，已通过试炼，点击「领取」领 ${task.rewardCoins || 5} 金币！` : `本次答对 ${score} / ${questions.length} 题，答对至少 3 题即可通过，可再次作答哦`);
         } catch (err) {
           toast(err.message);
           sub.disabled = false;
