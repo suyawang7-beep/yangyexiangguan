@@ -347,7 +347,7 @@
     const kind = result.kind || product.kind || 'souvenir';
     const amt = result.grantAmount || product.grantAmount || 1;
     const kindLabels = { souvenir: '普通纪念品', badge: '徽章', medal: '勋章', avatar_frame: '头像框', coins: '金币', jiubi: '啾币', makeup_checkin: '补签次数' };
-    const qty = result.quantity || inventory.find(x => x.productId === result.id)?.quantity || 1;
+    const qty = result.quantity ?? inventory.find(x => x.productId === result.id)?.quantity ?? 1;
     const canAgain = freeRollAvailable || tickets > 0;
     const tkIcon = window.BuzhiTicketUI ? window.BuzhiTicketUI.iconHtml(18) + ' ' : '';
     const costLabel = result.free ? '本次使用：今日免费扭蛋' : ('本次消耗：' + tkIcon + '扭蛋券 × 1');
@@ -361,8 +361,8 @@
       headline = '✨ 获得 ' + amt + ' 啾币！';
       extraHint = '<p>已计入线下周边池啾币统计（累计持有 ' + qty + ' 啾币），可在个人中心查看。</p>';
     } else if (kind === 'makeup_checkin') {
-      headline = '📅 获得补签次数 × ' + amt + '！';
-      extraHint = '<p>已记录至个人中心（累计 ' + qty + ' 次），打卡活动补签由岛主按记录发放。</p>';
+      headline = (result.already ? '📅 已确认上次获得补签卡 × ' : '📅 获得补签卡 × ') + amt + '！';
+      extraHint = '<p>此款补签卡当前剩余 ' + qty + ' 张，可前往 <a href="/winter-checkin.html">七日签到护照</a> 补签。</p>';
     } else if (isCosmetic) {
       headline = result.newlyUnlocked ? ('✨ 已解锁新' + kindLabels[kind] + '！') : ('已拥有此' + kindLabels[kind] + ' · 收藏 +1');
       extraHint = result.newlyUnlocked
@@ -377,7 +377,7 @@
       '<h2>' + esc(product.name) + '</h2>' +
       '<p>' + (product.rarity ? '<span class="rarity-pill">' + esc(product.rarity) + '</span> ' : '') + '<span class="rarity-pill">' + esc(kindLabels[kind] || '普通纪念品') + '</span></p>' +
       extraHint +
-      '<p>' + costLabel + '　·　当前累计 × ' + qty + '　·　剩余 ' + tkIcon + tickets + ' 张</p>' +
+      '<p>' + costLabel + (kind === 'makeup_checkin' ? '' : '　·　当前累计 × ' + qty) + '　·　剩余 ' + tkIcon + tickets + ' 张</p>' +
       '<button class="red" type="button" id="again">' + (canAgain ? '再扭一次' : '收进背包') + '</button>'
     );
     $('again').onclick = () => { modal.close(); if (canAgain) draw(); };

@@ -198,7 +198,12 @@ export function createFestival({db,now,tx,audit,verify,tickets,commerce,earn}){
   if(old){
    const bound=config().pool.find(p=>p.id===old.product_id)?.toy||null;
    const wasFree=!!db.prepare('SELECT 1 FROM winter_free_rolls WHERE user_id=? AND request_id=?').get(uid,b.requestId);
-   return {id:old.product_id,toy:bound,free:wasFree,already:true};
+   const makeupAward=db.prepare(`SELECT 'makeup_checkin' AS kind, m.delta AS grantAmount, coalesce(i.quantity,0) AS quantity
+    FROM winter_movements m JOIN winter_products p ON p.id=m.product_id
+    LEFT JOIN winter_inventory i ON i.user_id=m.user_id AND i.product_id=m.product_id
+    WHERE m.user_id=? AND m.product_id=? AND m.source=? AND m.delta>0
+      AND json_extract(p.published,'$.kind')='makeup_checkin'`).get(uid,old.product_id,'draw:'+b.requestId);
+   return {id:old.product_id,toy:bound,free:wasFree,already:true,...makeupAward};
   }
   const c=config(),time=now();
   if(!c.enabled||time<c.start)fail(409,'冬日扭蛋屋尚未开放');

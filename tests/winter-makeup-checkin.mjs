@@ -159,4 +159,33 @@ assert.equal(mDiff.coins, 20); // 30 - 10 = 20
 assert.equal(mDiff.usedCard, true);
 assert.equal(coinBalance('BZI-TEST-B'), 30);
 
-console.log('ALL WINTER MAKEUP CHECK-IN TESTS PASSED (8/8 groups)');
+// 9. Republish the prize with a new quantity without changing the pool or previous awards.
+const prize = {
+  id: 'test-makeup-gacha', name: '打卡补签', description: '', series: 'winter',
+  rarity: 'R', kind: 'makeup_checkin', grantAmount: 20, channels: ['gacha'], assets: {},
+  expectedRevision: 0, confirmed: true,
+};
+commerce.saveProduct(prize);
+commerce.publishProduct({ ...prize, expectedRevision: 1 });
+const poolConfig = festival.save({
+  ...festival.config(), pool: [{ id: prize.id, weight: 10000 }], confirmed: true,
+});
+const originalRoll = { requestId: 'original-makeup-award', revision: poolConfig.revision };
+assert.equal(festival.roll('BZI-TEST-B', originalRoll).grantAmount, 20);
+commerce.saveProduct({ ...prize, grantAmount: 1, expectedRevision: 2 });
+commerce.publishProduct({ ...prize, expectedRevision: 3 });
+assert.equal(festival.config().revision, poolConfig.revision);
+assert.deepEqual(festival.config().pool, poolConfig.pool);
+
+const originalQuantity = festival.passport('BZI-TEST-B').makeupCards;
+const replay = festival.roll('BZI-TEST-B', originalRoll);
+assert.equal(replay.already, true);
+assert.equal(replay.kind, 'makeup_checkin');
+assert.equal(replay.grantAmount, 20);
+assert.equal(festival.passport('BZI-TEST-B').makeupCards, originalQuantity);
+
+const newRoll = festival.roll('BZI-TEST-A', { ...originalRoll, requestId: 'updated-makeup-award' });
+assert.equal(newRoll.grantAmount, 1);
+assert.equal(festival.passport('BZI-TEST-A').makeupCards, 2);
+
+console.log('ALL WINTER MAKEUP CHECK-IN TESTS PASSED (9/9 groups)');
