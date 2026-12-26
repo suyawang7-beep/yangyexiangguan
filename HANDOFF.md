@@ -122,3 +122,7 @@
 ## 2026-12-23（前序批次）
 - 第一批（`002a643`）：建立独立 worktree/分支、P0 导出/FK 清理加固、建立 7 份共享文档。
 - 第二批（`a54caff`）：拉取校验 5 份交接包、接入 `/winter-checkin.html`、`/winter-gacha.html`、`/winter-shop.html`、17 项素材槽与个人中心冬日资产卡片。
+
+### 2026-12-26 · codex/passport-studio-20261226
+基于 370a2a4，未合并、未部署。前端文件为 ui-preview 下的 app.js、passport.html、pass-material.js、pass-material.css。沿用原纸卡及 winter-tree/feijiu-a.png。无需迁移数据。冬日卡按 festival active 或 pearl 开放，查询失败只显示常驻。装扮键为 buzhi:paper:v1: 加账号编号，默认遮挡生日与编号，仅影响卡面和下载，页面下方仍可复制本人编号。
+已验证临时账号切换隔离、肥啾缩放、切换卡面、加载本机设置、还原、保存对话框、认证入口与关闭冬季模式。发布前在候选站复核真实已绑定 OC、佩戴框和勋章、手机相册长按与缓存刷新。回退可撤销本提交，保留其他人的并行修改。

@@ -300,3 +300,55 @@
     transition: none !important;
   }
 }
+
+/* Only the signed-in pass desk. Registration and recovery keep their own layout. */
+.pass-desk{--pd-ink:#30446a;--pd-blue:#4e679a;color:var(--pd-ink);max-width:1280px;margin:0 auto;padding:12px 0}
+.pass-desk *{box-sizing:border-box}
+.pass-desk :is(button,a,input,select){font-family:inherit}
+.pd-heading,.pd-foot,.pd-row,.pd-copy,.pd-tabs,.pd-swatches{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pd-heading{margin:4px 4px 20px}.pd-heading small{font:600 11px/2 system-ui;letter-spacing:.19em;color:#51688c}
+.pass-desk .pd-heading h1{font:500 clamp(27px,3vw,39px)/1.35 "Buzhi Rounded",sans-serif;letter-spacing:.06em;margin:4px 0;color:var(--pd-ink)}
+.pd-link,.pd-copy button,.pd-editor button{font-size:14px;text-decoration:none;white-space:nowrap;border:1px solid white;background:#ffffff8c;color:var(--pd-ink);padding:10px 16px;border-radius:24px;cursor:pointer}
+#bzi-paper-pass-root{display:grid;grid-template-columns:minmax(0,1fr) minmax(308px,31%);gap:20px;align-items:stretch}
+.pass-desk .bzi-paper-pass,.pd-editor,.pd-foot{border:1px solid #fff;border-radius:28px;background:linear-gradient(135deg,#ffffffe6,#f6faffbb 62%,#fff2fbbf);box-shadow:0 12px 35px #42659112,inset 0 1px 5px #fff9;min-width:0}
+.pass-desk .bzi-paper-pass{margin:0;background:radial-gradient(ellipse at 24% 35%,#fffdf7b8,transparent 60%),linear-gradient(147deg,#e8f9ffda,#e3eafdba,#f9eafaad);display:flex;flex-direction:column;justify-content:space-between;container-type:inline-size;color:var(--pd-ink)}
+.pass-desk .bzi-pp-top{padding:18px 26px 0}.pass-desk .bzi-pp-brand{color:#50678b;letter-spacing:.1em;font-size:13px}
+.pass-desk .bzi-pp-stage{height:clamp(210px,51cqw,448px);margin:4px 0}
+.pass-desk .bzi-pp-card{width:min(82%,706px)}
+.pass-desk .bzi-pp-controls{gap:9px;padding:0 12px 20px}
+.pass-desk .bzi-pp-caption h3{font-size:16px;color:#30446a}
+.pass-desk .bzi-pp-pill{color:#384e76;border:1px solid white;background:#ffffff98}
+.pass-desk .bzi-pp-pill.active,.pd-editor #save-pass{background:linear-gradient(115deg,#466596,#686eaa);color:white;border-color:transparent}
+.pd-editor{padding:24px;display:flex;flex-direction:column;gap:16px;font-size:14px}
+.pd-editor h2{font-size:21px;letter-spacing:.05em;color:inherit;margin:0}
+.pd-editor [hidden]{display:none!important}
+.pd-editor .pd-row button{font-size:13px;padding:6px 13px}
+.pd-tabs{gap:3px;border-radius:16px;padding:4px;background:#b7c8e536}
+.pd-tabs button{flex:1;background:transparent;border:0;padding:10px 6px;font-size:14px}
+.pd-tabs button[aria-pressed=true]{background:white;box-shadow:0 3px 7px #33406b12;border-radius:13px}
+.pd-editor label,.pd-editor p{display:block;margin:0 0 15px;line-height:1.6;color:var(--pd-ink);font-size:14px}
+.pd-editor .pd-row label{flex:1;min-width:0}
+.pd-editor :is(input:not([type=checkbox]),select){display:block;width:100%;height:43px;border:1px solid #b9cce7a8;background:#ffffffc2;color:var(--pd-ink);border-radius:13px;padding:8px 11px;margin:6px 0 0;min-width:0;font:inherit}
+.pd-editor input{accent-color:#596eaa}.pd-editor input[type=checkbox]{width:18px;height:18px;vertical-align:middle;margin:0 6px 0 0}
+.pd-swatches{gap:4px;margin:-6px 0 17px}
+.pd-swatches button{display:grid;justify-items:center;gap:5px;border:0;background:none;font-size:12px;padding:4px}
+.pd-swatches button:before{content:"";display:block;background:var(--ink-chip);width:25px;height:25px;border-radius:50%;border:2px solid white}
+.pd-swatches button[aria-pressed=true]:before{box-shadow:0 0 0 2px var(--ink-chip)}
+.pd-editor button:disabled{opacity:.5;cursor:default}
+.pd-editor small{display:block;font-size:12px;line-height:1.65;color:#526589}
+.pd-end{margin-top:auto}.pd-editor #save-pass{width:100%;margin-top:12px;border-radius:15px;padding:13px;font-size:16px}
+.pd-foot{padding:12px 22px;margin-top:18px;flex-wrap:wrap;font-size:14px;overflow-wrap:anywhere}
+.pd-copy{max-width:100%}.pd-copy input{background:none;border:0;min-width:0;width:21ch;color:#364d78;font:13px monospace}
+.pd-copy button{font-size:13px;padding:8px 14px}
+.pass-desk #ticket-save-dialog img{display:block;width:100%;height:auto}
+.pass-desk :is(button,a):focus-visible{outline:3px solid #5579b5;outline-offset:2px}
+@media(max-width:920px){
+ #bzi-paper-pass-root{grid-template-columns:minmax(0,1fr);gap:14px}
+ .pd-editor{padding:20px}.pd-heading{margin-bottom:14px}.pd-editor input:not([type=checkbox]){font-size:16px}
+ .pd-heading small{font-size:9px}.pd-link{padding:8px 11px;font-size:13px}
+ .pass-desk .bzi-pp-card{width:93%}.pass-desk .bzi-pp-stage{height:59cqw}
+ .pass-desk .bzi-pp-caption{gap:5px}.pass-desk .bzi-pp-caption h3{min-width:0}
+ .pass-desk .bzi-pp-tabs{gap:4px;flex-wrap:wrap;justify-content:center}.pass-desk .bzi-pp-pill{font-size:12px;padding:8px}
+ .pass-desk .bzi-pp-top{padding:12px 16px 0}.pass-desk .bzi-pp-brand{font-size:11px}
+ .pd-foot{padding:14px}
+}

@@ -324,6 +324,13 @@
       const [label, color] = AVATARS[state.passport.avatar];
       const verified = latestLiveProfile?.membership?.status === 'verified' || latestLiveProfile?.status === 'islander';
       const idLabel = LIVE ? (verified ? '正式岛民 · 已认证' : '访客 · 未核验') : '演示访客 · 未核验';
+      if(LIVE)return `<section class="pass-desk">
+       <div class="pd-heading"><div><small>BUZHI ISLAND　 /　 PASSPORT</small><h1>我的通行证</h1></div>
+       <a href="/resident.html" class="pd-link">岛民空间 ↗</a></div>
+       <div id="bzi-paper-pass-root"></div>
+       <div class="pd-foot"><div><strong>${esc(state.passport.nickname)}</strong>　${idLabel}</div>
+       <div class="pd-copy"><input aria-label="唯一岛民编号" id="public-id" readonly value="${esc(state.passport.id)}"><button id="copy-id">复制编号</button></div></div>
+       <dialog class="detail-dialog" id="ticket-save-dialog" aria-labelledby="ticket-save-title"><button type="button" class="dialog-close" data-ticket-close aria-label="关闭保存图片">${icon('close')}</button><h2 id="ticket-save-title">把这次赴约，存进相册</h2><p>手机可以长按图片保存，也可点击下方下载。图片只作纪念，不能用来登录。</p><img alt="可长按保存的不吱岛岛民纪念通行证" width="1672" height="941"><div class="actions"><a class="btn primary" id="download-pass" download>下载高清图片 ${icon('down')}</a></div><p class="small muted">只包含可公开的通行证信息，不含恢复密钥或平台 UID。图片记录的是保存时的身份，不作为核验凭证。</p></dialog></section>`;
       return title + `<div class="passport-grid has-pass"><div class="ticket-station"><section class="ticket souvenir-ticket" aria-label="你的岛民纪念通行证"><div id="bzi-paper-pass-root"></div><div class="ticket-readable"><h2>${esc(state.passport.nickname)}</h2><dl><dt>参与身份</dt><dd>${idLabel}</dd><dt>岛屿头像</dt><dd>${label}</dd><dt>所属岛屿</dt><dd>${EVENT.name}</dd><dt>共同岛主</dt><dd>菜菜 ＆ 吱吱</dd><dt>开放状态</dt><dd>${EVENT.period}</dd></dl></div><div class="ticket-tools"><div class="ticket-id"><label for="public-id">唯一参与者编号</label><div class="copy-row"><input id="public-id" readonly value="${esc(state.passport.id)}" aria-describedby="id-help"><button type="button" id="copy-id">${icon('copy')}</button></div><p id="id-help">编号可以私信给岛主核对身份，但不能当作登录密码。</p></div><button class="btn primary" type="button" id="save-pass" disabled>${icon('down')} 保存纪念通行证</button></div><dialog class="detail-dialog" id="ticket-save-dialog" aria-labelledby="ticket-save-title"><button type="button" class="dialog-close" data-ticket-close aria-label="关闭保存图片">${icon('close')}</button><h2 id="ticket-save-title">把这次赴约，存进相册</h2><p>手机可以长按图片保存，也可点击下方下载。图片只作纪念，不能用来登录。</p><img alt="可长按保存的不吱岛岛民纪念通行证" width="1672" height="941"><div class="actions"><a class="btn primary" id="download-pass" download>下载高清图片 ${icon('down')}</a></div><p class="small muted">只包含可公开的通行证信息，不含恢复密钥或平台 UID。图片记录的是保存时的身份，不作为核验凭证。</p></dialog></section><div class="actions ticket-actions"><a class="btn primary" href="/resident.html">进入岛民空间 ${icon('arrow')}</a><a class="btn" href="/">返回冬日首页</a><a class="btn" href="/winter-checkin.html">七日签到</a><a class="btn" href="/winter-gacha.html">雪啾扭蛋屋</a><a class="btn text" href="/office.html">岛民事务所</a></div></div><aside><section class="glass panel"><h2>赴约成功，欢迎上岛</h2><p class="small muted">通行证、金币与卡片由服务器保存，请妥善保留恢复密钥。</p><div class="draw-cost"><span>我的金币余额</span><span><strong data-balance>${state.balance}</strong> 枚</span></div><p class="small muted">领通行证不代表已通过直播粉丝团核验，纪念图片也不能代替登录。</p></section><div class="info-note"></div></aside></div>`;
     }
     return title + `<div class="passport-grid"><form class="glass panel" id="passport-form" novalidate><div id="form-error" class="form-error" role="alert" tabindex="-1" hidden></div><div class="form-field"><label for="nickname">岛上昵称</label><input id="nickname" name="nickname" placeholder="今天想在岛上叫什么？" autocomplete="nickname" aria-describedby="nickname-hint"><p id="nickname-hint" class="hint">1—20个字符，昵称可以重复，身份由唯一编号区分。</p></div>${LIVE ? '' : `<fieldset><legend>选一枚头像</legend><div class="avatar-options">${AVATARS.map(([name, color], index) => `<label class="avatar-option"><input type="radio" name="avatar" value="${index}" ${index === 0 ? 'checked' : ''}><span class="avatar" style="--avatar:${color}">啾</span><span>${name}</span></label>`).join('')}</div></fieldset>`}<div class="privacy-note">这里是外观与流程预览，只需昵称和头像。请勿输入真实平台 UID 或其他私密资料。正式核验入口由主网站接入。</div><button type="submit" class="btn primary full" id="claim-pass">领取岛民通行证 ${icon('arrow')}</button></form>
@@ -667,16 +674,17 @@
     dialog.showModal();
   }
 
+  let activePaper;
   function bindLivePassport(){
-    document.querySelector('#copy-id')?.addEventListener('click',()=>navigator.clipboard.writeText(state.passport.id).then(()=>toast('编号已复制，请妥善保存恢复密钥')));
+    document.querySelector('#copy-id')?.addEventListener('click',()=>{const input=document.querySelector('#public-id');input.select();navigator.clipboard?.writeText(input.value).then(()=>toast('编号已复制')).catch(()=>toast('请手动复制编号'))});
     const paperRoot=document.querySelector('#bzi-paper-pass-root');
     if(paperRoot&&window.BuzhiPaperPassport&&state.passport){
       const idObj=latestLiveProfile?.identity||{};
       const regDate=latestLiveProfile?.created_at?new Date(Date.parse(latestLiveProfile.created_at)+28800000).toISOString().slice(0,10).replaceAll('-','.'):'';
-      const saveBtn=document.querySelector('#save-pass');
+
       const saveDlg=document.querySelector('#ticket-save-dialog');
       const dlLink=document.querySelector('#download-pass');
-      const paperApi=window.BuzhiPaperPassport.mount(paperRoot,{
+      const paperApi=activePaper=window.BuzhiPaperPassport.mount(paperRoot,{
         nickname:idObj.nickname||state.passport.nickname||'',
         id:state.passport.id||'',
         occupation:latestLiveProfile?.occupation||'',
@@ -684,15 +692,17 @@
         joinedAt:regDate,
         avatarUrl:(idObj.avatarSource==='oc'&&idObj.avatarUrl)?idObj.avatarUrl:'',
         avatarFrameUrl:idObj.avatarFrame?.image||'',
-        onReady:()=>{if(saveBtn)saveBtn.disabled=false;}
+        medals:idObj.medals||[],
+        boundAvatar:idObj.boundOc?.avatarUrl||'',
       });
+      const saveBtn=paperRoot.querySelector('#save-pass');
       saveBtn?.addEventListener('click',()=>{
         const cv=paperApi?.getActiveCanvas?.();
         if(!cv||!saveDlg)return;
         const url=cv.toDataURL('image/png');
         const img=saveDlg.querySelector('img');
         if(img)img.src=url;
-        if(dlLink){dlLink.href=url;dlLink.download='buzhi-passport-'+(state.passport.id||'card')+'.png';}
+        if(dlLink){dlLink.href=url;dlLink.download=paperApi.getActiveName()+'.png';}
         if(!saveDlg.open)saveDlg.showModal();
       });
       saveDlg?.querySelector('[data-ticket-close]')?.addEventListener('click',()=>saveDlg.close());
@@ -1073,6 +1083,7 @@
 
   function renderPage() {
     if(PAGE!=='office'||!state.passport||quizOwnerToken!==liveToken)document.querySelector('#quiz-dialog')?.remove();
+    if(PAGE==='passport'){activePaper?.destroy();activePaper=null}
     const renderers = { home: renderHome, passport: renderPassport, office: renderOffice, checkin: renderCheckin, draw: renderDraw, collection: renderCollection, mailbox: renderMailbox, guide: renderGuide, islanders: renderIslanders, effects: renderEffects };
     const main = document.querySelector('#main');
     main.innerHTML = renderers[PAGE]();

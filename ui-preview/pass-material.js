@@ -146,7 +146,8 @@
   }
 
   function drawRealInfoOverlay(ctx, data, avatarImg, frameImg, winter) {
-    const inkColor = winter ? '#5c4b7d' : '#2d5370';
+    const o=data.style || {};
+    const inkColor = ({sea:'#325a86',berry:'#945679',night:'#273957',iris:'#675593'})[o.ink] || (winter ? '#5c4b7d' : '#2d5370');
 
     // 1. Avatar / Bound OC inside the heart frame on the left
     const cx = 352;
@@ -162,10 +163,10 @@
     if (avatarImg) {
       const iw = avatarImg.naturalWidth || avatarImg.width;
       const ih = avatarImg.naturalHeight || avatarImg.height;
-      const scale = Math.max((r * 2) / iw, (r * 2) / ih);
+      const scale = (o.zoom||1)* Math.max((r * 2) / iw, (r * 2) / ih);
       const dw = iw * scale;
       const dh = ih * scale;
-      ctx.drawImage(avatarImg, cx - dw / 2, cy - dh / 2, dw, dh);
+      ctx.drawImage(avatarImg, cx - dw / 2 + (o.x||0)*(dw-2*r)/200, cy - dh / 2 + (o.y||0)*(dh-2*r)/200, dw, dh);
     } else {
       const grad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
       grad.addColorStop(0, winter ? '#efe3fa' : '#dceeff');
@@ -182,7 +183,7 @@
     ctx.restore();
 
     // Subtle rim or equipped avatar frame
-    if (frameImg) {
+    if (frameImg && o.frame!==false) {
       const fSize = r * 2.58;
       ctx.drawImage(frameImg, cx - fSize / 2, cy - fSize / 2, fSize, fSize);
     } else {
@@ -200,14 +201,14 @@
     const xStart = 995;
     const maxW = 485;
     drawFittedText(ctx, data.nickname || '', xStart, 309, maxW, 38, 24, inkColor);
-    drawFittedText(ctx, data.id || '', xStart, 385, maxW, 30, 20, inkColor);
-    drawFittedText(ctx, data.occupation || '', xStart, 461, maxW, 34, 22, inkColor);
-    drawFittedText(ctx, data.birthday || '', xStart, 538, maxW, 34, 22, inkColor);
-    drawFittedText(ctx, data.joinedAt || '', xStart, 613, maxW, 34, 22, inkColor);
+    drawFittedText(ctx, o.hideId ? '••••••••' : data.id || '未设置', xStart, 385, maxW, 30, 20, inkColor);
+    drawFittedText(ctx, data.occupation || '未设置', xStart, 461, maxW, 34, 22, inkColor);
+    drawFittedText(ctx, o.hideBirth ? '•• / ••' : data.birthday || '未设置', xStart, 538, maxW, 34, 22, inkColor);
+    drawFittedText(ctx, data.joinedAt || '未设置', xStart, 613, maxW, 34, 22, inkColor);
   }
 
-  function paintCard(img, texture, maskCanvas, winter, isInfo, data, avatarImg, frameImg) {
-    const c = createCanvas();
+  function paintCard(img, texture, maskCanvas, winter, isInfo, data, avatarImg, frameImg, c = createCanvas()) {
+    c.getContext("2d").clearRect(0,0,W,H);
     const ctx = c.getContext('2d');
     ctx.fillStyle = '#fcf9ef';
     ctx.fillRect(MARGIN, MARGIN, W - 2 * MARGIN, H - 2 * MARGIN);
@@ -217,6 +218,19 @@
       drawRealInfoOverlay(ctx, data, avatarImg, frameImg, winter);
     }
 
+    if(isInfo && data.style){
+      const o=data.style;
+      if(o.note)drawFittedText(ctx,o.note,685,691,672,32,20,({sea:'#325a86',berry:'#945679',night:'#273957',iris:'#675593'})[o.ink]||'#555a81');
+      if(o.seal!=='off'){
+        ctx.save();ctx.translate(o.side==='left'?440:1340,122);ctx.rotate(-.18);
+        ctx.strokeStyle=ctx.fillStyle=({star:'#675593',sea:'#325a86',heart:'#945679'})[o.seal]||'#675593';
+        ctx.globalAlpha=.82;ctx.lineWidth=3;
+        for(const radius of [53,61]){ctx.beginPath();ctx.arc(0,0,radius,0,TAU);ctx.stroke()}
+        ctx.textAlign='center';ctx.font='bold 47px sans-serif';ctx.fillText(({star:'✧',heart:'♡',sea:'≈'})[o.seal],0,7);
+        ctx.font='bold 15px sans-serif';ctx.fillText('B U Z H I',0,32);ctx.restore()
+      }
+      if(o.medals) (data.medalImages||[]).forEach((m,i)=>{if(m)ctx.drawImage(m,340+i*83,652,74,74)});
+    }
     // Apply cold-pressed cotton paper texture over art + printed ink
     ctx.drawImage(texture, 0, 0);
 
@@ -264,11 +278,11 @@
     if (typeof explicitFlag === 'boolean') return explicitFlag;
     try {
       const r = await fetch('/api/winter/festival', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
-      if (!r.ok) return true;
+      if (!r.ok) return false;
       const f = await r.json();
       return Boolean(f.active || f.pearl);
     } catch {
-      return true;
+      return false;
     }
   }
 
@@ -278,7 +292,7 @@
     container.innerHTML = `
       <section class="bzi-paper-pass" aria-label="不吱岛正式 3D 纸质通行证">
         <div class="bzi-pp-top">
-          <span class="bzi-pp-brand">BUZHI ISLAND · 实体纸卡</span>
+          <span class="bzi-pp-brand">左右滑动切换卡面</span>
           <button type="button" class="bzi-pp-motion" data-pp="motion" aria-pressed="true">动效 · 开</button>
         </div>
         <div class="bzi-pp-stage" data-pp="stage" tabindex="0" aria-label="环形通行证卡组，左右滑动或方向键切换">
@@ -297,9 +311,36 @@
             <button type="button" class="bzi-pp-pill" data-pp="winter">雪莓初冬</button>
             <button type="button" class="bzi-pp-pill" data-pp="flip">翻到封面 ↻</button>
           </div>
-          <p class="bzi-pp-tip">左右拨动查看卡面 · 移动鼠标感受纸卡厚度 · 仅展示真实已授权资料</p>
+
         </div>
       </section>
+      <div class="pd-editor">
+       <div class="pd-row"><h2>装扮卡面</h2><button data-pp="reset">还原</button></div>
+       <div class="pd-tabs"><button data-tab="ink">纸上落款</button><button data-tab="photo">头像</button><button data-tab="share">分享</button></div>
+       <div data-pane="ink">
+        <label>一句签名<input data-field="note" maxlength="20" placeholder="写一句留在岛上的话" autocomplete="off"></label>
+        <p>字迹颜色</p><div class="pd-swatches">${[['auto','原色','#7c8298'],['sea','海蓝','#325a86'],['berry','莓红','#945679'],['iris','鸢紫','#675593'],['night','夜蓝','#273957']].map(([v,n,c])=>`<button data-ink="${v}" style="--ink-chip:${c}">${n}</button>`).join('')}</div>
+        <div class="pd-row"><label>纪念印记<select data-field="seal"><option value="off">不加印记</option><option value="star">✧ 星愿</option><option value="heart">♡ 心意</option><option value="sea">≈ 海风</option></select></label>
+        <label>印记位置<select data-field="side"><option value="right">右上</option><option value="left">左上</option></select></label></div>
+        <label><input type="checkbox" data-field="medals"> 展示已佩戴勋章</label>
+       </div>
+       <div data-pane="photo" hidden>
+        <label>卡面头像<select data-field="source"><option value="account">跟随账号</option><option value="letter">昵称首字</option><option value="oc">绑定的 OC</option><option value="bird">冬日肥啾</option></select></label>
+        <label>大小<input type="range" min="1" max="3" step=".05" data-field="zoom"></label>
+        <label>左右<input type="range" min="-100" max="100" data-field="x"></label>
+        <label>上下<input type="range" min="-100" max="100" data-field="y"></label>
+        <label><input type="checkbox" data-field="frame"> 展示已佩戴头像框</label>
+        <small>账号昵称和装扮在岛民空间的衣架里修改。</small>
+       </div>
+       <div data-pane="share" hidden>
+        <p>资料面与下载图片同步</p>
+        <label><input type="checkbox" data-field="hideId"> 隐藏岛民编号</label>
+        <label><input type="checkbox" data-field="hideBirth"> 隐藏生日</label>
+        <p>封面不含个人资料。导出前请检查签名和头像。</p>
+       </div>
+       <div class="pd-end"><small data-pp="tip" role="status">装扮自动保存在本机，账号信息不变。</small>
+       <button id="save-pass" disabled>保存当前卡面 ↓</button></div>
+      </div>
     `;
 
     const root = container.querySelector('.bzi-paper-pass');
@@ -314,6 +355,36 @@
     const flipBtn = q('flip');
     const motionBtn = q('motion');
 
+    const key='buzhi:paper:v1:'+data.id;
+    const defaults={note:'',ink:'auto',source:'account',frame:true,medals:true,hideId:true,hideBirth:true,zoom:1,x:0,y:0,seal:'off',side:'right',theme:'auto'};
+    let settings={...defaults};
+    try{const saved=JSON.parse(localStorage.getItem(key)||'{}');for(const k of Object.keys(defaults))if(typeof saved[k]===typeof defaults[k])settings[k]=saved[k]}catch{}
+    const editor=container.querySelector('.pd-editor');
+    const fields=[...editor.querySelectorAll('[data-field]')];
+    let repaint=null;
+    function persist(){
+      try{localStorage.setItem(key,JSON.stringify(settings))}
+      catch{editor.querySelector('[data-pp=tip]').textContent='本机无法存储，请在离开前下载卡面。'}
+    }
+    function refresh(){
+      fields.forEach(f=>{if(f.type==='checkbox')f.checked=settings[f.dataset.field];else f.value=settings[f.dataset.field]});
+      editor.querySelectorAll('[data-ink]').forEach(b=>b.setAttribute('aria-pressed',String(settings.ink===b.dataset.ink)))
+    }
+    function apply(){
+      if(!(active%2))select(active+1);
+      persist();repaint?.()
+    }
+    editor.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+      editor.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+      editor.querySelectorAll('[data-pane]').forEach(x=>x.hidden=x.dataset.pane!==b.dataset.tab)
+    });
+    editor.querySelector('[data-tab]').click();
+    fields.forEach(f=>f.oninput=()=>{
+      settings[f.dataset.field]=f.type==='checkbox'?f.checked:f.type==='range'?f.valueAsNumber:f.value;apply()
+    });
+    editor.querySelectorAll('[data-ink]').forEach(b=>b.onclick=()=>{settings.ink=b.dataset.ink;refresh();apply()});
+    editor.querySelector('[data-pp=reset]').onclick=()=>{settings={...defaults};refresh();apply()};
+    refresh();
     let cards = [];
     let canvases = [];
     let cardDefs = [];
@@ -367,6 +438,7 @@
       renderRing();
       const def = cardDefs[active];
       captionEl.textContent = def.name;
+      if(root.dataset.ready==='true' && settings.theme!==def.theme){settings.theme=def.theme;persist()}
       const isWinter = def.theme === 'winter';
       dailyBtn.classList.toggle('active', !isWinter);
       winterBtn.classList.toggle('active', isWinter);
@@ -380,7 +452,8 @@
     }
 
     function setMotion(v) {
-      motion = v;
+      motion = v && !matchMedia('(prefers-reduced-motion: reduce)').matches && !container.closest('.world[data-motion="off"]');
+      v=motion;
       root.classList.toggle('no-motion', !v);
       motionBtn.textContent = '动效 · ' + (v ? '开' : '关');
       motionBtn.setAttribute('aria-pressed', String(v));
@@ -453,12 +526,19 @@
     const onResize = () => { if (!disposed) renderRing(); };
     window.addEventListener('resize', onResize);
 
+    const world=container.closest('.world');
+    const motionObserver=new MutationObserver(()=>setMotion(world.dataset.motion!=='off'));
+    if(world)motionObserver.observe(world,{attributes:true,attributeFilter:['data-motion']});
+    editor.inert=true;
     const readyPromise = (async () => {
-      const [sources, winterAllowed, avatarImg, frameImg] = await Promise.all([
+      const [sources, winterAllowed, avatarImg, frameImg, bound, bird, medalImages] = await Promise.all([
         resolveSources(),
         resolveWinterAccess(data.winterUnlocked),
         loadImgOptional(data.avatarUrl),
         loadImgOptional(data.avatarFrameUrl),
+        loadImgOptional(data.boundAvatar),
+        loadImgOptional('/assets/winter-tree/feijiu-a.png'),
+        Promise.all((data.medals||[]).slice(0,3).map(m=>loadImgOptional(m.image))),
       ]);
       if (disposed) return;
 
@@ -476,6 +556,17 @@
         winterBtn.title = '冬日限定卡面暂未解锁';
       }
 
+      editor.querySelector('[value=oc]').disabled=!bound;
+      editor.querySelector('[value=bird]').disabled=!bird;
+      if(!bird&&settings.source==='bird')settings.source='account';
+      if(!bound&&settings.source==='oc')settings.source='account';
+      editor.querySelector('[data-field=frame]').disabled=!frameImg;
+      editor.querySelector('[data-field=medals]').disabled=!medalImages.some(Boolean);
+      const syncCrop=()=>{
+        const photo=settings.source==='letter'?null:settings.source==='bird'?bird:settings.source==='oc'?bound:avatarImg;
+        fields.filter(f=>f.type==='range').forEach(f=>f.disabled=!photo);
+        return photo
+      };
       const texture = getTexture();
       const { canvas: maskCanvas, url: maskURL } = getMask();
       const images = await Promise.all(cardDefs.map((d) => loadImg(d.src)));
@@ -485,6 +576,13 @@
       dotsEl.replaceChildren();
       canvases = [];
 
+      const draw=i=>paintCard(images[i],texture,maskCanvas,cardDefs[i].theme==='winter',cardDefs[i].isInfo,{...data,style:settings,medalImages},syncCrop(),frameImg,canvases[i]);
+      repaint=()=>{
+        for(let i=1;i<canvases.length;i+=2){
+          draw(i);
+        }
+      };
+      refresh();
       cards = images.map((img, i) => {
         const def = cardDefs[i];
         const card = document.createElement('div');
@@ -504,7 +602,7 @@
           edge.style.transform = `translateZ(${j}px)`;
           paper.append(edge);
         }
-        const canvas = paintCard(img, texture, maskCanvas, def.theme === 'winter', def.isInfo, data, avatarImg, frameImg);
+        const canvas = draw(i);
         canvas.setAttribute('aria-label', def.name);
         canvases.push(canvas);
         paper.append(canvas);
@@ -523,7 +621,9 @@
       loading?.remove();
       setMotion(motion);
       // Default to Winter Info face when winter theme is active, else Daily Info face
-      const startIdx = winterAllowed ? 3 : 1;
+      const startIdx = winterAllowed && settings.theme!=='daily' ? 3 : 1;
+      editor.inert=false;
+      editor.querySelector('#save-pass').disabled=false;
       active = startIdx;
       position = startIdx;
       select(startIdx);
@@ -540,7 +640,7 @@
       getActiveName: () => cardDefs[active]?.name || '岛民通行证',
       select,
       destroy: () => {
-        disposed = true;
+        disposed = true;motionObserver.disconnect();
         window.removeEventListener('resize', onResize);
       },
     };
