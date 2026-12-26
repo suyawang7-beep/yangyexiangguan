@@ -1,0 +1,21 @@
+name: Winter isolated validation
+
+on:
+  push:
+    branches:
+      - 'codex/winter-candidate-*'
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.21.0'
+      - run: node --test tests/*.mjs
+      - run: python3 tests/backup-restore.py
