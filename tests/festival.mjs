@@ -59,7 +59,9 @@ test('theme overrides stay separate from the clock, reward access and effects',(
  const db=new DatabaseSync(':memory:');
  db.exec("CREATE TABLE users(id TEXT PRIMARY KEY);INSERT INTO users VALUES('a')");
  let clock='2026-12-24T15:59:59.000Z';
- const m=createFestival({db,now:()=>clock,tx:f=>f(),audit:()=>{},verify:()=>{},commerce:{catalog:()=>[]},tickets:{balance:()=>0}});
+ const env={db,now:()=>clock,tx:f=>f(),audit:()=>{},verify:()=>{}};
+ const commerce=createCommerce(env),tickets=createTickets(env);
+ const m=createFestival({...env,commerce,tickets});
  const save=options=>m.save({...m.config(),confirmed:true,...options});
  assert.equal(m.view().pearl,false);
  assert.throws(()=>save({theme:'other'}));
@@ -80,6 +82,11 @@ test('theme overrides stay separate from the clock, reward access and effects',(
  clock=m.config().end;
  assert.equal(m.view().pearl,false);
  assert.equal(m.view().active,false);
- assert.deepEqual(m.passport('a'),{days:[],tickets:0,freeRollAvailable:false,freeRollUsedToday:false,gachaOpen:false});
+ assert.deepEqual(m.passport('a'),{
+  days:[],tickets:0,makeupCards:0,
+  freeMakeup:{enabled:true,day:'2026-12-25',until:m.config().end,inWindow:false,available:false},
+  missedDays:['2026-12-25','2026-12-26','2026-12-27','2026-12-28','2026-12-29','2026-12-30','2026-12-31'],
+  freeRollAvailable:false,freeRollUsedToday:false,gachaOpen:false
+ });
  db.close();
 });
