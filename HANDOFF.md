@@ -122,3 +122,6 @@
 ## 2026-12-23（前序批次）
 - 第一批（`002a643`）：建立独立 worktree/分支、P0 导出/FK 清理加固、建立 7 份共享文档。
 - 第二批（`a54caff`）：拉取校验 5 份交接包、接入 `/winter-checkin.html`、`/winter-gacha.html`、`/winter-shop.html`、17 项素材槽与个人中心冬日资产卡片。
+
+### 2026-12-27 首页双星开场部署候选
+仅合并本分支首页相关差异；不直接覆盖生产，不以 main 为基线，不改变奖池、签到、商城、许愿审核或数据库。文件：`ui-preview/winter-tree{.html,.css,.js,-fx.css,-fx.js}`、`ui-preview/buzhi-nav.js`（仅首页可定制浮动栏玻璃色）、`ui-preview/assets/winter-tree/{bloom,shore,bird,wish}.mp3`、`server/index.mjs`（仅四个静态音频路径）。沿 DEPLOYMENT.md 验证与发布；当前会话无腾讯云 SSH 凭据，未部署生产。开发端请以实际最新生产 revision 为基线，合并时检查其他会话是否有后续已发布改动，然后按备份/隔离验收/原子切换流程执行。禁止将测试用素材、数据库或 mock 数据带入生产。

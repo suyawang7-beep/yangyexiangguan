@@ -42,3 +42,11 @@
   - `ui-preview/guide3d/vendor/three/...`（自托管 Three.js 模块与 `draco_decoder.wasm`，无外链 CDN）
   - `ui-preview/guide3d/src/{main.js, dynamics.js, landmarks.js, guide-ui.js, guide-ui.css}`
   - 原版平面导览回滚文件：`ui-preview/guide-legacy.html`（已从原 `ui-preview/guide.html` 完整保留）
+
+### 2026-12-27 首页声音
+| 资源 | 用途 |
+| --- | --- |
+| `ui-preview/assets/winter-tree/bloom.mp3` | 双星开场、重播（用户主动开启才播放） |
+| `ui-preview/assets/winter-tree/shore.mp3` | 可选低音量水声循环 |
+| `ui-preview/assets/winter-tree/bird.mp3` | 肥啾互动（冷却） |
+| `ui-preview/assets/winter-tree/wish.mp3` | 服务端成功接收心愿后的音效 |

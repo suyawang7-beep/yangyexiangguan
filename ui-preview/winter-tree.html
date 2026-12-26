@@ -8,9 +8,9 @@
 <title>星愿之树 · 不吱岛冬日庆典</title>
 <link rel="stylesheet" href="/assets/fonts/signature.css">
 <link rel="stylesheet" href="/buzhi-nav.css?v=20261225-nav1">
-<link rel="stylesheet" href="/winter-tree-fx.css?v=20261224-fx8">
-<link rel="stylesheet" href="/winter-tree.css?v=20261225-nav1">
-<script defer src="/buzhi-nav.js?v=20261225-nav1"></script>
+<link rel="stylesheet" href="/winter-tree-fx.css?v=20261227-dualstar1">
+<link rel="stylesheet" href="/winter-tree.css?v=20261227-dualstar1">
+<script defer src="/buzhi-nav.js?v=20261227-dualstar1"></script>
 </head>
 <body data-page="winter-tree" data-theme="day" data-motion="on">
 <div class="tree-world" id="tree-world">
@@ -29,7 +29,7 @@
 
     <div class="tree-sky-tools" id="wt-scene-wrap" aria-label="星愿之树场景设置">
       <button class="scene-gear-btn" type="button" id="wt-scene-toggle" aria-expanded="false" aria-controls="wt-scene-panel" title="星愿之树场景设置">
-        <span aria-hidden="true">⚙</span><span>场景设置</span>
+        <span aria-hidden="true">⚙</span><span class="scene-label">场景设置</span>
       </button>
       <div class="scene-panel" id="wt-scene-panel" hidden>
         <div class="scene-row">
@@ -42,6 +42,13 @@
         <div class="scene-row">
           <span class="scene-lbl">动效</span>
           <button class="scene-opt" type="button" id="wt-motion" aria-pressed="true">动效 · 开</button>
+        </div>
+        <div class="scene-row">
+          <span class="scene-lbl">声音</span>
+          <div class="scene-btns">
+            <button class="scene-opt" type="button" id="wt-sound" aria-pressed="false">音效 · 关</button>
+            <button class="scene-opt" type="button" id="wt-shore" aria-pressed="false">水声 · 关</button>
+          </div>
         </div>
         <div class="scene-row">
           <span class="scene-lbl">画面</span>
@@ -85,9 +92,11 @@
 </div>
 
 <div class="wt-intro-open-wrap" id="wt-intro-wrap" hidden>
-  <button type="button" class="fxp-open" id="wt-intro-open">拆开冬日礼物</button>
+  <button type="button" class="fxp-open" id="wt-intro-open">有声开启 ✦</button>
+  <button type="button" class="fxp-open" id="wt-intro-muted">静音开启</button>
 </div>
 <div class="wt-intro-skip-wrap" id="wt-intro-skip-wrap" hidden>
+  <button type="button" id="wt-intro-audio" hidden aria-label="开场声音">音效 · 开</button>
   <button type="button" id="wt-intro-skip">跳过 ›</button>
 </div>
 
@@ -105,8 +114,8 @@
 </dialog>
 
 <script defer src="/winter-ticket-ui.js?v=20261225-tk1"></script>
-<script defer src="/winter-tree-fx-geometry.js?v=20261224-fx8"></script>
-<script defer src="/winter-tree-fx.js?v=20261224-fx8"></script>
-<script defer src="/winter-tree.js?v=20261225-nav1"></script>
+<script defer src="/winter-tree-fx-geometry.js?v=20261227-dualstar1"></script>
+<script defer src="/winter-tree-fx.js?v=20261227-dualstar1"></script>
+<script defer src="/winter-tree.js?v=20261227-dualstar1"></script>
 </body>
 </html>

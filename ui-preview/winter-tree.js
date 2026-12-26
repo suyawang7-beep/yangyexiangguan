@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const PREF_KEY = 'buzhi.winter.tree.daynight';
-  const INTRO_KEY = 'buzhi.winter.tree.intro.v1';
+  const INTRO_KEY = 'buzhi.winter.tree.intro.v2';
   const NY_KEY = 'buzhi.winter.tree.ny2027';
   const ANCHORS = [[21,36],[30,22],[40,14],[48,26],[57,10],[66,22],[76,30],[71,44],[36,38],[54,34],[62,40]];
   const MOBILE_ANCHORS = [[16,24],[28,16],[40,8],[53,13],[66,6],[78,18],[84,30],[69,34],[24,36],[48,26],[59,24]];
@@ -38,6 +38,55 @@
   let theme = 'day', motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   let feijiuTimer = 0, feijiuStep = 0, feijiuBubbleTimer = 0, feijiuGreetIdx = 0;
   let fx = null, introInitialized = false, newYearPlayed = false;
+
+  // User gesture only: no autoplay on entry. Audio preferences belong to this page.
+  const clips = Object.fromEntries(['bloom','shore','bird','wish'].map(k => {
+    const a = new Audio('/assets/winter-tree/'+k+'.mp3?v=20261227');
+    a.preload = 'none'; a.volume = {bloom:.58,shore:.19,bird:.38,wish:.42}[k];
+    return [k,a];
+  }));
+  clips.shore.loop = true;
+  let soundOn = false, shoreOn = false, lastBird = 0;
+  function playClip(k, reset = true) {
+    const a=clips[k];
+    if (document.hidden) return;
+    if(reset) { a.pause(); a.currentTime=0; }
+    a.play().catch(()=>{});
+  }
+  function stopClip(k) { clips[k].pause(); clips[k].currentTime=0; }
+  function soundUi() {
+    for (const [id,on,label] of [['wt-sound',soundOn,'音效'],['wt-shore',shoreOn,'水声']]) {
+      $(id).textContent=label+' · '+(on?'开':'关');
+      $(id).setAttribute('aria-pressed',String(on));
+    }
+    $('wt-intro-audio').textContent='音效 · '+(soundOn?'开':'关');
+    $('wt-intro-audio').setAttribute('aria-pressed',String(soundOn));
+  }
+  function setSound(on) {
+    soundOn=on;
+    if (!on) { ['bloom','bird','wish'].forEach(stopClip); }
+    soundUi();
+  }
+  $('wt-sound').onclick=()=>setSound(!soundOn);
+  $('wt-intro-audio').onclick=()=>{setSound(!soundOn);if(soundOn && fx?.state.mode==='intro'){clips.bloom.currentTime=Math.min(6.7,fx.state.T*6.8/10.6);playClip('bloom',false);}};
+  $('wt-shore').onclick=()=>{
+    shoreOn=!shoreOn; if(shoreOn) playClip('shore',false); else stopClip('shore'); soundUi();
+  };
+  function beginIntro(audible) {
+    if (!motion || !fx || !hasCleanArt()) return;
+    setSound(audible);
+    if (fx.state.mode !== 'await') fx.prepareIntro();
+    if (soundOn) playClip('bloom'); else stopClip('bloom');
+    fx.playIntro();
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden) Object.values(clips).forEach(a=>a.pause());
+    else {
+      if(shoreOn) playClip('shore',false);
+      if(soundOn && fx?.state.mode==='intro') playClip('bloom',false);
+    }
+  });
+  window.addEventListener('pagehide',()=>Object.values(clips).forEach(a=>a.pause()));
 
   function nowServerIso() {
     return new Date(Date.now() + serverClockOffsetMs).toISOString();
@@ -213,6 +262,7 @@
     $('wt-submit').disabled = true;
     try {
       await api('winter/wish', { message }, true);
+      if(soundOn) playClip('wish');
       $('wt-modal-msg').textContent = '心愿已提交，等待岛主审核后匿名挂上树。';
       $('wt-wish-form').hidden = true;
       if (fx && motion) {
@@ -262,6 +312,7 @@
   if ($('wt-feijiu')) {
     FEIJIU_FRAMES.forEach(src => { const pre = new Image(); pre.src = src; });
     $('wt-feijiu').onclick = () => {
+      if(soundOn && Date.now()-lastBird>1500){lastBird=Date.now();playClip('bird');}
       if (feijiuTimer) { clearTimeout(feijiuTimer); feijiuTimer = 0; }
       setFeijiuFrame(3);
       const bubble = $('wt-feijiu-bubble');
@@ -292,7 +343,8 @@
   };
   $('wt-replay').onclick = () => {
     if (!motion || !fx || !hasCleanArt()) return;
-    fx.playIntro();
+    if(soundOn) beginIntro(true); else fx.prepareIntro();
+    $('wt-scene-panel').hidden=true; $('wt-scene-toggle').setAttribute('aria-expanded','false');
   };
   $('wt-fullscreen').onclick = async () => {
     try {
@@ -314,7 +366,8 @@
       if (e.key === 'Escape' && !panel.hidden) { setOpen(false); btn.focus(); }
     });
   }
-  if ($('wt-intro-open')) $('wt-intro-open').onclick = () => fx && fx.playIntro();
+  $('wt-intro-open').onclick = () => beginIntro(true);
+  $('wt-intro-muted').onclick = () => beginIntro(false);
   if ($('wt-intro-skip')) $('wt-intro-skip').onclick = () => fx && fx.skipIntro();
 
   function initFx() {
@@ -332,6 +385,8 @@
       },
       onState: m => {
         const isIntro = m === 'await' || m === 'intro';
+        if (!isIntro || m === 'await') stopClip('bloom');
+        $('wt-intro-audio').hidden=m!=='intro';
         if ($('wt-intro-wrap')) $('wt-intro-wrap').hidden = m !== 'await';
         if ($('wt-intro-skip-wrap')) $('wt-intro-skip-wrap').hidden = !isIntro;
         if (isIntro) document.body.classList.add('wt-intro-active');

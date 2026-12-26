@@ -179,7 +179,7 @@
     :host {
       --bzi-ink: #1e375a;
       --bzi-ink-soft: #4e698d;
-      --bzi-glass: linear-gradient(135deg, rgba(255, 253, 250, 0.86), rgba(235, 245, 255, 0.80));
+      --bzi-glass: var(--bzi-home-glass, linear-gradient(135deg, rgba(255, 253, 250, 0.86), rgba(235, 245, 255, 0.80)));
       --bzi-glass-panel: linear-gradient(155deg, rgba(255, 254, 252, 0.96), rgba(236, 246, 255, 0.94));
       --bzi-border: rgba(255, 255, 255, 0.92);
       --bzi-line: rgba(164, 196, 228, 0.34);

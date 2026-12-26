@@ -67,3 +67,7 @@
   .fxp-panel{right:10px;left:auto;bottom:auto;top:70px;width:min(300px,calc(100vw - 20px))}
   .fxp-intro{bottom:22%}
 }
+
+.fx-lake{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.fx-root[data-motion=off] .fx-lake{display:none}
+@media(prefers-reduced-motion:reduce){.fx-lake{display:none!important}}
