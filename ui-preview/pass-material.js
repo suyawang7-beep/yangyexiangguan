@@ -290,9 +290,10 @@
     if (!container) return null;
 
     container.innerHTML = `
-      <section class="bzi-paper-pass" aria-label="不吱岛正式 3D 纸质通行证">
+      <section class="bzi-paper-pass glass" aria-label="不吱岛正式 3D 纸质通行证">
         <div class="bzi-pp-top">
           <span class="bzi-pp-brand">轻点翻面 · 横滑换卡</span>
+          <button type="button" class="bzi-pp-motion" data-pp="sense" aria-pressed="false" hidden>重力感应</button>
           <button type="button" class="bzi-pp-motion" data-pp="play" aria-pressed="false">把玩</button>
           <button type="button" class="bzi-pp-motion" data-pp="motion" aria-pressed="true">动效 · 开</button>
         </div>
@@ -301,6 +302,7 @@
           <div class="bzi-pp-loading" data-pp="loading">正在印制纸质通行证…</div>
         </div>
         <div class="bzi-pp-controls">
+          <div class="pd-clue" data-pp="clue" role="status">试着向两侧倾斜，找找藏在卡上的小岛和肥啾</div>
           <div class="bzi-pp-caption">
             <button type="button" class="bzi-pp-arrow" data-pp="prev" aria-label="上一张">‹</button>
             <h3 data-pp="caption" aria-live="polite">海风常驻 · 资料面</h3>
@@ -315,7 +317,7 @@
 
         </div>
       </section>
-      <div class="pd-editor">
+      <div class="pd-editor glass">
        <div class="pd-row"><h2>装扮卡面</h2><button data-pp="reset">还原</button></div>
        <div class="pd-tabs"><button data-tab="ink">纸上落款</button><button data-tab="photo">头像</button><button data-tab="share">分享</button></div>
        <div data-pane="ink">
@@ -457,7 +459,9 @@
     function setMotion(v) {
       motion = v && !matchMedia('(prefers-reduced-motion: reduce)').matches && !container.closest('.world[data-motion="off"]');
       finishInteraction();
-      if (!motion) setPlay(false);
+      if (!motion) {setPlay(false);stopSense()}
+      senseBtn.hidden=!motion||!canSense;
+      clue.hidden=!motion;
       playBtn.hidden=!motion;
       updateHint();
       v=motion;
@@ -469,6 +473,59 @@
       renderRing();
     }
 
+    const senseBtn=q('sense'),clue=q('clue');
+    const defaultClue=clue.textContent;
+    const canSense=navigator.maxTouchPoints>0 && !!window.DeviceOrientationEvent;
+    let sensing=false,origin=null,watchdog=0,epoch=0;
+    function stopSense(message=defaultClue){
+      epoch++;
+      window.removeEventListener('deviceorientation',orient);
+      clearTimeout(watchdog);
+      origin=null;
+      sensing=false;
+      senseBtn.disabled=false;
+      senseBtn.textContent='重力感应';
+      senseBtn.setAttribute('aria-pressed','false');
+      clue.textContent=message;
+      if(!disposed&&cards.length&&!drag)select(active);
+    }
+    function orient(e){
+      if(!sensing||drag||!motion||!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return;
+      const rotation=screen.orientation?.angle??window.orientation??0;
+      if(!origin||rotation!==origin.rotation){
+        clearTimeout(watchdog);
+        origin={b:e.beta,g:e.gamma,rotation};
+        clue.textContent='向左倾找小岛，向右倾找肥啾';
+      }
+      if(flips.some(a=>a.playState==='running'))return;
+      const rad=rotation*Math.PI/180;
+      const a=e.gamma-origin.g,b=e.beta-origin.b;
+      const clamp=n=>Math.min(1,Math.max(-1,n/24));
+      applyTilt(clamp(a*Math.cos(rad)+b*Math.sin(rad)),clamp(b*Math.cos(rad)-a*Math.sin(rad)));
+    }
+    senseBtn.onclick=async()=>{
+      if(sensing){stopSense();return}
+      const token=++epoch;
+      senseBtn.disabled=true;
+      const fallback='感应不可用，点「把玩」后用手指拖动即可';
+      try{
+        if(!window.isSecureContext){stopSense(fallback);return}
+        const granted=typeof DeviceOrientationEvent.requestPermission!=='function'||
+          await DeviceOrientationEvent.requestPermission()==='granted';
+        if(disposed||token!==epoch)return;
+        if(!granted){stopSense(fallback);return}
+        setPlay(false);
+        sensing=true;
+        senseBtn.disabled=false;
+        senseBtn.textContent='关闭感应';
+        senseBtn.setAttribute('aria-pressed','true');
+        clue.textContent='握稳手机，正在记录起始角度…';
+        window.addEventListener('deviceorientation',orient);
+        watchdog=setTimeout(()=>stopSense(fallback),3000);
+      }catch{if(token===epoch)stopSense(fallback)}
+    };
+    function pauseSense(){if(document.hidden)stopSense()}
+    document.addEventListener('visibilitychange',pauseSense);
     const playBtn=q('play');
     const hint=root.querySelector('.bzi-pp-brand');
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -488,7 +545,7 @@
       playBtn.textContent=playing?'退出把玩':'把玩';
       updateHint();
     }
-    playBtn.onclick=()=>{select(active);setPlay(!playing)};
+    playBtn.onclick=()=>{stopSense();select(active);setPlay(!playing)};
     function finishInteraction(){
       if(drag)clearTimeout(drag.timer);
       drag=null;
@@ -517,6 +574,12 @@
       const r=stage.getBoundingClientRect();
       const unit=v=>Math.max(-1,Math.min(1,v*2-1));
       const u=unit((x-r.left)/r.width),v=unit((y-r.top)/r.height);
+      applyTilt(u,v);
+    }
+    function applyTilt(u,v){
+      const side=Math.max(0,Math.min(1,(Math.abs(u)-.42)*3.4));
+      stage.style.setProperty('--isle',u<0?side:0);
+      stage.style.setProperty('--bird',u>0?side:0);
       tiltY=u*(playing?26:16);
       tiltX=-v*(playing?19:11);
       stage.style.setProperty('--light-x',(50+u*54)+'%');
@@ -575,7 +638,7 @@
     });
     stage.addEventListener('keydown', (e) => {
       if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)flip()}
-      if(e.key==='Escape'){select(active);setPlay(false)}
+      if(e.key==='Escape'){stopSense();select(active);setPlay(false)}
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
         select(active + (e.key === 'ArrowLeft' ? -1 : 1));
@@ -677,6 +740,11 @@
         const foil=document.createElement('div');
         foil.className='pd-foil';
         paper.append(foil);
+        const mark=document.createElement('span');
+        mark.className='pd-latent';
+        mark.setAttribute('aria-hidden','true');
+        mark.innerHTML='<img alt="" src="/assets/island-mark.svg"><img alt="" src="/assets/winter-tree/feijiu-a.png">';
+        paper.append(mark);
         card.append(paper);
         ring.append(card);
 
@@ -712,6 +780,8 @@
       select,
       destroy: () => {
         disposed = true;motionObserver.disconnect();
+        document.removeEventListener('visibilitychange',pauseSense);
+        stopSense();
         reduced.removeEventListener('change',syncMotion);
         finishInteraction();
         window.removeEventListener('resize', onResize);

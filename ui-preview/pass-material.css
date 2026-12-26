@@ -389,3 +389,27 @@
  .pass-desk .bzi-pp-motion{font-size:12px;padding:9px}
  .pass-desk .bzi-pp-brand{font-size:11px;letter-spacing:0}
 }
+
+/* Shared .glass surfaces inherit winter-theme.css from the active site theme. */
+html.winter-on .pass-desk{--pd-ink:var(--ink);--pd-blue:var(--blue)}
+html.winter-on .pass-desk :is(.pd-link,.bzi-pp-motion,.bzi-pp-pill:not(.active),.pd-copy button,.pd-tabs button[aria-pressed=true]){
+  background:var(--island-glass);border-color:var(--glass-line)
+}
+html.winter-on .pass-desk :is(.bzi-pp-motion[aria-pressed=true]:not([data-pp=motion]),.bzi-pp-pill.active,#save-pass){
+  background:linear-gradient(120deg,#436999,#696eac);color:white
+}
+.pass-desk .bzi-pp-top{flex-wrap:wrap}
+.pass-desk .bzi-pp-top [hidden],.pd-clue[hidden]{display:none}
+.pd-clue{font-size:12px;text-align:center;color:var(--pd-ink);line-height:1.5}
+.pd-latent{position:absolute;inset:0;pointer-events:none;transform:translateZ(8px)}
+.pd-latent img{position:absolute;top:8%;width:13%;height:auto;opacity:0;transition:opacity 160ms}
+.pd-latent img:first-child{left:5%;filter:saturate(.8)}
+.pd-latent img:last-child{right:4%;filter:drop-shadow(0 1px 3px #b5c1df)}
+.in-hand .pd-latent img:first-child{opacity:var(--isle,0)}
+.in-hand .pd-latent img:last-child{opacity:var(--bird,0)}
+.no-motion .pd-latent{display:none}
+@media(max-width:600px){
+ .pass-desk .bzi-pp-top:has([data-pp=sense]:not([hidden])){justify-content:center}
+ .pass-desk .bzi-pp-top:has([data-pp=sense]:not([hidden])) .bzi-pp-brand{width:100%;text-align:center}
+ .pd-clue{font-size:11px}
+}

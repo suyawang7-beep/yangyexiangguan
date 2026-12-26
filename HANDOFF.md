@@ -129,3 +129,6 @@
 
 ### 2026-12-26 · 通行证 prism2
 接续 ac1d5e6。同步更新 passport.html 和 pass-material.js、pass-material.css。轻触翻面，按住约 280ms 后左右慢移，或点把玩再上下左右拖动。仅把玩模式在卡面范围内禁用浏览器滚动。退出、取消手势和减少动态效果已纳入处理。反光层不参与 PNG 导出。上线前用 iOS Safari 和安卓浏览器复核手势与滚动切换。
+
+### 2026-12-26 · 通行证 pearl3
+基于 78cf805，同步发布 app.js、passport.html、pass-material.js 和 pass-material.css。沿用冬日主题开关和现有 island-mark.svg、winter-tree/feijiu-a.png。感应只在点按后请求，方向数据仅在页面使用，切后台停止。HTTPS 真机需复核旋转屏幕、传感器权限与无法感应时的手动操作。仅画面上显示隐藏图案，下载卡片不含这些光效。
