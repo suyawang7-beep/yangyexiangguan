@@ -352,3 +352,40 @@
  .pass-desk .bzi-pp-top{padding:12px 16px 0}.pass-desk .bzi-pp-brand{font-size:11px}
  .pd-foot{padding:14px}
 }
+
+/* Transparent sleeve and directional light are screen-only. */
+.pass-desk .bzi-paper-pass{
+  background:linear-gradient(128deg,#ffffff38,transparent 40%,#cfebff18 75%,#fff7ff42);
+  border:1px solid #ffffff96;box-shadow:inset 0 1px 1px #fffd,0 12px 40px #4459940b;
+  backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)
+}
+.pass-desk :is(.pd-editor,.pd-foot){
+  background:linear-gradient(140deg,#ffffff75,#eff8ff47 50%,#fff9ff63);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-color:#ffffffb3
+}
+.pass-desk .pd-editor :is(input:not([type=checkbox]),select){background:#ffffff7d;border-color:#ffffffdc}
+.pass-desk .pd-tabs button[aria-pressed=true]{background:#ffffff94}
+.pass-desk .bzi-pp-brand{letter-spacing:.04em;margin-right:auto;color:#354e73}
+.pass-desk .bzi-pp-motion{font-size:13px;background:#ffffff55}
+.pass-desk [data-pp=play][aria-pressed=true]{background:#415986;color:white}
+.bzi-pp-stage.free-tilt{touch-action:none;cursor:move}
+.bzi-pp-stage{-webkit-touch-callout:none}
+.pass-desk .bzi-pp-edge{opacity:.46}
+.pass-desk .bzi-pp-paper canvas{opacity:.93}
+.pass-desk .bzi-pp-shadow{background:#3649852b;filter:blur(14px)}
+.bzi-paper-pass.handling .bzi-pp-card{transition:transform 85ms ease-out}
+.pd-foil{
+  position:absolute;inset:0;pointer-events:none;transform:translateZ(7px);
+  opacity:0;transition:opacity 220ms;mask:var(--mask) center/100% 100% no-repeat;
+  background:radial-gradient(ellipse 36% 68% at var(--light-x,50%) var(--light-y,50%),#fff9,transparent 74%),
+    linear-gradient(113deg,transparent 32%,#93e9ff3b 41%,#fff9 46%,#f4b6ff4d 50%,#abfff138 55%,transparent 64%);
+  background-size:100% 100%,240% 100%;background-position:center,var(--light-x,50%) center;
+}
+.in-hand .pd-foil{opacity:.78}
+.no-motion .pd-foil{display:none}
+@media(max-width:520px){
+ .pass-desk .bzi-pp-top{gap:5px;padding:10px 9px 0;flex-wrap:wrap}
+ .pass-desk .bzi-pp-motion{font-size:12px;padding:9px}
+ .pass-desk .bzi-pp-brand{font-size:11px;letter-spacing:0}
+}

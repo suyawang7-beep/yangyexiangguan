@@ -232,7 +232,7 @@
       if(o.medals) (data.medalImages||[]).forEach((m,i)=>{if(m)ctx.drawImage(m,340+i*83,652,74,74)});
     }
     // Apply cold-pressed cotton paper texture over art + printed ink
-    ctx.drawImage(texture, 0, 0);
+    ctx.save();ctx.globalAlpha=.32;ctx.drawImage(texture, 0, 0);ctx.restore();
 
     // Perforated horizontal tear line at 89% height aligned to side notches
     ctx.save();
@@ -292,10 +292,11 @@
     container.innerHTML = `
       <section class="bzi-paper-pass" aria-label="不吱岛正式 3D 纸质通行证">
         <div class="bzi-pp-top">
-          <span class="bzi-pp-brand">左右滑动切换卡面</span>
+          <span class="bzi-pp-brand">轻点翻面 · 横滑换卡</span>
+          <button type="button" class="bzi-pp-motion" data-pp="play" aria-pressed="false">把玩</button>
           <button type="button" class="bzi-pp-motion" data-pp="motion" aria-pressed="true">动效 · 开</button>
         </div>
-        <div class="bzi-pp-stage" data-pp="stage" tabindex="0" aria-label="环形通行证卡组，左右滑动或方向键切换">
+        <div class="bzi-pp-stage" data-pp="stage" tabindex="0" aria-label="通行证，轻点或回车翻面，左右滑动或方向键切换">
           <div class="bzi-pp-ring" data-pp="ring"></div>
           <div class="bzi-pp-loading" data-pp="loading">正在印制纸质通行证…</div>
         </div>
@@ -421,7 +422,8 @@
         card.style.transform = `translate(-50%,-50%) translate3d(${x}px,${(1 - c) * 10}px,${z}px) rotateY(${ry + tiltY * focus}deg) rotateX(${-4 + tiltX * focus}deg) rotateZ(${s * 3.5 - focus * 1.1}deg) scale(${scale})`;
         card.style.zIndex = String(Math.round((c + 1) * 100));
         const op = Math.abs(offset) > 1.45 ? Math.max(0, (2 - Math.abs(offset)) * 1.1) : 1;
-        card.style.opacity = String(op);
+        card.style.opacity = String((playing || root.classList.contains('handling')) && i !== active ? 0 : op);
+        card.classList.toggle('in-hand', i === active && root.classList.contains('handling'));
         const sh = card.querySelector('.bzi-pp-shadow');
         if (sh) sh.style.opacity = String(focus > 0.5 ? 1 : 0);
       });
@@ -429,6 +431,7 @@
 
     function select(n) {
       if (!cards.length) return;
+      finishInteraction();
       const len = cards.length;
       active = ((n % len) + len) % len;
       const offset = wrapped(active - position);
@@ -453,6 +456,10 @@
 
     function setMotion(v) {
       motion = v && !matchMedia('(prefers-reduced-motion: reduce)').matches && !container.closest('.world[data-motion="off"]');
+      finishInteraction();
+      if (!motion) setPlay(false);
+      playBtn.hidden=!motion;
+      updateHint();
       v=motion;
       root.classList.toggle('no-motion', !v);
       motionBtn.textContent = '动效 · ' + (v ? '开' : '关');
@@ -462,52 +469,113 @@
       renderRing();
     }
 
-    function resetPointer(e) {
-      if (!drag || drag.id !== e.pointerId) return;
-      const delta = e.clientX - drag.x;
-      const base = drag.base;
-      stage.classList.remove('dragging');
-      drag = null;
-      select(Math.round(base) + (Math.abs(delta) > 40 ? (delta < 0 ? 1 : -1) : 0));
+    const playBtn=q('play');
+    const hint=root.querySelector('.bzi-pp-brand');
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    const syncMotion=()=>setMotion(!reduced.matches);
+    reduced.addEventListener('change',syncMotion);
+    let playing=false;
+    let flips=[];
+    function updateHint(){
+      hint.textContent=playing?'拖动看流光 · 松手回正':motion?
+        (matchMedia('(hover:hover)').matches?'悬停看流光 · 点击翻面':'按住看流光 · 轻点翻面'):'轻点翻面 · 横滑换卡';
     }
-
-    stage.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || !cards.length) return;
-      drag = { id: e.pointerId, x: e.clientX, base: position };
-      stage.setPointerCapture?.(e.pointerId);
-      stage.classList.add('dragging');
-      tiltX = 0;
-      tiltY = 0;
+    function setPlay(value){
+      playing=value;
+      renderRing();
+      stage.classList.toggle('free-tilt',playing);
+      playBtn.setAttribute('aria-pressed',String(playing));
+      playBtn.textContent=playing?'退出把玩':'把玩';
+      updateHint();
+    }
+    playBtn.onclick=()=>{select(active);setPlay(!playing)};
+    function finishInteraction(){
+      if(drag)clearTimeout(drag.timer);
+      drag=null;
+      flips.forEach(a=>a.cancel());
+      flips=[];
+      root.classList.remove('handling');
+      stage.classList.remove('dragging');
+      tiltX=tiltY=0;
+    }
+    function flip(){
+      const prev=cards[active];
+      if(!prev)return;
+      const from=prev.style.transform;
+      select(active^1);
+      if(!motion||!prev.animate)return;
+      const next=cards[active],to=next.style.transform;
+      const mid='translate(-50%,-50%) translateZ(38px) rotateY(';
+      const opts={duration:440,easing:'ease-in-out'};
+      flips=[
+        prev.animate([{transform:from,opacity:1},{transform:mid+'90deg)',opacity:1,offset:.5},{opacity:0,offset:.501},{opacity:0}],opts),
+        next.animate([{opacity:0},{opacity:0,offset:.499},{transform:mid+'-90deg)',opacity:1,offset:.5},{transform:to,opacity:1}],opts)
+      ];
+    }
+    function tilt(x,y){
+      if(!motion)return;
+      const r=stage.getBoundingClientRect();
+      const unit=v=>Math.max(-1,Math.min(1,v*2-1));
+      const u=unit((x-r.left)/r.width),v=unit((y-r.top)/r.height);
+      tiltY=u*(playing?26:16);
+      tiltX=-v*(playing?19:11);
+      stage.style.setProperty('--light-x',(50+u*54)+'%');
+      stage.style.setProperty('--light-y',(50+v*54)+'%');
+      root.classList.add('handling');
+      renderRing();
+    }
+    stage.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary||e.button!==0||!cards.length||drag)return;
+      finishInteraction();
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,base:position,mode:playing?'tilt':'pending',moved:false};
+      stage.setPointerCapture(e.pointerId);
+      if(motion){
+        tilt(e.clientX,e.clientY);
+        drag.timer=setTimeout(()=>{
+          if(drag&&drag.mode!=='swipe'){
+            drag.mode='tilt';drag.held=true;
+            hint.textContent=playing?'自由转动 · 松手回正':'左右慢移 · 松手回正';
+          }
+        },280);
+      }
     });
-    stage.addEventListener('pointermove', (e) => {
-      if (!cards.length) return;
-      if (drag && drag.id === e.pointerId) {
-        position = drag.base - (e.clientX - drag.x) / Math.max(150, stage.clientWidth * 0.40);
-        renderRing();
+    stage.addEventListener('pointermove',e=>{
+      if(!cards.length||!e.isPrimary)return;
+      if(!drag){
+        if(e.pointerType==='mouse'&&!flips.some(a=>a.playState==='running'))tilt(e.clientX,e.clientY);
         return;
       }
-      if (!motion || e.pointerType !== 'mouse') return;
-      const r = stage.getBoundingClientRect();
-      tiltY = ((e.clientX - r.left - r.width / 2) / r.width) * 20;
-      tiltX = -((e.clientY - r.top - r.height / 2) / r.height) * 12;
-      renderRing();
-    });
-    stage.addEventListener('pointerup', resetPointer);
-    stage.addEventListener('pointercancel', () => {
-      if (drag) {
-        stage.classList.remove('dragging');
-        drag = null;
-        select(active);
+      if(e.pointerId!==drag.id)return;
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(Math.hypot(dx,dy)>9)drag.moved=true;
+      if(drag.mode==='pending'&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)){
+        drag.mode='swipe';
+        root.classList.remove('handling');
+        tiltX=tiltY=0;
       }
-    });
-    stage.addEventListener('pointerleave', () => {
-      if (!drag) {
-        tiltX = 0;
-        tiltY = 0;
+      if(drag.mode==='swipe'){
+        if(!motion)return;
+        stage.classList.add('dragging');
+        position=drag.base-Math.max(-.94,Math.min(.94,dx/Math.max(150,stage.clientWidth*.40)));
         renderRing();
-      }
+      }else tilt(e.clientX,e.clientY);
+    });
+    function release(e){
+      if(!drag||drag.id!==e.pointerId)return;
+      const dx=e.clientX-drag.x;
+      const valid=e.type==='pointerup';
+      const tap=valid&&!drag.held&&!drag.moved&&Math.hypot(dx,e.clientY-drag.y)<10;
+      const step=valid&&drag.mode==='swipe'&&Math.abs(dx)>40?(dx<0?1:-1):0;
+      if(tap)flip();else select(active+step);
+      updateHint();
+    }
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(type,release);
+    stage.addEventListener('pointerleave',()=>{
+      if(!drag){root.classList.remove('handling');tiltX=tiltY=0;renderRing()}
     });
     stage.addEventListener('keydown', (e) => {
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)flip()}
+      if(e.key==='Escape'){select(active);setPlay(false)}
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
         select(active + (e.key === 'ArrowLeft' ? -1 : 1));
@@ -520,7 +588,7 @@
     winterBtn.onclick = () => {
       if (cards.length >= 4) select(2 + (active % 2));
     };
-    flipBtn.onclick = () => select(active ^ 1);
+    flipBtn.onclick = flip;
     motionBtn.onclick = () => setMotion(!motion);
 
     const onResize = () => { if (!disposed) renderRing(); };
@@ -606,6 +674,9 @@
         canvas.setAttribute('aria-label', def.name);
         canvases.push(canvas);
         paper.append(canvas);
+        const foil=document.createElement('div');
+        foil.className='pd-foil';
+        paper.append(foil);
         card.append(paper);
         ring.append(card);
 
@@ -641,6 +712,8 @@
       select,
       destroy: () => {
         disposed = true;motionObserver.disconnect();
+        reduced.removeEventListener('change',syncMotion);
+        finishInteraction();
         window.removeEventListener('resize', onResize);
       },
     };

@@ -126,3 +126,6 @@
 ### 2026-12-26 · codex/passport-studio-20261226
 基于 370a2a4，未合并、未部署。前端文件为 ui-preview 下的 app.js、passport.html、pass-material.js、pass-material.css。沿用原纸卡及 winter-tree/feijiu-a.png。无需迁移数据。冬日卡按 festival active 或 pearl 开放，查询失败只显示常驻。装扮键为 buzhi:paper:v1: 加账号编号，默认遮挡生日与编号，仅影响卡面和下载，页面下方仍可复制本人编号。
 已验证临时账号切换隔离、肥啾缩放、切换卡面、加载本机设置、还原、保存对话框、认证入口与关闭冬季模式。发布前在候选站复核真实已绑定 OC、佩戴框和勋章、手机相册长按与缓存刷新。回退可撤销本提交，保留其他人的并行修改。
+
+### 2026-12-26 · 通行证 prism2
+接续 ac1d5e6。同步更新 passport.html 和 pass-material.js、pass-material.css。轻触翻面，按住约 280ms 后左右慢移，或点把玩再上下左右拖动。仅把玩模式在卡面范围内禁用浏览器滚动。退出、取消手势和减少动态效果已纳入处理。反光层不参与 PNG 导出。上线前用 iOS Safari 和安卓浏览器复核手势与滚动切换。
