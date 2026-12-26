@@ -106,3 +106,23 @@ body[data-theme="day"] .tree-world.has-clean-bg .tree-title,body[data-theme="day
   .tree-dock a{min-height:68px;font-size:13px;padding:8px 4px}
   .wt-intro-open-wrap{bottom:22%}
 }
+
+/* Homepage-only winter pearl glass. Keep shared navigation elsewhere unchanged. */
+body[data-page="winter-tree"] bzi-site-nav{--bzi-home-glass:linear-gradient(135deg,rgba(245,251,255,.40),rgba(237,240,255,.36));--bzi-border:rgba(255,255,255,.58)}
+body[data-page="winter-tree"][data-theme="night"] bzi-site-nav{--bzi-home-glass:linear-gradient(135deg,rgba(205,224,255,.54),rgba(208,220,250,.48));--bzi-border:rgba(255,255,255,.40)}
+body[data-page="winter-tree"] [hidden]{display:none!important}
+.scene-gear-btn{width:38px;height:38px;padding:0;justify-content:center;font-size:19px;background:rgba(240,248,255,.28);border-color:rgba(255,255,255,.54)}
+.scene-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.scene-gear-btn:hover,.scene-gear-btn[aria-expanded=true]{background:rgba(245,251,255,.62)}
+.scene-panel{background:linear-gradient(150deg,rgba(245,251,255,.72),rgba(222,235,255,.62));border-color:rgba(255,255,255,.64);backdrop-filter:blur(22px) saturate(1.15)}
+body[data-theme=night] .scene-gear-btn{color:#edf6ff;background:rgba(26,53,98,.34)}
+body[data-theme=night] .scene-panel{background:linear-gradient(150deg,rgba(20,46,89,.78),rgba(35,61,104,.76));color:#edf6ff;border-color:rgba(219,236,255,.38)}
+body[data-theme=night] .scene-lbl{color:#e0edff}
+body[data-theme=night] .scene-opt{background:rgba(230,241,255,.16);color:#eef6ff;border-color:rgba(220,235,255,.35)}
+body[data-theme=night] .scene-opt[aria-pressed=true]{background:rgba(196,220,255,.36)}
+.tree-dock{background:rgba(240,248,255,.60);border-color:rgba(255,255,255,.65)}
+.tree-dock svg{width:21px;height:21px}
+.tree-dock a{min-height:68px;padding:10px 6px}
+.wt-intro-open-wrap{display:flex;gap:10px;white-space:nowrap}
+.wt-intro-open-wrap .fxp-open{padding:12px 22px;letter-spacing:.06em}
+@media(max-width:759px){.tree-dock a{min-height:60px;font-size:12px}.tree-dock svg{width:19px;height:19px}.wt-intro-open-wrap .fxp-open{padding:10px 15px;font-size:14px}}

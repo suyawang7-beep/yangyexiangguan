@@ -395,6 +395,7 @@ if(req.method==='GET'&&!path.startsWith('/api/')&&pageNames.has(suffix)&&path!==
  return res.end(withWinter(html));
 }
 if(req.method==='GET'&&path==='/legacy'){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});return res.end(SITE_HTML)}
+if(req.method==='GET'&&/^\/assets\/winter-tree\/(bloom|shore|bird|wish)\.mp3$/.test(path)){const file=resolve(previewRoot,'.'+path);if(!existsSync(file))throw error(404,'\u58f0\u97f3\u7d20\u6750\u4e0d\u5b58\u5728');const body=readFileSync(file);res.writeHead(200,{'content-type':'audio/mpeg','content-length':body.length,'cache-control':'public,max-age=86400','x-content-type-options':'nosniff'});return res.end(body)}
 if(req.method==='GET'&&!path.startsWith('/assets/souvenirs/')&&!(path.startsWith('/assets/')&&path.endsWith('.webp')&&!path.startsWith('/assets/winter-tree/')&&!path.startsWith('/assets/winter-duo/')&&!path.startsWith('/assets/passport-3d/'))&&/^(?:\/ui-preview\/)?(?:assets\/[a-zA-Z0-9_/-]+\.(?:svg|webp|png|woff2|ttf|json|css|mp4|txt)|[a-zA-Z0-9-]+\.(?:css|js))$/.test(suffix)){
 const file=resolve(previewRoot,suffix);
 if(!file.startsWith(previewRoot+sep)||!existsSync(file))throw error(404,'预览素材不存在');

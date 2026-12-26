@@ -23,7 +23,7 @@
   const TAG_ART = ['a', 'b', 'c', 'd'].map(k => `/assets/winter-tree/tag-${k}.png`);
   // 银白 / 冰蓝 / 极淡蓝紫 —— 透明细碎钻石星尘，无暖金大光球
   const COLORS = ['rgb(238,243,255)', 'rgb(182,216,255)', 'rgb(208,200,255)'];
-  const STAR_ZHI = [176, 222, 255], STAR_CAI = [218, 210, 255];
+  const STAR_ZHI = [176, 222, 255], STAR_CAI = [255, 211, 234];
   const TAU = Math.PI * 2;
   const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -98,11 +98,11 @@
     };
     root.classList.add('fx-root');
     root.innerHTML = '';
-    const art = el('div', 'fx-art'), veil = el('canvas', 'fx-veil'), glow = el('canvas', 'fx-glow'),
+    const art = el('div', 'fx-art'), lake = el('canvas', 'fx-lake'), veil = el('canvas', 'fx-veil'), glow = el('canvas', 'fx-glow'),
       tags = el('div', 'fx-tags'), snow = el('canvas', 'fx-snow');
-    [art, veil, glow, tags, snow].forEach(n => root.appendChild(n));
+    [art, lake, veil, glow, tags, snow].forEach(n => root.appendChild(n));
     tags.setAttribute('aria-label', '公开愿签');
-    const vx = veil.getContext('2d'), gx = glow.getContext('2d'), sx = snow.getContext('2d');
+    const lx = lake.getContext('2d'), vx = veil.getContext('2d'), gx = glow.getContext('2d'), sx = snow.getContext('2d');
     const rMask = document.createElement('canvas'), rx = rMask.getContext('2d');
     const imgCache = new Map();
     function getImg(url) {
@@ -131,7 +131,12 @@
       st.W = W; st.H = H;
       st.layout = W < 760 ? 'mobile' : 'desktop';
       const A = ART[st.layout], P = PATHS[st.layout];
-      const s = Math.max(W / A.iw, H / A.ih), dw = A.iw * s, dh = A.ih * s, ox = (W - dw) / 2, oy = (H - dh) / 2;
+      // Shift the composition down with a small overscan so no empty edge is exposed.
+      const drop = H * (st.layout === 'mobile' ? .03 : .042);
+      const s = Math.max(W / A.iw, (H + 2 * drop) / A.ih), dw = A.iw * s, dh = A.ih * s, ox = (W - dw) / 2, oy = (H - dh) / 2 + drop;
+      art.style.backgroundSize = dw + 'px ' + dh + 'px';
+      art.style.backgroundPosition = ox + 'px ' + oy + 'px';
+      lake.width = Math.round(W); lake.height = Math.round(H);
       const M = q => [ox + q[0] / 100 * dw, oy + q[1] / 100 * dh];
       const mobile = st.layout === 'mobile';
       st.dpr = Math.min(devicePixelRatio || 1, st.lowPerf ? 1 : mobile ? 1.5 : 2);
@@ -306,7 +311,10 @@
     function setupIntro() {
       const L = st.lay, k = scale();
       const n = Math.round(920 * k);
-      const pts = flakePoints(L.flake, L.flakeR);
+      const pts = Array.from({length: 180}, (_, i) => {
+        const [x,y] = openingStar(0, i % 2 ? 1 : -1);
+        return [x + rnd(-8,8), y + rnd(-6,6)];
+      });
       const homes = L.canopy.slice().sort(() => Math.random() - .5);
       residualDropped = false;
       dust = Array.from({ length: n }, (_, i) => {
@@ -571,37 +579,63 @@
       ctx.restore();
     }
 
+    function openingStar(T, side) {
+      const L=st.lay, meet=1.68, land=2.9;
+      const q=clamp(T/meet), r=easeInOut(q), k=easeInOut(clamp((T-meet)/(land-meet)));
+      const span=Math.min(st.W*.23, L.dw*.14);
+      const x=L.flake[0]+side*((1-r)*span+Math.sin(q*Math.PI)*L.unit*.6);
+      const y=L.flake[1]+(1-r)*side*L.unit*2+Math.sin(q*Math.PI)*side*L.unit*2;
+      return [lerp(x,L.root[0],k),lerp(y,L.root[1],k)];
+    }
+    // Refract a conservative central strip of open water, never the island or foreground trees.
+    let lastLake=0;
+    function lakeFrame() {
+      if (st.now-lastLake<48) return;
+      lastLake=st.now;
+      lx.clearRect(0,0,st.W,st.H);
+      if (st.mode !== 'idle' || st.lowPerf || st.autoLow) return;
+      const L=st.lay, im=getImg(currentUrls().full);
+      if (!im?.complete || !im.naturalWidth) return;
+      const x0=Math.max(1,L.seaX0), x1=Math.min(st.W-1,L.seaX1);
+      const y0=Math.max(0,L.seaY+L.dh*.025), y1=Math.min(st.H,L.oy+L.dh*.92);
+      if (x1-x0<30 || y1-y0<12) return;
+      const sx=im.naturalWidth/L.dw, sy=im.naturalHeight/L.dh;
+      const seconds=st.now/1000;
+      for(let y=y0;y<y1;y+=3) {
+        const u=(y-y0)/(y1-y0);
+        const dx=(.4+u*1.7)*(Math.sin(y*.19+seconds*1.7)+.35*Math.sin(y*.61-seconds));
+        lx.globalAlpha=.48*Math.sin(u*Math.PI);
+        lx.drawImage(im,(x0-L.ox-dx)*sx,(y-L.oy)*sy,(x1-x0)*sx,3*sy,x0,y,x1-x0,3);
+      }
+      lx.globalAlpha=1;
+      lx.globalCompositeOperation='destination-in';
+      const edge=lx.createLinearGradient(x0,0,x1,0);
+      edge.addColorStop(0,'transparent');edge.addColorStop(.14,'#fff');edge.addColorStop(.86,'#fff');edge.addColorStop(1,'transparent');
+      lx.fillStyle=edge;lx.fillRect(x0,y0,x1-x0,y1-y0+3);
+      lx.globalCompositeOperation='source-over';
+    }
+
     function introFrame(T, dt) {
       const L = st.lay, ctx = gx;
       const day = st.theme === 'day';
-      // 等待点击：安静冬日海面 + 中央冰晶雪花
+      // 双星等待与相遇：不用六角雪花，不做整屏白闪。
       if (st.mode === 'await') {
-        const bob = Math.sin(st.now / 900) * 5;
-        drawFlake(ctx, [L.flake[0], L.flake[1] + bob], L.flakeR * 1.15, st.now / 11000, .96, 0, st.now);
-        ctx.globalCompositeOperation = 'lighter';
-        const pts = flakePoints([L.flake[0], L.flake[1] + bob], L.flakeR);
-        for (let i = 0; i < pts.length; i += 7) {
-          const a = Math.pow(Math.max(0, Math.sin(st.now / 600 + i * 1.7)), 8);
-          if (a < .05) continue;
-          ctx.globalAlpha = a * .9; ctx.fillStyle = COLORS[i % 3]; ctx.fillRect(pts[i][0] - .7, pts[i][1] - .7, 1.4, 1.4);
+        for (const side of [-1, 1]) {
+          const [x,y] = openingStar(0, side);
+          drawStar(ctx, {col: side < 0 ? STAR_ZHI : STAR_CAI, trail: []},
+            x, y + Math.sin(st.now / 850 + side) * 2.5, .85);
         }
-        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
         return;
       }
-      // 0–1.2s 雪花碎裂
-      if (T < 1.8) {
-        const peel = clamp(T / 1.72);
-        const curR = L.flakeR * 1.15;
-        drawFlake(ctx, L.flake, curR, st.now / 11000, clamp(1 - Math.max(0, peel - .72) / .28), peel, st.now);
-        // 剥落末端持续化出细碎透明星尘
-        if (peel > .02 && peel < .96 && Math.random() < .85) {
-          const armR = curR * (1 - peel);
-          for (let a = 0; a < 6; a++) {
-            const ang = st.now / 11000 + a / 6 * TAU - Math.PI / 2;
-            const tx = L.flake[0] + Math.cos(ang) * armR, ty = L.flake[1] + Math.sin(ang) * armR;
-            motes.push({ kind: 'out', x: tx, y: ty, vx: Math.cos(ang) * rnd(18, 52) + rnd(-10, 10), vy: Math.sin(ang) * rnd(18, 52) + rnd(-10, 10), t: 0, dur: rnd(.7, 1.4), c: a % 3, s: rnd(.55, 1.25) });
-          }
+      if (T < 4) {
+        const meet = 1.68, hit = 2.9;
+        for (const [center, peak] of [[meet, 19], [hit, 30]]) {
+          const a = Math.exp(-Math.pow((T-center)/.24,2));
+          const [x,y] = openingStar(center, -1);
+          ctx.globalAlpha = a * .7;
+          ctx.drawImage(SOFT,x-peak,y-peak,peak*2,peak*2);
         }
+        ctx.globalAlpha = 1;
       }
 
       // 4–9.4s 独立叠加的树干与逐级分支银白细流光
@@ -633,7 +667,7 @@
       }
 
       const vShrink = T < 2 ? 1 : T < 4.1 ? 1 - .92 * easeInOut((T - 2) / 2.1) : .08;
-      const pull = clamp((T - .8) / 1.5) * 2.6;
+      const pull = clamp((T - .65) / 1.5) * 4.8;
       ctx.globalCompositeOperation = day ? 'source-over' : 'lighter';
       const alphaMul = day ? .72 : 1;
       const convergeFade = clamp(1 - (T - 8.7) / 1.5); // 收尾收敛到待机态
@@ -643,7 +677,7 @@
           if (d.c !== ci) continue;
           d.px = d.x; d.py = d.y;
           const fr = front(d.r.segs, T) - d.lag;
-          let a = 1, sz = d.s;
+          let a = 1, sz = d.s * .75;
           if (fr <= 0 || T < 4.0) {
             // 0–4s 海面低矮横向旋转星尘漩涡，3.2–4.0s 向树根收拢
             d.vx *= Math.pow(.25, dt); d.vy *= Math.pow(.25, dt);
@@ -656,7 +690,7 @@
             d.x += d.vx * dt + (tx - d.x) * Math.min(1, pull * dt);
             d.y += d.vy * dt + (ty - d.y) * Math.min(1, pull * dt);
             const z = (Math.sin(d.th) + 1) / 2;
-            a = .32 + .68 * z; sz = d.s * (.7 + .5 * z);
+            a = (.22 + .65 * z) * clamp(T/.7); sz = d.s * (.55 + .4 * z);
           } else if (fr < d.endD) {
             // 沿真实弯曲树干与分支流光攀升、自然分流
             const p = at(d.r.route, fr);
@@ -700,18 +734,10 @@
 
       // 吱吱星 / 菜菜星：1.6–8.6s，全程连续路径（海面交错 → 树根相遇 → 沿主干攀升 → 在真实分岔处自然分流至左右枝梢）
       for (const s of stars) {
-        if (T < 1.6 || T > 8.6) { s.trail.length = 0; continue; }
+        if (T > 8.6) { s.trail.length = 0; continue; }
         let x, y;
-        const R = (s.dir > 0 ? .2 : .16) * L.dw * (L.mobile ? 1.25 : 1);
         if (T < 4.0) {
-          const th = s.ph + s.dir * (T - 1.6) * 2.55;
-          const ox = L.vortex[0] + Math.cos(th) * R * vShrink, oy = L.vortex[1] + Math.sin(th) * R * .26 * vShrink - 10;
-          const u = easeOut(clamp((T - 1.6) / 1.05));
-          x = lerp(s.from[0], ox, u); y = lerp(s.from[1], oy, u);
-          if (T > 3.25) {
-            const v = easeInOut((T - 3.25) / .75);
-            x = lerp(x, L.root[0], v); y = lerp(y, L.root[1], v);
-          }
+          [x,y] = openingStar(T, s.dir);
         } else {
           // 直接沿包含「树根→主干→分岔→本枝梢」的连续折线 s.r.route 前进，绝不跳位
           const dNow = front(s.r.segs, T);
@@ -725,7 +751,7 @@
         }
         s.trail.push([x, y]); if (s.trail.length > 36) s.trail.shift();
         const endT = s.r.t1;
-        const fade = T > endT ? clamp(1 - (T - endT) / .7) : clamp((T - 1.6) / .4);
+        const fade = T > endT ? clamp(1 - (T - endT) / .7) : 1;
         drawStar(ctx, s, x, y, fade);
         if (T >= endT && !s.burst) { s.burst = true; scatter(x, y, 24, 28); }
       }
@@ -743,9 +769,9 @@
         ctx.lineWidth = .6 + u * 1.5;
         ctx.beginPath(); ctx.moveTo(tr[i - 1][0], tr[i - 1][1]); ctx.lineTo(tr[i][0], tr[i][1]); ctx.stroke();
       }
-      ctx.globalAlpha = .32 * fade; ctx.drawImage(SOFT, x - 9, y - 9, 18, 18);
+      ctx.globalAlpha = .48 * fade; ctx.drawImage(SOFT, x - 14, y - 14, 28, 28);
       ctx.globalAlpha = fade; ctx.fillStyle = `rgb(${r},${g},${b})`;
-      ctx.fillRect(x - 6, y - .5, 12, 1); ctx.fillRect(x - .5, y - 6, 1, 12);
+      ctx.beginPath(); ctx.moveTo(x,y-7); ctx.quadraticCurveTo(x+.9,y-.9,x+5,y); ctx.quadraticCurveTo(x+.9,y+.9,x,y+7); ctx.quadraticCurveTo(x-.9,y+.9,x-5,y); ctx.quadraticCurveTo(x-.9,y-.9,x,y-7); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.fillRect(x - 1.2, y - 1.2, 2.4, 2.4);
       ctx.globalAlpha = 1;
     }
@@ -924,7 +950,7 @@
       gx.clearRect(0, 0, st.W, st.H);
       if (st.mode === 'await' || st.mode === 'intro') {
         if (st.mode === 'intro') {
-          st.T += dt;
+          st.T += dt * (10.6 / 6.8);
           veilFrame(st.T);
           if (st.T > 8.6 && !st.tagsShown) { st.tagsShown = true; revealTags(); }
           if (st.T > 9.3 && !st.uiShown) { st.uiShown = true; opts.onUi && opts.onUi(); }
@@ -941,6 +967,7 @@
         if (nextComet <= 0 && !ny) { nextComet = st.theme === 'day' ? rnd(7, 12) : rnd(3.5, 7); launchComet((Math.random() * st.lay.routes.length) | 0); }
         if (ny) newYearFrame(dt);
       }
+      lakeFrame();
       motesFrame(dt);
       wishFrame(dt);
       snowFrame(dt);
@@ -952,7 +979,7 @@
       st.raf = requestAnimationFrame(frame);
     }
     function start() { if (st.motion && !st.raf && !document.hidden) { st.last = 0; st.raf = requestAnimationFrame(frame); } }
-    function stop() { if (st.raf) cancelAnimationFrame(st.raf); st.raf = 0; gx.clearRect(0, 0, st.W, st.H); sx.clearRect(0, 0, st.W, st.H); }
+    function stop() { if (st.raf) cancelAnimationFrame(st.raf); st.raf = 0; gx.clearRect(0, 0, st.W, st.H); sx.clearRect(0, 0, st.W, st.H); lx.clearRect(0, 0, st.W, st.H); }
     function finishIntro() {
       st.mode = 'idle'; dust = []; stars = [];
       veil.classList.remove('on'); art.style.filter = ''; syncArtLayer(); revealTags();
@@ -965,7 +992,7 @@
       prepareIntro() {
         if (!st.motion) { finishIntro(); return false; }
         ny = null; wishStar = null; motes = []; comets = [];
-        st.mode = 'await'; st.T = 0; st.tagsShown = false; st.uiShown = false;
+        st.mode = 'await'; lx.clearRect(0,0,st.W,st.H); st.T = 0; st.tagsShown = false; st.uiShown = false;
         syncArtLayer(); renderTags(true); veil.classList.add('on'); veilFrame(0);
         opts.onState && opts.onState('await'); start(); return true;
       },
@@ -983,7 +1010,7 @@
         if (!st.motion) { if (st.mode !== 'idle') finishIntro(); ny = null; wishStar = null; motes = []; stop(); } else start();
       },
       setLowPerf(on) { st.lowPerf = !!on; st.autoLow = false; layout(); },
-      setWishes(list) { st.wishes = (list || []).filter(w => w && w.message).slice(0, 11); renderTags(false); },
+      setWishes(list) { st.wishes = (list || []).filter(w => w && w.message).slice(0, 11); renderTags(st.mode === 'await' || (st.mode === 'intro' && !st.tagsShown)); },
       sendWish(fromEl, done) {
         const r = fromEl.getBoundingClientRect(), rr = root.getBoundingClientRect();
         if (!st.motion) { done && done(); return; }
@@ -1010,7 +1037,7 @@
       destroy() { stop(); removeEventListener('resize', onResize); document.removeEventListener('visibilitychange', onVis); root.innerHTML = ''; },
     };
     let rz = 0;
-    function onResize() { clearTimeout(rz); rz = setTimeout(() => { const was = st.layout; layout(); if (was !== st.layout) renderTags(false); }, 120); }
+    function onResize() { clearTimeout(rz); rz = setTimeout(() => { const was = st.layout; layout(); if (st.mode === 'intro') finishIntro(); }, 120); }
     function onVis() { if (document.hidden) { if (st.raf) cancelAnimationFrame(st.raf); st.raf = 0; } else start(); }
     addEventListener('resize', onResize);
     document.addEventListener('visibilitychange', onVis);
