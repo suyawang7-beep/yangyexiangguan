@@ -87,11 +87,14 @@ test('admin ticket grants, ledger, empty-pool protection, stock cap, concurrency
   await api(base,'winter/roll',{requestId:'roll-empty-001',revision:viewEmpty.revision},u1.token,409);
   assert.equal((await api(base,'winter/tickets',undefined,u1.token)).balance,3);
 
-  // 4. Concurrent checkin/stamp dedup (3 stamps + 3 checkins concurrently -> only 100 coins credited once)
-  await Promise.all([
-   ...Array.from({length:3},()=>api(base,'winter/stamp',{},u1.token)),
-   ...Array.from({length:3},()=>api(base,'checkin',{},u1.token))
+  // 4. Concurrent winter stamps credit the reward once; legacy check-in stays closed.
+  const [stamps]=await Promise.all([
+   Promise.all(
+    Array.from({length:3},()=>api(base,'winter/stamp',{},u1.token))
+   ),
+   api(base,'checkin',{},u1.token,410)
   ]);
+  assert.equal(stamps.filter(r=>!r.already).length,1);
   const me1=await api(base,'me',undefined,u1.token);
   assert.equal(me1.coins,150); // 50 initial + 100 day-1 winter stamp
 
