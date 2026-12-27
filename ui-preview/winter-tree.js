@@ -91,6 +91,7 @@
   }
 
   function hasCleanArt() {
+    if (fx || window.WinterTreeFX) return true;
     const isMobile = innerWidth < 760;
     const mobileKey = theme === 'day' ? 'decor/winter-tree-mobile-day.webp' : 'decor/winter-tree-mobile-night.webp';
     const deskKey = theme === 'day' ? 'decor/winter-tree-day.webp' : 'decor/winter-tree-night.webp';
@@ -116,6 +117,7 @@
     if ($('wt-daynight')) $('wt-daynight').textContent = theme === 'day' ? '☀ 白天' : '☾ 夜晚';
     const clean = hasCleanArt();
     $('tree-world').classList.toggle('has-clean-bg', clean);
+    if (clean && $('tree-fallback-art')) $('tree-fallback-art').innerHTML = '';
     if (fx) {
       syncFxAssets();
       fx.setTheme(theme);
@@ -124,6 +126,10 @@
   }
 
   function renderFallbackTree(stage = 1) {
+    if (hasCleanArt()) {
+      if ($('tree-fallback-art')) $('tree-fallback-art').innerHTML = '';
+      return;
+    }
     const snow = ['#b6cef0', '#dcebff', '#f8f2ff', '#ffffff'];
     let svg = '<svg viewBox="0 0 480 280" role="img" aria-label="星愿之树"><ellipse cx="240" cy="246" rx="190" ry="26" fill="#dcebffcc"/>';
     svg += '<g transform="translate(240 236) scale(' + (0.68 + stage * 0.1) + ')"><path fill="#6d7aa6" d="M-28 2Q-4 -8 -7 -74L-64 -112L-10 -86L2 -152L9 -84L76 -116L11 -68Q3 -6 30 2Z"/>';
