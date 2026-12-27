@@ -38,6 +38,7 @@
   let theme = 'day', motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   let feijiuTimer = 0, feijiuStep = 0, feijiuBubbleTimer = 0, feijiuGreetIdx = 0;
   let fx = null, introInitialized = false, newYearPlayed = false;
+  const audio = window.BuzhiTreeAudio ? window.BuzhiTreeAudio.create() : null;
 
   function nowServerIso() {
     return new Date(Date.now() + serverClockOffsetMs).toISOString();
@@ -119,6 +120,7 @@
       syncFxAssets();
       fx.setTheme(theme);
     }
+    if (audio) audio.setTheme(theme);
   }
 
   function renderFallbackTree(stage = 1) {
@@ -217,6 +219,7 @@
       $('wt-wish-form').hidden = true;
       if (fx && motion) {
         $('wt-modal').close();
+        if (audio) audio.playWish();
         fx.sendWish($('wt-write'), () => {
           openModal('心愿已送出 ✦', '你的心愿星光已飞向星愿之树，等待岛主审核后匿名挂上枝头。', false);
         });
@@ -259,9 +262,31 @@
     if (!motion || document.hidden || feijiuTimer) return;
     stepFeijiu();
   }
+  function updateAudioUi() {
+    const on = Boolean(audio && audio.isEnabled());
+    if ($('wt-audio')) {
+      $('wt-audio').setAttribute('aria-pressed', String(on));
+      $('wt-audio').textContent = on ? '音效 · 开' : '音效 · 关';
+    }
+    if ($('wt-audio-quick')) {
+      $('wt-audio-quick').setAttribute('aria-pressed', String(on));
+    }
+    if ($('wt-audio-ico')) $('wt-audio-ico').textContent = on ? '🔊' : '🔇';
+    if ($('wt-audio-lbl')) $('wt-audio-lbl').textContent = on ? '音效 · 开' : '音效';
+  }
+  function toggleAudio() {
+    if (!audio) return;
+    audio.setEnabled(!audio.isEnabled());
+    updateAudioUi();
+  }
+  if ($('wt-audio')) $('wt-audio').onclick = toggleAudio;
+  if ($('wt-audio-quick')) $('wt-audio-quick').onclick = toggleAudio;
+  updateAudioUi();
+
   if ($('wt-feijiu')) {
     FEIJIU_FRAMES.forEach(src => { const pre = new Image(); pre.src = src; });
     $('wt-feijiu').onclick = () => {
+      if (audio) audio.playChirp();
       if (feijiuTimer) { clearTimeout(feijiuTimer); feijiuTimer = 0; }
       setFeijiuFrame(3);
       const bubble = $('wt-feijiu-bubble');
@@ -292,6 +317,7 @@
   };
   $('wt-replay').onclick = () => {
     if (!motion || !fx || !hasCleanArt()) return;
+    if (audio) audio.playIntro();
     fx.playIntro();
   };
   $('wt-fullscreen').onclick = async () => {
@@ -314,8 +340,33 @@
       if (e.key === 'Escape' && !panel.hidden) { setOpen(false); btn.focus(); }
     });
   }
-  if ($('wt-intro-open')) $('wt-intro-open').onclick = () => fx && fx.playIntro();
+  if ($('wt-intro-open')) $('wt-intro-open').onclick = () => {
+    if (audio) {
+      let pref = '';
+      try { pref = localStorage.getItem('buzhi-tree-audio-v1') || ''; } catch {}
+      if (pref !== 'off' && !audio.isEnabled()) {
+        audio.setEnabled(true, { persist: false });
+        updateAudioUi();
+      }
+      audio.playIntro();
+    }
+    if (fx) fx.playIntro();
+  };
   if ($('wt-intro-skip')) $('wt-intro-skip').onclick = () => fx && fx.skipIntro();
+
+  // 轻点星空或海面空白处绽开钻石星尘涟漪＋五声音阶冰晶风铃
+  if ($('tree-world')) {
+    let lastTapAt = 0;
+    $('tree-world').addEventListener('pointerdown', (e) => {
+      if (!motion || !fx) return;
+      if (e.target.closest('button, a, dialog, nav, bzi-site-nav, .scene-panel, .tree-actions, .tree-dock')) return;
+      const now = performance.now();
+      if (now - lastTapAt < 120) return;
+      lastTapAt = now;
+      fx.burstAt(e.clientX, e.clientY);
+      if (audio) audio.playSparkle();
+    });
+  }
 
   function initFx() {
     if (fx || !window.BuzhiTreeFX || !$('tree-fx-stage')) return;
@@ -340,7 +391,10 @@
       onIntroDone: () => {
         try { localStorage.setItem(INTRO_KEY, '1'); } catch {}
       },
-      onTag: w => openModal('岛民的冬日心愿', w.message, false),
+      onTag: w => {
+        if (audio) audio.playTag();
+        openModal('岛民的冬日心愿', w.message, false);
+      },
     });
     syncFxAssets();
   }

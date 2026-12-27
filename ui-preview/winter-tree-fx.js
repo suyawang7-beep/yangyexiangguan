@@ -217,19 +217,35 @@
     }
     const scale = () => (st.lowPerf || st.autoLow ? .45 : 1) * (st.lay.mobile ? .55 : 1);
 
-    /* ---------- 日常待机：树冠冰晶闪烁 ---------- */
-    let glints = [], comets = [], motes = [], ripples = [], flakes = [];
+    /* ---------- 日常待机：树冠冰晶闪烁 + 霜花瓣 + 远空极光/流星 + 触星涟漪 ---------- */
+    let glints = [], comets = [], motes = [], ripples = [], flakes = [], petals = [], rings = [];
+    let shooting = null, nextShoot = 8, nextFairy = 1.4;
     function buildIdle() {
       const L = st.lay, k = scale();
       const n = Math.round(300 * k);
       const pool = L.canopy.slice().sort(() => Math.random() - .5);
       glints = pool.slice(0, n).map(c => ({
         x: c.x + rnd(-1.5, 1.5), y: c.y + rnd(-1.5, 1.5), ph: Math.random() * TAU, per: rnd(2.6, 7),
-        s: rnd(.6, 1.5) * (L.mobile ? .9 : 1), c: Math.random() < .55 ? 0 : Math.random() < .6 ? 1 : 2, cross: Math.random() < .12,
+        s: rnd(.6, 1.5) * (L.mobile ? .9 : 1), c: Math.random() < .55 ? 0 : Math.random() < .6 ? 1 : 2, cross: Math.random() < .15,
       }));
       ripples = Array.from({ length: Math.round(70 * (st.lowPerf ? .5 : 1)) }, () => newRipple(true));
       flakes = Array.from({ length: Math.round((L.mobile ? 22 : 40) * (st.lowPerf ? .6 : 1)) }, () => newFlake(true));
-      comets = []; motes = [];
+      petals = Array.from({ length: Math.round((L.mobile ? 7 : 13) * (st.lowPerf ? .5 : 1)) }, () => newPetal(true));
+      comets = []; motes = []; rings = []; shooting = null;
+    }
+    function newPetal(init) {
+      const L = st.lay;
+      const c = L.canopy.length ? L.canopy[(Math.random() * L.canopy.length) | 0] : { x: st.W * .5, y: st.H * .3 };
+      return {
+        x: init ? Math.random() * st.W : c.x + rnd(-L.dw * .18, L.dw * .18),
+        y: init ? Math.random() * st.H : c.y + rnd(-10, 18),
+        vx: rnd(-10, 14), vy: rnd(10, 22),
+        rx: rnd(2.2, 4.1) * (L.mobile ? .85 : 1),
+        ry: rnd(1.1, 2.2) * (L.mobile ? .85 : 1),
+        rot: Math.random() * TAU, vrot: rnd(-1.2, 1.2),
+        ph: Math.random() * TAU, sway: rnd(8, 18),
+        a: rnd(.28, .58), pink: Math.random() < .62,
+      };
     }
     function newRipple(init) {
       const L = st.lay;
@@ -750,9 +766,109 @@
       ctx.globalAlpha = 1;
     }
 
+    /* ---------- 静谧远空极光薄纱（夜景极淡呼吸感，不刺眼不抢画） ---------- */
+    function drawNightAurora(ctx, now, boost) {
+      if (st.theme === 'day' || ny) return;
+      const L = st.lay;
+      const alpha = Math.min(1, boost) * (st.lowPerf ? .55 : 1);
+      if (alpha < .05) return;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const bands = [
+        [156, 206, 255, 0.2, 0.04, 0.048],
+        [194, 174, 248, 2.1, 0.08, 0.042],
+      ];
+      const segs = st.lowPerf ? 18 : 30;
+      for (const [r, g, b, ph, yBase, maxA] of bands) {
+        const topPts = [], botPts = [];
+        let yMin = st.H, yMax = 0;
+        const breathe = .65 + .35 * Math.sin(now * .28 + ph);
+        for (let i = 0; i <= segs; i++) {
+          const u = i / segs, x = u * st.W;
+          const y = st.H * (L.mobile ? yBase + .03 : yBase)
+            + Math.sin(u * 4.4 + now * .16 + ph) * st.H * .026
+            + Math.cos(u * 8.2 - now * .11 + ph) * st.H * .011;
+          const hgt = st.H * (.095 + .032 * Math.sin(u * 6.0 + now * .22 + ph));
+          topPts.push([x, y]); botPts.push([x, y + hgt]);
+          if (y < yMin) yMin = y; if (y + hgt > yMax) yMax = y + hgt;
+        }
+        const gr = ctx.createLinearGradient(0, yMin, 0, yMax);
+        gr.addColorStop(0, `rgba(${r},${g},${b},0)`);
+        gr.addColorStop(.48, `rgba(${r},${g},${b},${(maxA * breathe * alpha).toFixed(4)})`);
+        gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        ctx.fillStyle = gr;
+        ctx.beginPath();
+        topPts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        for (let i = botPts.length - 1; i >= 0; i--) ctx.lineTo(botPts[i][0], botPts[i][1]);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    /* ---------- 远空偶发流星 ---------- */
+    function shootingFrame(ctx, dt) {
+      if (st.theme === 'day') { shooting = null; return; }
+      if (!shooting) {
+        nextShoot -= dt;
+        if (nextShoot <= 0) {
+          nextShoot = rnd(9, 17);
+          const leftToRight = Math.random() < .6;
+          const x0 = rnd(leftToRight ? .08 : .55, leftToRight ? .45 : .92) * st.W;
+          const y0 = rnd(.05, .20) * st.H;
+          const ang = leftToRight ? rnd(.28, .52) : rnd(Math.PI - .52, Math.PI - .28);
+          const spd = rnd(340, 520) * (st.lay.mobile ? .75 : 1);
+          shooting = { x: x0, y: y0, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, t: 0, dur: rnd(.75, 1.15) };
+        }
+        return;
+      }
+      shooting.t += dt;
+      const u = shooting.t / shooting.dur;
+      if (u >= 1) { shooting = null; return; }
+      shooting.x += shooting.vx * dt;
+      shooting.y += shooting.vy * dt;
+      const fade = Math.sin(u * Math.PI);
+      const tailLen = 0.14;
+      const tx = shooting.x - shooting.vx * tailLen;
+      const ty = shooting.y - shooting.vy * tailLen;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const gr = ctx.createLinearGradient(shooting.x, shooting.y, tx, ty);
+      gr.addColorStop(0, `rgba(246,250,255,${(.9 * fade).toFixed(3)})`);
+      gr.addColorStop(.35, `rgba(180,218,255,${(.45 * fade).toFixed(3)})`);
+      gr.addColorStop(1, 'rgba(180,218,255,0)');
+      ctx.strokeStyle = gr;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(shooting.x, shooting.y); ctx.lineTo(tx, ty); ctx.stroke();
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(shooting.x - 1.2, shooting.y - 1.2, 2.4, 2.4);
+      ctx.restore();
+    }
+
+    /* ---------- 冰晶光环涟漪（枝梢绽放 / 指尖触星） ---------- */
+    function ringsFrame(ctx, dt) {
+      if (!rings.length) return;
+      ctx.save();
+      ctx.globalCompositeOperation = st.theme === 'day' ? 'source-over' : 'lighter';
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const rg = rings[i];
+        rg.t += dt;
+        const u = rg.t / rg.dur;
+        if (u >= 1) { rings.splice(i, 1); continue; }
+        const rad = lerp(rg.r0, rg.r1, easeOut(u));
+        const a = (1 - u) * (1 - u) * rg.a;
+        ctx.strokeStyle = `rgba(218,236,255,${a.toFixed(3)})`;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.arc(rg.x, rg.y, rad, 0, TAU); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     /* ---------- 日常待机帧 ---------- */
     function idleFrame(dt, boost = 1) {
       const L = st.lay, ctx = gx, now = st.now / 1000, day = st.theme === 'day';
+      drawNightAurora(ctx, now, boost);
       ctx.globalCompositeOperation = day ? 'source-over' : 'lighter';
       const amax = (day ? .5 : .95) * Math.min(1.6, boost);
       // 树冠：细碎冰晶在花瓣间缓慢闪烁，部分亮、部分熄
@@ -764,20 +880,35 @@
           if (a < .03) continue;
           const sz = g.s * (day ? .8 : 1);
           ctx.globalAlpha = a; ctx.fillRect(g.x - sz / 2, g.y - sz / 2, sz, sz);
-          if (g.cross && !day) { ctx.globalAlpha = a * .7; ctx.fillRect(g.x - sz * 2.2, g.y - .25, sz * 4.4, .5); ctx.fillRect(g.x - .25, g.y - sz * 2.2, .5, sz * 4.4); }
+          if (g.cross && !day) { ctx.globalAlpha = a * .75; ctx.fillRect(g.x - sz * 2.4, g.y - .25, sz * 4.8, .5); ctx.fillRect(g.x - .25, g.y - sz * 2.4, .5, sz * 4.8); }
         }
       }
-      // 树枝：偶发细流光，从树根流向枝梢
+      // 树冠上升星露微尘（极克制的梦境漂浮感）
+      if (!day && boost >= .6 && L.canopy.length) {
+        nextFairy -= dt;
+        if (nextFairy <= 0) {
+          nextFairy = st.lowPerf ? rnd(1.4, 2.4) : rnd(.55, 1.25);
+          const c = L.canopy[(Math.random() * L.canopy.length) | 0];
+          motes.push({ kind: 'rise', x: c.x + rnd(-6, 6), y: c.y, vx: rnd(-4, 4), vy: rnd(-24, -10), t: 0, dur: rnd(2.2, 3.8), c: (Math.random() * 3) | 0, s: rnd(.7, 1.4) });
+        }
+      }
+      // 树枝：偶发细流光，从树根流向枝梢，到达枝梢时绽开星尘与微光环
       for (let i = comets.length - 1; i >= 0; i--) {
         const c = comets[i]; c.t += dt / c.dur;
-        if (c.t >= 1.15) { const e = at(c.r, c.r.len); scatter(e[0], e[1], 9, 18); comets.splice(i, 1); continue; }
+        if (c.t >= 1.15) {
+          const e = at(c.r, c.r.len);
+          scatter(e[0], e[1], 11, 20);
+          rings.push({ x: e[0], y: e[1], r0: 2, r1: L.mobile ? 18 : 26, t: 0, dur: .9, a: day ? .22 : .42 });
+          comets.splice(i, 1);
+          continue;
+        }
         ctx.fillStyle = COLORS[1];
         for (let j = 0; j < c.n; j++) {
           const u = easeInOut(clamp(c.t - j * .012));
           if (u <= 0) continue;
           const p = at(c.r, u * c.r.len);
           const jx = Math.sin(st.now / 140 + j * 1.3 + c.jit) * L.unit * .25;
-          const a = (1 - j / c.n) * (day ? .5 : .85) * c.bright * clamp((1.15 - c.t) / .2);
+          const a = (1 - j / c.n) * (day ? .5 : .88) * c.bright * clamp((1.15 - c.t) / .2);
           ctx.globalAlpha = clamp(a); const sz = (1.5 - j / c.n) * (L.mobile ? .9 : 1.1);
           ctx.fillRect(p[0] + jx - sz / 2, p[1] - sz / 2, sz, sz);
         }
@@ -829,7 +960,12 @@
         const th = (w.t - 2.2) / 1.4 * TAU * .85;
         x = cx + Math.cos(th) * L.dw * .1; y = cy + Math.sin(th) * L.dh * .045;
       } else {
-        if (!w.burst) { w.burst = true; scatter(w.trail[w.trail.length - 1][0], w.trail[w.trail.length - 1][1], 46, 46); }
+        if (!w.burst) {
+          w.burst = true;
+          const bx = w.trail[w.trail.length - 1][0], by = w.trail[w.trail.length - 1][1];
+          scatter(bx, by, 52, 50);
+          rings.push({ x: bx, y: by, r0: 4, r1: 48, t: 0, dur: 1.1, a: .55 });
+        }
         fade = clamp(1 - (w.t - 3.6) / .5); x = w.trail[w.trail.length - 1][0]; y = w.trail[w.trail.length - 1][1];
         if (w.t > 4.2) { wishStar = null; w.done && w.done(); return; }
       }
@@ -894,7 +1030,7 @@
       }
     }
 
-    /* ---------- 雪（独立图层） ---------- */
+    /* ---------- 雪与霜花瓣（独立图层） ---------- */
     function snowFrame(dt) {
       sx.clearRect(0, 0, st.W, st.H);
       const day = st.theme === 'day';
@@ -905,11 +1041,26 @@
         const x = f.x + Math.sin(f.ph) * f.sw;
         sx.globalAlpha = f.a * (day ? .88 : .85);
         if (f.layer === 2) {
-          // 近景虚化雪粒（柔焦光斑）
           sx.drawImage(SOFT, x - f.r, f.y - f.r, f.r * 2, f.r * 2);
         } else {
           sx.beginPath(); sx.arc(x, f.y, f.r, 0, TAU); sx.fill();
         }
+      }
+      // 轻柔飘浮的粉白霜花瓣（与原画樱雪古树呼应）
+      for (const p of petals) {
+        p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vrot * dt; p.ph += dt * .9;
+        if (p.y > st.H + 16 || p.x < -24 || p.x > st.W + 24) Object.assign(p, newPetal(false));
+        const px = p.x + Math.sin(p.ph) * p.sw;
+        const flip = .38 + .62 * Math.abs(Math.cos(p.rot * .8));
+        sx.save();
+        sx.translate(px, p.y);
+        sx.rotate(p.rot);
+        sx.globalAlpha = p.a * (day ? .72 : .84);
+        sx.fillStyle = p.pink ? (day ? '#ffe2ee' : '#f7d6eb') : '#edf5ff';
+        sx.beginPath();
+        sx.ellipse(0, 0, p.rx, p.ry * flip, 0, 0, TAU);
+        sx.fill();
+        sx.restore();
       }
       sx.globalAlpha = 1;
     }
@@ -931,16 +1082,17 @@
           if (st.T > 8.7) idleFrame(dt, clamp((st.T - 8.7) / 1.6));
           if (st.T > 10.6) finishIntro();
         } else {
-          // 等待阶段也保留轻微海面倒影，环境自然鲜活
           idleFrame(dt, .25);
         }
         if (st.mode !== 'idle') introFrame(st.T, dt);
       } else {
         idleFrame(dt, ny ? 1 + clamp(ny.t / 2) * .8 : 1);
+        shootingFrame(gx, dt);
         nextComet -= dt;
         if (nextComet <= 0 && !ny) { nextComet = st.theme === 'day' ? rnd(7, 12) : rnd(3.5, 7); launchComet((Math.random() * st.lay.routes.length) | 0); }
         if (ny) newYearFrame(dt);
       }
+      ringsFrame(gx, dt);
       motesFrame(dt);
       wishFrame(dt);
       snowFrame(dt);
@@ -964,7 +1116,7 @@
     const api = {
       prepareIntro() {
         if (!st.motion) { finishIntro(); return false; }
-        ny = null; wishStar = null; motes = []; comets = [];
+        ny = null; wishStar = null; motes = []; comets = []; rings = [];
         st.mode = 'await'; st.T = 0; st.tagsShown = false; st.uiShown = false;
         syncArtLayer(); renderTags(true); veil.classList.add('on'); veilFrame(0);
         opts.onState && opts.onState('await'); start(); return true;
@@ -980,10 +1132,18 @@
       setTagArt(url) { const next = url || ''; if (next !== st.customTagUrl) { st.customTagUrl = next; renderTags(st.mode === 'await' || (st.mode === 'intro' && !st.tagsShown)); } },
       setMotion(on) {
         st.motion = !!on && !reduce; root.dataset.motion = st.motion ? 'on' : 'off';
-        if (!st.motion) { if (st.mode !== 'idle') finishIntro(); ny = null; wishStar = null; motes = []; stop(); } else start();
+        if (!st.motion) { if (st.mode !== 'idle') finishIntro(); ny = null; wishStar = null; motes = []; rings = []; stop(); } else start();
       },
       setLowPerf(on) { st.lowPerf = !!on; st.autoLow = false; layout(); },
       setWishes(list) { st.wishes = (list || []).filter(w => w && w.message).slice(0, 11); renderTags(false); },
+      burstAt(clientX, clientY) {
+        if (!st.motion) return;
+        const rr = root.getBoundingClientRect();
+        const x = clientX - rr.left, y = clientY - rr.top;
+        scatter(x, y, st.lay.mobile ? 10 : 16, 36);
+        rings.push({ x, y, r0: 3, r1: st.lay.mobile ? 28 : 38, t: 0, dur: .85, a: st.theme === 'day' ? .32 : .55 });
+        start();
+      },
       sendWish(fromEl, done) {
         const r = fromEl.getBoundingClientRect(), rr = root.getBoundingClientRect();
         if (!st.motion) { done && done(); return; }

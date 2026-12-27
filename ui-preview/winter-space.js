@@ -730,15 +730,21 @@
     }
 
     if (idx === 3) {
-      // 订单
+      // 订单（含实体周边核销凭证码与发货状态）
+      const vLabels = { pending: '待核销', shipped: '已发货', completed: '已完成', cancelled: '已取消' };
       openModal('我的兑换订单', `
-        ${state.orders.length ? state.orders.map((o) => `
+        ${state.orders.length ? state.orders.map((o) => {
+          const v = o.voucher;
+          const vHtml = v
+            ? `<div style="margin-top:4px;font-size:0.84em;color:#24487c">📦 核销码：<strong style="font-family:monospace;letter-spacing:.06em">${esc(v.code)}</strong> · ${esc(vLabels[v.status || 'pending'] || v.status)}${v.note ? `（${esc(v.note)}）` : ''}</div>`
+            : '';
+          return `
           <div class="line">
-            <div><strong>${esc(o.product?.name || o.productId)} × ${o.quantity}</strong><div style="font-size:0.8em;opacity:0.75">${esc(bjDate(o.createdAt))}</div></div>
+            <div><strong>${esc(o.product?.name || o.productId)} × ${o.quantity}</strong><div style="font-size:0.8em;opacity:0.75">${esc(bjDate(o.createdAt))}</div>${vHtml}</div>
             <strong>${(o.totalTenths || 0) / 10} 金币</strong>
-          </div>
-        `).join('') : '<p>暂无周边兑换订单。</p>'}
-        <div class="actions"><button type="button" class="pill" id="w-dr-close">收起</button></div>
+          </div>`;
+        }).join('') : '<p>暂无周边兑换订单。</p>'}
+        <div class="actions"><a class="cta" href="/winter-shop.html">前往周边商店 ↗</a><button type="button" class="pill" id="w-dr-close">收起</button></div>
       `, true);
       $('#w-dr-close').onclick = closeModal;
       return;
