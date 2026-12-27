@@ -390,7 +390,7 @@ if((req.method==='GET'||req.method==='HEAD')&&/^\/studio\/(?:studio\.css|studio\
  res.writeHead(200,{'content-type':ct,'content-length':body.length,'cache-control':'public, max-age=120','x-content-type-options':'nosniff'});
  return res.end(req.method==='HEAD'?undefined:body)
 }
-if(req.method==='GET'&&/^\/prank-gacha\/(?:index\.html|style\.css|stage\.js|app\.js|(?:gacha-toys\/)?[a-z0-9-]+\.(?:png|webp))$/.test(path)){
+if(req.method==='GET'&&/^\/prank-gacha\/(?:(?:index|screen)\.html|style\.css|stage\.js|app\.js|(?:gacha-toys\/)?[a-z0-9-]+\.(?:png|webp))$/.test(path)){
  const filename=resolve(previewRoot,path.slice(1));
  if(!existsSync(filename))throw error(404,'素材不存在');
  res.writeHead(200,{'content-type':{'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.png':'image/png','.webp':'image/webp'}[extname(filename)],'cache-control':'no-store'});

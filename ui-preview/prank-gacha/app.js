@@ -1,6 +1,7 @@
 const el=id=>document.getElementById(id)
-const screen=location.hash.startsWith('#screen=')
-const stage=nightStage(el('stage'))
+if(location.pathname.endsWith('/index.html')&&location.hash.startsWith('#screen='))location.replace('screen.html'+location.hash)
+const screen=location.pathname.endsWith('/screen.html')
+const stage=screen?nightStage(el('stage')):null
 let session, recipientRequest, last, channel
 const room=screen?location.hash.slice(8):crypto.randomUUID()
 channel=new BroadcastChannel('prank-gacha-'+room)
@@ -11,8 +12,7 @@ const play=prize=>{
 }
 if(screen){
  document.body.classList.add('screen-only');
- el('desk').remove()
- document.querySelector('.hero').remove()
+
  channel.onmessage=e=>{if(typeof e.data?.name==='string')play(e.data)}
  channel.postMessage({ready:true})
 }else{
@@ -35,8 +35,8 @@ if(screen){
  }).catch(e=>report(e.message))
  el('load').onclick=async()=>{try{session=await api('session?id='+encodeURIComponent(el('session').value.trim()));report('直播剩余 '+session.remaining+' 次');el('roll').disabled=false;await history()}catch(e){report(e.message)}}
  el('find').onclick=async()=>{try{const d=await api('find?q='+encodeURIComponent(el('query').value));el('recipient').replaceChildren(...d.items.map(u=>new Option(u.nickname+' · '+u.id,u.id)))}catch(e){report(e.message)}}
- el('pop').onclick=()=>window.open(location.pathname+'#screen='+room,'_blank','noopener')
- const broadcast=prize=>{const publicPrize={name:prize.name,asset:prize.asset,kind:prize.kind};play(publicPrize);channel.postMessage(publicPrize)}
+ el('pop').onclick=()=>window.open('screen.html#screen='+room,'_blank','noopener')
+ const broadcast=prize=>{const publicPrize={name:prize.name,asset:prize.asset,kind:prize.kind};channel.postMessage(publicPrize)}
  channel.onmessage=e=>{if(e.data?.ready&&last)channel.postMessage({name:last.name,asset:last.asset,kind:last.kind})}
  el('replay').onclick=()=>broadcast(last)
  el('roll').onclick=async()=>{
