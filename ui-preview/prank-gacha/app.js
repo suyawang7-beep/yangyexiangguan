@@ -3,7 +3,8 @@ if(location.pathname.endsWith('/index.html')&&location.hash.startsWith('#screen=
 const screen=location.pathname.endsWith('/screen.html')
 const stage=screen?nightStage(el('stage')):null
 let session, recipientRequest, last, channel
-const room=screen?location.hash.slice(8):crypto.randomUUID()
+const room=screen?location.hash.slice(8):(history.state?.gachaRoom||crypto.randomUUID())
+if(!screen)history.replaceState({...history.state,gachaRoom:room},'')
 channel=new BroadcastChannel('prank-gacha-'+room)
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
 const play=prize=>{
@@ -13,7 +14,12 @@ const play=prize=>{
 if(screen){
  document.body.classList.add('screen-only');
 
- channel.onmessage=e=>{if(typeof e.data?.name==='string')play(e.data)}
+ channel.onmessage=e=>{
+  if(e.data?.ping){channel.postMessage({ready:true});return}
+  if(typeof e.data?.name!=='string')return
+  play(e.data)
+  if(e.data.demo)channel.postMessage({demoPlaying:true})
+ }
  channel.postMessage({ready:true})
 }else{
  const report=s=>el('status').textContent=s
@@ -35,10 +41,45 @@ if(screen){
  }).catch(e=>report(e.message))
  el('load').onclick=async()=>{try{session=await api('session?id='+encodeURIComponent(el('session').value.trim()));report('直播剩余 '+session.remaining+' 次');el('roll').disabled=false;await history()}catch(e){report(e.message)}}
  el('find').onclick=async()=>{try{const d=await api('find?q='+encodeURIComponent(el('query').value));el('recipient').replaceChildren(...d.items.map(u=>new Option(u.nickname+' · '+u.id,u.id)))}catch(e){report(e.message)}}
- el('pop').onclick=()=>window.open('screen.html#screen='+room,'_blank','noopener')
+ let screenWindow, demoPending=false, demoTimer
+ const demoStatus=message=>{el('demo-status').textContent=message}
+ function openScreen(){
+  if(screenWindow&&!screenWindow.closed){screenWindow.focus();return true}
+  // Same-origin, fixed destination. Detach the opener before loading the screen.
+  screenWindow=window.open('about:blank','gacha-screen-'+room)
+  if(!screenWindow){demoStatus('浏览器拦截了弹窗，请允许本站弹窗后重试。');return false}
+  screenWindow.opener=null
+  screenWindow.location.replace('screen.html#screen='+room)
+  return true
+ }
+ el('pop').onclick=()=>{if(openScreen())demoStatus('正在打开独立播报窗口…')}
  const broadcast=prize=>{const publicPrize={name:prize.name,asset:prize.asset,kind:prize.kind};channel.postMessage(publicPrize)}
- channel.onmessage=e=>{if(e.data?.ready&&last)channel.postMessage({name:last.name,asset:last.asset,kind:last.kind})}
- el('demo').onclick=()=>channel.postMessage({name:'排练用扭蛋 · 不发奖',demo:true})
+ channel.onmessage=e=>{
+  if(e.data?.demoPlaying){
+   clearTimeout(demoTimer)
+   demoTimer=null
+   demoStatus('独立窗口正在播放排练 · 不扣额度')
+  }
+  if(!e.data?.ready)return
+  if(demoPending){
+   demoPending=false
+   channel.postMessage({name:'排练用扭蛋 · 不发奖',demo:true})
+  }else if(!demoTimer){
+   demoStatus('独立窗口已连接')
+  }
+ }
+ el('demo').onclick=()=>{
+  clearTimeout(demoTimer)
+  demoPending=true
+  if(!openScreen()){demoPending=false;return}
+  demoStatus('正在连接独立窗口并启动排练…')
+  demoTimer=setTimeout(()=>{
+   demoTimer=null
+   demoPending=false
+   demoStatus('未收到播报窗口响应，请重新打开独立窗口后再试。')
+  },6000)
+  channel.postMessage({ping:true})
+ }
  el('replay').onclick=()=>broadcast(last)
  el('roll').onclick=async()=>{
   if(!session||(!recipientRequest&&!el('recipient').value))return
