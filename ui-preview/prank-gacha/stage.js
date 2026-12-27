@@ -57,7 +57,7 @@ function nightStage(host){
    const glow=ctx.createLinearGradient(0,217,0,390);glow.addColorStop(0,'rgba(243,196,255,'+(.2+.13*Math.sin(t*13))+')');glow.addColorStop(1,'#f5caff00');ctx.fillStyle=glow;ctx.fillRect(530,242,594,180);ctx.restore()
   }
   if(t>=2.13&&t<3.05){const f=reduced?1:Math.min(1,(t-2.13)*2.1);draw({x:1020,y:676+f*63,a:f*3,c:'#e7d1fa',r:56,i:8},.5+f*.7)}
-  if(t>=3.05&&!shown){shown=true;out.innerHTML=active.html;el.classList.add('won');label.textContent=active.demo?'排练试抽 · 不发奖':'冬日庆典 · 结果展示'}
+  if(t>=3.05&&!shown){shown=true;active.onReveal?.();out.innerHTML=active.html;el.classList.add('won');label.textContent=active.demo?'排练试抽 · 不发奖':'冬日庆典 · 结果展示'}
   if(active&&t>=3.05+active.sec){reset();return}
   if(active||!reduced)raf=requestAnimationFrame(frame)
  }
