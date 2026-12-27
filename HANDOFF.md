@@ -128,3 +128,6 @@
 
 ### 2026-12-28 · codex/office-photo-20261228
 同步更新 ui-preview/commissions.html、winter-office.js 和 winter-duo-pages.css。样式由 #w-dlg.photo-preview 限定。保留原素材清单与四类卡图，依次验证初雪合影、灯塔来信、雪夜心愿、初来海湾，测试关闭按钮、遮罩点击及 Escape。截图采用示意数据，未对生产账户做操作。上线前复核后台配置的卡图比例。
+
+### 2026-12-28 · codex/office-photo-20261228 后续提交
+连同 55b7851 一起接入。必须同步 ui-preview/collectible-view.js 与 collectible-view.css、五个页面 collection/draw/resident/winter-gacha/winter-shop.html 以及 app.js、collection-pocket.js、winter-space.js、winter-gacha.js。与通行证分支并行，按提交合入并保留其他 app.js 修改。保留原扭蛋请求、商店报价确认和衣架佩戴逻辑。测试覆盖扭蛋图鉴和结果、背包、展示勋章、衣架、收藏卡、邮局卡池、商品详情。上线前用实际后台素材和真机复核长故事滚动、抽卡结果、兑换和满 3 枚的佩戴限制。未修改登录、答题、投稿等表单。

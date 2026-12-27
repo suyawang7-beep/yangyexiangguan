@@ -257,7 +257,9 @@
     out.classList.toggle('lit', ready);
   }
 
-  function showModal(html) {
+  function showModal(html, prize = false) {
+    modal.classList.toggle('iv-prize',prize);
+    modal.scrollTop = 0;
     panel.innerHTML = html;
     if (!modal.open) modal.showModal();
   }
@@ -275,9 +277,20 @@
     }
     const listHtml = gachaItems.map(p => {
       const qty = ownedMap.get(p.id) || 0;
-      return '<div class="item"><img alt="" src="' + esc(productArt(p)) + '"><span>' + esc(p.name) + '</span><small>' + esc(p.rarity) + ' · ' + (qty ? '已拥有 × ' + qty : '未收集') + '</small></div>';
+      return '<button type="button" class="item"><img alt="" src="' + esc(productArt(p)) + '"><span>' + esc(p.name) + '</span><small>' + esc(p.rarity) + ' · ' + (qty ? '已拥有 × ' + qty : '未收集') + '</small></button>';
     }).join('');
     showModal('<h2>冬日扭蛋图鉴</h2><p>已收集 ' + ownedCount + ' / ' + gachaItems.length + ' 款（服务器实时存档）</p><div id="list">' + listHtml + '</div>');
+    panel.querySelectorAll('#list .item').forEach((button, index) => {
+      const product = gachaItems[index];
+      button.onclick = () => {
+        const qty = ownedMap.get(product.id) || 0;
+        window.IslandCollection.show({
+          name:product.name,image:productArt(product),
+          meta:[product.rarity, qty ? '已拥有 × ' + qty : '未收集'].filter(Boolean).join(' · '),
+          notes:[product.description]
+        },button);
+      };
+    });
   };
 
   let motionOn = !reduced.matches;
@@ -378,7 +391,7 @@
       '<p>' + (product.rarity ? '<span class="rarity-pill">' + esc(product.rarity) + '</span> ' : '') + '<span class="rarity-pill">' + esc(kindLabels[kind] || '普通纪念品') + '</span></p>' +
       extraHint +
       '<p>' + costLabel + '　·　当前累计 × ' + qty + '　·　剩余 ' + tkIcon + tickets + ' 张</p>' +
-      '<button class="red" type="button" id="again">' + (canAgain ? '再扭一次' : '收进背包') + '</button>'
+      '<button class="red" type="button" id="again">' + (canAgain ? '再扭一次' : '收进背包') + '</button>', true
     );
     $('again').onclick = () => { modal.close(); if (canAgain) draw(); };
   }

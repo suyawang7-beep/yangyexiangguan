@@ -434,7 +434,7 @@
         ${frames.map((f) => {
           const isEq = eq.avatarFrame?.productId === f.productId;
           return `<div class="cos-tile ${isEq ? 'eq' : ''}">
-            ${f.image ? `<img src="${esc(f.image)}" alt="${esc(f.name)}">` : ''}
+            ${f.image ? `<button type="button" class="iv-thumb" aria-label="预览${esc(f.name)}"><img src="${esc(f.image)}" alt="${esc(f.name)}"></button>` : ''}
             <strong>${esc(f.name)}</strong>
             <small>${esc(f.rarity)} · ×${f.quantity}</small>
             <button type="button" class="${isEq ? 'pill' : 'cta'}" data-eq-frame="${esc(isEq ? '' : f.productId)}">${isEq ? '卸下' : '佩戴'}</button>
@@ -450,7 +450,7 @@
           const idx = eqMedalIds.indexOf(m.productId);
           const isEq = idx !== -1;
           return `<div class="cos-tile ${isEq ? 'eq' : ''}">
-            ${m.image ? `<img src="${esc(m.image)}" alt="${esc(m.name)}">` : ''}
+            ${m.image ? `<button type="button" class="iv-thumb" aria-label="预览${esc(m.name)}"><img src="${esc(m.image)}" alt="${esc(m.name)}"></button>` : ''}
             <strong>${esc(m.name)}</strong>
             <small>${esc(m.rarity)} · ×${m.quantity}${isEq ? ` · #${idx + 1}` : ''}</small>
             <button type="button" class="${isEq ? 'pill' : 'cta'}" data-eq-medal="${esc(m.productId)}" ${!isEq && eqMedalIds.length >= 3 ? 'disabled' : ''}>${isEq ? '卸下' : (eqMedalIds.length >= 3 ? '已满 3 枚' : '加入展示')}</button>
@@ -470,6 +470,16 @@
     `;
 
     openModal('岛民身份与装扮', previewHtml + identityHtml + frameHtml + medalHtml + titleHtml + `<div class="actions"><button type="button" class="pill" id="w-cos-done">完成</button></div>`, true);
+    dlg().querySelectorAll('.iv-thumb').forEach(button => {
+      const tile = button.closest('.cos-tile');
+      const control = tile.querySelector('[data-eq-frame],[data-eq-medal]');
+      button.onclick = () => window.IslandCollection.show({
+        image: button.querySelector('img').src,
+        name: tile.querySelector('strong').textContent,
+        meta: tile.querySelector('small').textContent,
+        action:control.disabled ? null : {label:control.textContent,run:()=>control.click()}
+      },button);
+    });
 
     const nickInput = $('#w-nick-input');
     const nickCount = $('#w-nick-count');
@@ -653,8 +663,9 @@
         <div class="line"><span>永久扭蛋券</span><strong>× ${state.tickets}</strong></div>
         <div class="line"><span>已解锁装扮</span><button type="button" class="pill" id="w-bag-cos">头像框 ${(u.avatarFrames || []).length} · 勋章 ${(u.medals || []).length}（去佩戴）</button></div>
         <h3>我的徽章与纪念品</h3>
-        ${badges.map((x) => `<div class="line"><span>🏅 ${esc(x.name)}</span><strong>× ${x.quantity}</strong></div>`).join('')}
-        ${souvenirs.map((x) => `<div class="line"><span>🎁 ${esc(x.name)}</span><strong>× ${x.quantity}</strong></div>`).join('')}
+        ${[...badges,...souvenirs].map((x,i) => `<div class="line">
+          ${(x.image || x.thumb) ? `<button type="button" class="iv-bag" data-bag-view="${i}"><img alt="" src="${esc(x.image || x.thumb)}">${esc(x.name)}</button>` : `<span>${esc(x.name)}</span>`}
+          <strong>× ${x.quantity}</strong></div>`).join('')}
         ${state.islandItems.map((x) => `<div class="line"><span>✦ ${esc(x.itemName || x.name)}</span><strong>× ${x.quantity || 1}</strong></div>`).join('')}
         ${(!badges.length && !souvenirs.length && !state.islandItems.length) ? '<p>暂未获得纪念品，前往扭蛋屋收集吧。</p>' : ''}
         <h3>💌 岛民收件箱（待领取 ${pendingMail.length} 封）</h3>
@@ -668,6 +679,12 @@
       `, true);
       $('#w-dr-close').onclick = closeModal;
       $('#w-bag-cos').onclick = openCosmeticsDrawer;
+      dlg().querySelectorAll('[data-bag-view]').forEach(button => {
+        const item = [...badges,...souvenirs][Number(button.dataset.bagView)];
+        button.onclick = () => window.IslandCollection.show({
+          name:item.name,image:item.image || item.thumb,meta:'已拥有 × '+item.quantity,notes:[item.description]
+        },button);
+      });
       dlg().querySelectorAll('[data-claim-mail]').forEach((b) => {
         b.onclick = async () => {
           b.disabled = true;
@@ -813,7 +830,7 @@
     const medalSlots = [0, 1, 2].map((i) => {
       const m = medals[i];
       if (m) {
-        return `<button type="button" class="medal" data-open-cos="1" title="${esc(m.name)}" aria-label="已佩戴勋章：${esc(m.name)}">${m.image ? `<img src="${esc(m.image)}" alt="${esc(m.name)}" draggable="false">` : `<span>${esc(m.name.slice(0, 2))}</span>`}</button>`;
+        return `<button type="button" class="medal" data-medal-view="${i}" title="${esc(m.name)}" aria-label="已佩戴勋章：${esc(m.name)}">${m.image ? `<img src="${esc(m.image)}" alt="${esc(m.name)}" draggable="false">` : `<span>${esc(m.name.slice(0, 2))}</span>`}</button>`;
       }
       return `<button type="button" class="medal empty" data-open-cos="1" title="点击佩戴勋章" aria-label="空勋章位">+ 勋章</button>`;
     }).join('');
@@ -883,6 +900,13 @@
       toast(`啾！欢迎回家，${id.nickname}`);
     };
     root.querySelectorAll('[data-open-cos]').forEach((b) => { b.onclick = openCosmeticsDrawer; });
+    root.querySelectorAll('[data-medal-view]').forEach(button => {
+      const medal = medals[Number(button.dataset.medalView)];
+      button.onclick = () => medal.image ? window.IslandCollection.show({
+        name:medal.name,image:medal.image,meta:'展示勋章 · 已佩戴',
+        action:{label:'管理佩戴',run:openCosmeticsDrawer}
+      },button) : openCosmeticsDrawer();
+    });
     root.querySelectorAll('[data-drawer]').forEach((b) => { b.onclick = () => openDrawer(Number(b.dataset.drawer)); });
   }
 
