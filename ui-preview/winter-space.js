@@ -648,7 +648,14 @@
       const u = cos?.unlocked || {};
       const badges = u.badges || [];
       const souvenirs = u.souvenirs || [];
-      const pendingMail = state.mail.filter((m) => !m.claimed);
+      const isClaimed = (m) => Boolean(m.claimedAt || m.claimed);
+      const sortedMail = [...state.mail].sort((a, b) => Number(isClaimed(a)) - Number(isClaimed(b)));
+      const pendingMail = sortedMail.filter((m) => !isClaimed(m));
+      const mailRewardText = (m) => {
+        if (m.kind === 'coins') return `🪙 ${m.amount} 金币`;
+        if (m.kind === 'fusion') return `✨ 历史信件`;
+        return m.itemName ? `🎁 ${m.itemName}` : '🎁 岛屿礼物';
+      };
       openModal('我的背包与收件箱', `
         <div class="line"><span>永久扭蛋券</span><strong>× ${state.tickets}</strong></div>
         <div class="line"><span>已解锁装扮</span><button type="button" class="pill" id="w-bag-cos">头像框 ${(u.avatarFrames || []).length} · 勋章 ${(u.medals || []).length}（去佩戴）</button></div>
@@ -657,13 +664,20 @@
         ${souvenirs.map((x) => `<div class="line"><span>🎁 ${esc(x.name)}</span><strong>× ${x.quantity}</strong></div>`).join('')}
         ${state.islandItems.map((x) => `<div class="line"><span>✦ ${esc(x.itemName || x.name)}</span><strong>× ${x.quantity || 1}</strong></div>`).join('')}
         ${(!badges.length && !souvenirs.length && !state.islandItems.length) ? '<p>暂未获得纪念品，前往扭蛋屋收集吧。</p>' : ''}
-        <h3>💌 岛民收件箱（待领取 ${pendingMail.length} 封）</h3>
-        ${state.mail.length ? state.mail.slice(0, 10).map((m) => `
+        <h3>💌 岛民收件箱（待签收 ${pendingMail.length} 封）</h3>
+        ${sortedMail.length ? sortedMail.slice(0, 30).map((m) => {
+          const claimed = isClaimed(m);
+          const msg = m.message || m.body || '';
+          return `
           <div class="line">
-            <div><strong>${esc(m.title)}</strong><div style="font-size:0.82em;opacity:0.8">${esc(m.body)}</div></div>
-            ${m.claimed ? '<span>已领取</span>' : `<button type="button" class="cta" data-claim-mail="${m.id}">领取</button>`}
-          </div>
-        `).join('') : '<p>收件箱暂无来信。</p>'}
+            <div>
+              <strong>${esc(m.title)}</strong>
+              <span style="margin-left:6px;font-size:0.8em;opacity:0.85">${esc(mailRewardText(m))}</span>
+              ${msg ? `<div style="font-size:0.82em;opacity:0.8">${esc(msg)}</div>` : ''}
+            </div>
+            ${claimed ? '<span style="opacity:0.7;white-space:nowrap">✓ 已签收</span>' : `<button type="button" class="cta" data-claim-mail="${m.id}">签收</button>`}
+          </div>`;
+        }).join('') : '<p>收件箱暂无来信。</p>'}
         <div class="actions"><button type="button" class="pill" id="w-dr-close">收起</button></div>
       `, true);
       $('#w-dr-close').onclick = closeModal;
@@ -672,10 +686,10 @@
         b.onclick = async () => {
           b.disabled = true;
           try {
-            await api('island-mail/claim', { id: Number(b.dataset.claimMail) });
+            const res = await api('island-mail/claim', { id: Number(b.dataset.claimMail) });
             await refreshAll();
             openDrawer(1);
-            toast('信件奖励已领取');
+            toast(res?.alreadyClaimed ? '这封信件之前已经签收过啦' : '信件已签收，奖励已到账');
           } catch (err) {
             toast(err.message);
             b.disabled = false;
