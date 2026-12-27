@@ -438,7 +438,7 @@ if(path.startsWith('/api/winter/live-gacha/')||path.startsWith('/api/admin/winte
  if(!liveGacha)throw error(404,'直播模块未启用');
  const action=path.split('/').pop(),adminRoute=path.startsWith('/api/admin/');
  if(adminRoute&&req.method==='GET'&&action==='sessions')return send(res,200,liveGacha.sessions());
- if(adminRoute&&req.method==='GET'&&action==='records')return send(res,200,liveGacha.records(url.searchParams.get('id'),Math.max(0,Number(url.searchParams.get('cursor'))||0)));
+ if(adminRoute&&req.method==='GET'&&action==='records')return send(res,200,url.searchParams.has('page')?liveGacha.recordsPage(url.searchParams.get('id'),Number(url.searchParams.get('page'))):liveGacha.records(url.searchParams.get('id'),Math.max(0,Number(url.searchParams.get('cursor'))||0)));
  if(adminRoute&&req.method==='POST'&&action==='manage')return send(res,200,liveGacha.manage(b));
  if(adminRoute&&req.method==='POST'&&action==='handle')return send(res,200,liveGacha.handle(b));
  if(adminRoute&&req.method==='POST'&&action==='operator')return send(res,200,liveGacha.bind(b));
@@ -447,7 +447,7 @@ if(path.startsWith('/api/winter/live-gacha/')||path.startsWith('/api/admin/winte
   const uid=auth(req);liveGacha.operator(uid);
   if(req.method==='POST'&&action==='roll')return send(res,200,liveGacha.roll(uid,b));
   if(req.method==='GET'&&action==='sessions')return send(res,200,liveGacha.sessions());
-  if(req.method==='GET'&&action==='records')return send(res,200,liveGacha.records(url.searchParams.get('id'),Math.max(0,Number(url.searchParams.get('cursor'))||0)));
+  if(req.method==='GET'&&action==='records')return send(res,200,url.searchParams.has('page')?liveGacha.recordsPage(url.searchParams.get('id'),Number(url.searchParams.get('page'))):liveGacha.records(url.searchParams.get('id'),Math.max(0,Number(url.searchParams.get('cursor'))||0)));
   if(req.method==='GET'&&action==='session')return send(res,200,liveGacha.get(url.searchParams.get('id')));
   if(req.method==='GET'&&action==='find')return send(res,200,{items:findIslanders(url.searchParams.get('q')).items.filter(u=>u.status==='verified').map(({id,nickname})=>({id,nickname}))});
  }

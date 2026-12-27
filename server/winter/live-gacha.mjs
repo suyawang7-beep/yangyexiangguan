@@ -83,6 +83,17 @@ export function createLiveGacha({db,tx,now,verify,audit,grant}) {
     return db.prepare('SELECT rowid AS cursor, id,recipient,operator,result,state FROM live_gacha_draws WHERE session=? AND rowid>? ORDER BY rowid LIMIT 100')
       .all(session,cursor).map(row=>({...row,result:JSON.parse(row.result)}))
   }
+  function recordsPage(session,page) {
+    get(session)
+    if(!Number.isSafeInteger(page)||page<1||page>1000000) fail(400,'页码无效')
+    const size=8
+    const {total}=db.prepare('SELECT COUNT(*) AS total FROM live_gacha_draws WHERE session=?').get(session)
+    const pages=Math.max(1,Math.ceil(total/size))
+    page=Math.min(page,pages)
+    const items=db.prepare('SELECT id,recipient,operator,result,state FROM live_gacha_draws WHERE session=? ORDER BY rowid DESC LIMIT ? OFFSET ?')
+      .all(session,size,(page-1)*size).map(row=>({...row,result:JSON.parse(row.result)}))
+    return {items,page,pages,total}
+  }
   function manage(b) {
     return tx(()=>{
       const s=get(b.id)
@@ -113,5 +124,5 @@ export function createLiveGacha({db,tx,now,verify,audit,grant}) {
     })
   }
   const sessions=()=>db.prepare('SELECT id FROM live_gacha_sessions ORDER BY rowid DESC LIMIT 100').all().map(r=>get(r.id))
-  return {bind,publish,roll,operator,get,sessions,manage,records,handle}
+  return {bind,publish,roll,operator,get,sessions,manage,records,recordsPage,handle}
 }

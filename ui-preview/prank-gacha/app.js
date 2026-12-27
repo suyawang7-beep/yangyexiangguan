@@ -3,8 +3,8 @@ if(location.pathname.endsWith('/index.html')&&location.hash.startsWith('#screen=
 const screen=location.pathname.endsWith('/screen.html')
 const stage=screen?nightStage(el('stage')):null
 let session, recipientRequest, last, channel
-const room=screen?location.hash.slice(8):(history.state?.gachaRoom||crypto.randomUUID())
-if(!screen)history.replaceState({...history.state,gachaRoom:room},'')
+const room=screen?location.hash.slice(8):crypto.randomUUID()
+
 channel=new BroadcastChannel('prank-gacha-'+room)
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
 const play=prize=>{
@@ -77,18 +77,44 @@ if(screen){
   if(!token)throw Error('请先登录岛民账号')
   const r=await fetch('/api/winter/live-gacha/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body&&JSON.stringify(body)})
   const data=await r.json()
-  if(!r.ok)throw Error(data.error)
+  if(!r.ok)throw Object.assign(new Error(data.error),{status:r.status})
   return data
  }
- async function history(){
-  const rows=await api('records?id='+encodeURIComponent(session.id))
-  el('history').replaceChildren(...rows.slice(-8).reverse().map(r=>Object.assign(document.createElement('p'),{textContent:r.result.prize.name+' · '+r.recipient})))
+ const pendingKey='buzhi.live-gacha.pending'
+ try{recipientRequest=JSON.parse(sessionStorage.getItem(pendingKey)||'null')}catch{sessionStorage.removeItem(pendingKey)}
+ function savePending(value){
+  recipientRequest=value
+  if(value)sessionStorage.setItem(pendingKey,JSON.stringify(value))
+  else sessionStorage.removeItem(pendingKey)
+ }
+ let recordPage=1, pageRequest=0
+ async function history(page=1){
+  const request=++pageRequest
+  const id=session.id
+  const data=await api('records?id='+encodeURIComponent(id)+'&page='+page)
+  if(request!==pageRequest||session?.id!==id)return
+  recordPage=data.page
+  el('history').replaceChildren(...data.items.map(r=>Object.assign(document.createElement('p'),{textContent:r.result.prize.name+' · '+r.recipient})))
+  if(!data.total)el('history').textContent='暂无正式中奖记录'
+  el('page-state').textContent='第 '+data.page+' / '+data.pages+' 页 · '+data.total+' 条'
+  el('prev-page').disabled=data.page<=1
+  el('next-page').disabled=data.page>=data.pages
+ }
+ for(const [id,delta] of [['prev-page',-1],['next-page',1]]){
+  el(id).onclick=()=>history(recordPage+delta).catch(e=>report(e.message))
+ }
+ function showQuota(s){
+  el('remaining').textContent='正式直播剩余 '+s.remaining+' 次'
+  const option=[...el('session').options].find(option=>option.value===s.id)
+  if(option)option.textContent=new Date(s.start).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+' · 剩余 '+s.remaining+' 次'
+  el('roll').disabled=!recipientRequest&&(!s.enabled||s.remaining<=0||Date.now()<Date.parse(s.start)||Date.now()>=Date.parse(s.end))
  }
  api('sessions').then(sessions=>{
   el('session').replaceChildren(...sessions.map(s=>new Option(new Date(s.start).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+' · 剩余 '+s.remaining+' 次',s.id)))
+  if(recipientRequest)el('session').value=recipientRequest.sessionId
   if(sessions.length)el('load').click()
  }).catch(e=>report(e.message))
- el('load').onclick=async()=>{try{session=await api('session?id='+encodeURIComponent(el('session').value.trim()));report('直播剩余 '+session.remaining+' 次');el('roll').disabled=false;await history()}catch(e){report(e.message)}}
+ el('load').onclick=async()=>{try{session=await api('session?id='+encodeURIComponent(recipientRequest?.sessionId||el('session').value.trim()));el('session').value=session.id;showQuota(session);await history()}catch(e){report(e.message)}}
  el('find').onclick=async()=>{try{const d=await api('find?q='+encodeURIComponent(el('query').value));el('recipient').replaceChildren(...d.items.map(u=>new Option(u.nickname+' · '+u.id,u.id)))}catch(e){report(e.message)}}
  let screenWindow, demoPending=false, demoTimer
  const demoStatus=message=>{el('demo-status').textContent=message}
@@ -140,13 +166,26 @@ if(screen){
   if(!confirm(recipientRequest?'重试上一次代抽？':'确认为 '+el('recipient').selectedOptions[0].textContent+' 消耗 1 次直播额度？'))return
   void unlockAudio()
   el('roll').disabled=true
-  recipientRequest??={themeId:'prank_live',sessionId:session.id,revision:session.revision,recipientId:el('recipient').value,requestId:crypto.randomUUID()}
+  el('load').disabled=true
+  el('session').disabled=true
+  if(!recipientRequest)savePending({themeId:'prank_live',sessionId:session.id,revision:session.revision,recipientId:el('recipient').value,requestId:crypto.randomUUID()})
   try{
    const result=await api('roll',recipientRequest)
-   recipientRequest=null
+   if(!result?.prize?.name)throw Error('未收到有效开奖结果')
+   savePending(null)
    last=result.prize;broadcast(last);el('replay').disabled=false
-   report('已记录 · '+last.name);await history()
-  }catch(e){report(e.message+'。再次点击将重试原请求。')}
-  finally{el('roll').disabled=false}
+   report('已记录 · '+last.name)
+   try{
+    session=await api('session?id='+encodeURIComponent(result.sessionId))
+    showQuota(session)
+    await history()
+   }catch{report('已记录 · '+last.name+'。额度或记录加载失败，请点读取场次。')}
+  }catch(e){
+   if(e.status>=400&&e.status<500){
+    savePending(null)
+    report(e.message+'。请读取场次后再试。')
+   }else{report(e.message+'。再次点击将重试原请求。')}
+  }
+  finally{el('load').disabled=false;el('session').disabled=false;if(session)showQuota(session)}
  }
 }
