@@ -118,8 +118,8 @@ if(screen){
   if(sessions.length)el('load').click()
   else report('暂无已开放的直播场次，请先在后台勾选「开放场次」并保存。')
  }).catch(e=>report(e.message))
- el('load').onclick=async()=>{try{session=await api('session?id='+encodeURIComponent(el('session').value.trim()));report('直播剩余 '+session.remaining+' 次（请先点「独立播报窗口」并查找选定收奖岛民）');el('roll').disabled=false;await history()}catch(e){report(e.message)}}
- el('find').onclick=async()=>{try{const d=await api('find?q='+encodeURIComponent(el('query').value));el('recipient').replaceChildren(...d.items.map(u=>new Option(u.nickname+' · '+u.id,u.id)));if(!d.items.length)report('未找到匹配的已认证岛民，请更换关键词重试');else report('已找到 '+d.items.length+' 位岛民，请选择后点击「确认代抽」')}catch(e){report(e.message)}}
+ el('load').onclick=async()=>{try{recipientRequest=null;session=await api('session?id='+encodeURIComponent(el('session').value.trim()));report('已读取场次 · 剩余 '+session.remaining+' 次（请查找并选定收奖岛民后点「确认代抽」）');el('roll').disabled=false;await history()}catch(e){report('读取场次失败：'+e.message)}}
+ el('find').onclick=async()=>{try{const d=await api('find?q='+encodeURIComponent(el('query').value));el('recipient').replaceChildren(...d.items.map(u=>new Option(u.nickname+' · '+u.id,u.id)));if(!d.items.length)report('未找到匹配的已认证岛民，请更换关键词重试');else report('已找到 '+d.items.length+' 位岛民，请选择后点击「确认代抽」')}catch(e){report('查找失败：'+e.message)}}
  let screenWindow, demoPending=false, pendingPrize=null, demoTimer, screenReady=false
  const demoStatus=message=>{el('demo-status').textContent=message}
  function openScreen(){
@@ -182,17 +182,34 @@ if(screen){
  el('replay').onclick=()=>{if(!last)return;void unlockAudio();broadcast(last)}
  el('roll').onclick=async()=>{
   if(!session){report('请先点击「读取场次」');return}
-  if(!recipientRequest&&!el('recipient').value){report('请先在「搜寻已认证岛民」里输入昵称点「查找」并选定一位收奖岛民！');return}
+  const recId=el('recipient').value
+  if(!recipientRequest&&!recId){report('请先在「搜寻已认证岛民」里输入昵称点「查找」并选定一位收奖岛民！');return}
+  if(recipientRequest&&(recipientRequest.sessionId!==session.id||recipientRequest.revision!==session.revision)){recipientRequest=null}
   if(!confirm(recipientRequest?'重试上一次代抽？':'确认为 '+el('recipient').selectedOptions[0].textContent+' 消耗 1 次直播额度？'))return
   void unlockAudio()
   el('roll').disabled=true
-  recipientRequest??={themeId:'prank_live',sessionId:session.id,revision:session.revision,recipientId:el('recipient').value,requestId:crypto.randomUUID()}
+  recipientRequest??={themeId:'prank_live',sessionId:session.id,revision:session.revision,recipientId:recId,requestId:crypto.randomUUID()}
   try{
    const result=await api('roll',recipientRequest)
    recipientRequest=null
-   last=result.prize;broadcast(last);el('replay').disabled=false
-   report('已记录 · '+last.name);await history()
-  }catch(e){report(e.message+'。再次点击将重试原请求。')}
+   const prize=result?.prize||result?.result?.prize
+   if(!prize||typeof prize.name!=='string')throw Error('开奖结果缺少奖品名称')
+   last=prize;broadcast(last);el('replay').disabled=false
+   report('✓ 代抽成功：'+last.name)
+   try{
+    session=await api('session?id='+encodeURIComponent(session.id))
+    report('✓ 代抽成功：'+last.name+'（本场剩余 '+session.remaining+' 次）')
+   }catch{}
+   await history()
+  }catch(e){
+   const msg=e.message||String(e)
+   if(/无权限|权限|未开放|不在.*时间|已结束|未开始|已更新|不存在|额度|库存|无效/.test(msg)){
+    recipientRequest=null
+    report('代抽未执行：'+msg)
+   }else{
+    report('代抽请求异常：'+msg+'（再次点击将安全重试原请求）')
+   }
+  }
   finally{el('roll').disabled=false}
  }
 }
