@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#eef5fc">
   <link rel="icon" href="/assets/island-mark.svg" type="image/svg+xml">
   <title>不吱岛 · 岛民工坊（自由周边编辑器）</title>
-  <link rel="stylesheet" href="/studio/studio.css?v=20261223-2">
+  <link rel="stylesheet" href="/studio/studio.css?v=20261227-studio2">
 </head>
 <body data-sheet="none">
   <header class="topbar" aria-label="工坊顶部工具栏">
@@ -14,7 +14,7 @@
       <img src="/assets/island-mark.svg" width="36" height="36" alt="">
       <span class="brand-text">
         <b><span class="brand-prefix">不吱岛 · </span>岛民工坊</b>
-        <small>自由周边设计编辑器</small>
+        <small>自由周边设计编辑器 2.0</small>
       </span>
     </a>
     <button type="button" id="specPill" class="spec-pill" title="切换刀模或自定义画布尺寸">自由画布 · 1200×1200</button>
@@ -48,12 +48,27 @@
       <div class="stage-bar">
         <div class="bar-group" id="views" role="group" aria-label="视图模式"></div>
         <div class="bar-group">
+          <button type="button" id="brushToggle" title="自由手绘与星光涂鸦">✏️ 画笔</button>
           <button type="button" id="zoomOut" aria-label="缩小画布">－</button>
           <span id="zoomReadout" class="zoom-readout">100%</span>
           <button type="button" id="zoomIn" aria-label="放大画布">＋</button>
           <button type="button" id="zoomFit">适应</button>
           <button type="button" id="openTemplates">模板 / 合影</button>
         </div>
+      </div>
+
+      <div id="brushBar" class="brush-bar" hidden aria-label="自由画笔设置">
+        <div class="brush-group" id="brushStyles">
+          <button type="button" data-bstyle="solid" class="on">圆笔</button>
+          <button type="button" data-bstyle="dashed">虚线</button>
+          <button type="button" data-bstyle="glow">✨ 星光笔</button>
+        </div>
+        <div class="brush-group">
+          <input type="color" id="brushColor" value="#5a86d6" aria-label="画笔颜色">
+          <div class="brush-dots" id="brushDots"></div>
+        </div>
+        <label class="brush-size">粗细 <output id="brushSizeOut">8</output><input type="range" id="brushSize" min="2" max="28" step="1" value="8"></label>
+        <button type="button" id="brushDone" class="primary">完成绘制</button>
       </div>
 
       <div id="stage" aria-label="画布编辑区"></div>
@@ -98,6 +113,6 @@
   <dialog id="box"></dialog>
   <div id="tip" role="status" aria-live="polite"></div>
 
-  <script type="module" src="/studio/studio.js?v=20261223-2"></script>
+  <script type="module" src="/studio/studio.js?v=20261227-studio2"></script>
 </body>
 </html>

@@ -62,6 +62,20 @@ export const WINTER_ASSET_HELP = {
     recommendation: '超宽横图 29:1，居中裁切',
     description: '可选覆盖层。未上传时沿用底图。'
   },
+  'decor/makeup-card-full.webp': {
+    label: '七日签到 · 补签卡完整卡面',
+    pages: ['冬日庆典', '七日签到', '雪啾扭蛋屋', '个人空间'],
+    region: '奖池预览、奖励弹窗、背包详情',
+    recommendation: '透明底横版票券 WebP（已内置随包高清卡面，后台上传可即时热替换）',
+    description: '用于七日签到补签卡的完整展示卡面，保持原比例不拉伸。'
+  },
+  'decor/makeup-card-icon.webp': {
+    label: '七日签到 · 补签卡简化图标',
+    pages: ['冬日庆典', '七日签到'],
+    region: '七日签到护照顶部补签卡余额栏',
+    recommendation: '透明底简化图标 WebP（已内置随包高清图标，后台上传可即时热替换）',
+    description: '用于七日签到顶部余额栏的小尺寸补签卡图标，加载失败自动回退默认图标。'
+  },
   'decor/winter-checkin-photo.webp': {
     label: '七日签到 · 拍立得合影',
     pages: ['冬日庆典', '七日签到'],

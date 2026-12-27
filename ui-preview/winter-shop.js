@@ -4,10 +4,15 @@
   const PAGE_SIZE = 8;
   const CATS = [
     { id: '全部', icon: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>' },
-    { id: '收藏', icon: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>' },
-    { id: '数字', icon: '<rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 19h20"/>' },
-    { id: '定制', icon: '<path d="M16 4l4 4L9 19H5v-4z"/>' }
+    { id: '头像框', icon: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/>' },
+    { id: '勋章', icon: '<circle cx="12" cy="9" r="5"/><path d="M9 14l-1.5 7 4.5-2.5L16.5 21 15 14"/>' },
+    { id: '头衔', icon: '<path d="M4 17l2-9 6 4 6-4 2 9z"/>' },
+    { id: '补签/道具', icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 12l2.5 2.5L16 9"/>' },
+    { id: '纪念品', icon: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>' },
+    { id: '实体核销', icon: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M3 8v8l9 4 9-4V8"/>' }
   ];
+  const UNIQUE_COSMETICS = new Set(['avatar_frame', 'medal', 'title']);
+  const KIND_LABELS = { avatar_frame: '头像框', medal: '勋章', title: '头衔', makeup_checkin: '七日补签卡', souvenir: '纪念品', badge: '徽章', jiubi: '啾币', coins: '金币' };
 
   const token = () => sessionStorage.getItem('buzhi-online-token') || '';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -21,7 +26,7 @@
     return 'ws-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
   }
 
-  let items = [], offersByProduct = new Map(), inventoryMap = new Map(), serverTime = '';
+  let items = [], offersByProduct = new Map(), inventoryMap = new Map(), serverTime = '', residentIdentity = null;
   let activeCat = '全部', currentPage = 1, selectedKey = null, liveMode = false, busy = false;
 
   async function api(path, body, needAuth = false) {
@@ -45,14 +50,17 @@
   }
 
   function mapCategory(product) {
-    const s = String(product.series || '') + ' ' + String(product.name || '');
-    if (/定制|专属/.test(s)) return '定制';
-    if (/数字|头像|壁纸|表情|音效|BGM|背景|边框|称号/.test(s) || product.channels?.includes('gacha') && !product.channels?.includes('shop')) return '数字';
-    return '收藏';
+    if (product.kind === 'avatar_frame') return '头像框';
+    if (product.kind === 'medal') return '勋章';
+    if (product.kind === 'title') return '头衔';
+    if (product.kind === 'makeup_checkin' || product.kind === 'coins' || product.kind === 'jiubi') return '补签/道具';
+    return '纪念品';
   }
 
   function filteredItems() {
-    return activeCat === '全部' ? items : items.filter(x => x.category === activeCat);
+    if (activeCat === '全部') return items;
+    if (activeCat === '实体核销') return items.filter(x => x.fulfillment === 'physical');
+    return items.filter(x => x.category === activeCat);
   }
 
   function offerStatus(offer) {
@@ -202,28 +210,68 @@
     banner.append(text, btn);
   }
 
+  function renderTryOnPreview(item) {
+    if (!UNIQUE_COSMETICS.has(item.kind)) return '';
+    const nick = residentIdentity?.nickname || '不吱岛民';
+    const avUrl = residentIdentity?.avatarUrl || null;
+    const curFrame = item.kind === 'avatar_frame' ? item.art : (residentIdentity?.avatarFrame?.image || null);
+    const avInner = avUrl
+      ? '<img class="try-av-img" src="' + esc(avUrl) + '" alt="">'
+      : '<span class="try-av-char">' + esc(Array.from(nick)[0] || '岛') + '</span>';
+    const frameHtml = curFrame ? '<img class="try-av-frame" src="' + esc(curFrame) + '" alt="">' : '';
+    const titleHtml = item.kind === 'title'
+      ? (item.art && !item.isFallback
+        ? '<span class="try-title-plate" style="background-image:url(\'' + esc(item.art) + '\')">' + esc(item.name) + '</span>'
+        : '<span class="try-title-pill">✦ ' + esc(item.name) + '</span>')
+      : (residentIdentity?.title?.name ? '<span class="try-title-pill">✦ ' + esc(residentIdentity.title.name) + '</span>' : '');
+    const medalHtml = item.kind === 'medal'
+      ? '<div class="try-medal-row"><span class="try-medal-chip"><img src="' + esc(item.art) + '" alt=""><span>' + esc(item.name) + '</span></span></div>'
+      : '';
+    return '<div class="d-tryon" aria-label="装扮试穿预览">' +
+      '<div class="try-kicker">✨ 实时试穿预览（购买后自动入衣架）</div>' +
+      '<div class="try-body">' +
+        '<div class="try-av">' + avInner + frameHtml + '</div>' +
+        '<div class="try-info"><strong>' + esc(nick) + '</strong>' + titleHtml + medalHtml + '</div>' +
+      '</div></div>';
+  }
+
   function openDetail(item) {
     const dlg = $('detail-dialog');
     const body = $('d-body');
     const owned = inventoryMap.get(item.productId) || 0;
     const st = item.offer ? offerStatus(item.offer) : null;
     const pending = readPendingOrder();
+    const isUniqueCos = UNIQUE_COSMETICS.has(item.kind);
+    const isPhysical = item.fulfillment === 'physical';
     const pills = [
       '编号 ' + item.number,
-      item.category,
+      KIND_LABELS[item.kind] || item.category,
+      isPhysical ? '📦 实体核销码' : '✦ 虚拟直发',
       ...(item.rarity ? ['稀有度 ' + item.rarity] : []),
       ...(item.series ? [item.series] : []),
       ...(owned ? ['已拥有 × ' + owned] : [])
     ];
     body.innerHTML =
-      '<div class="d-art"><img alt="' + esc(item.name) + '" src="' + esc(item.art) + '"></div>' +
+      '<div class="d-art"><img id="d-main-img" alt="' + esc(item.name) + '" src="' + esc(item.art) + '">' +
+      (item.backArt ? '<button type="button" class="d-flip-btn" id="d-flip-btn">翻看背面</button>' : '') +
+      '</div>' +
       '<h2 class="item-name" style="text-align:center;margin:0">' + esc(item.name) + '</h2>' +
       '<div class="d-meta">' + pills.map(p => '<span class="d-pill">' + esc(p) + '</span>').join('') + '</div>' +
+      renderTryOnPreview(item) +
+      (isPhysical ? '<p class="d-phy-note">📦 线下实体周边：下单扣费后自动生成唯一核销凭证码（保存在「个人空间 · 订单」），无需在此填写敏感收货地址，凭码联系岛主核销发货。</p>' : '') +
       '<div class="d-desc">' + esc(item.description || (liveMode ? '该周边暂无附加说明。' : '周边池占位图鉴，正式上架与兑换条件由后台发布后自动生效。')) + '</div>' +
       '<div class="d-buy" id="d-buy"></div>' +
       '<p class="d-status" id="d-status" role="status"></p>';
-    const img = body.querySelector('img');
+    const img = $('d-main-img');
     img.onerror = () => { img.onerror = null; img.src = item.fallbackArt; };
+    if (item.backArt && $('d-flip-btn')) {
+      let showingBack = false;
+      $('d-flip-btn').onclick = () => {
+        showingBack = !showingBack;
+        img.src = showingBack ? item.backArt : item.art;
+        $('d-flip-btn').textContent = showingBack ? '翻回正面' : '翻看背面';
+      };
+    }
 
     const buyBox = $('d-buy');
     if (pending) {
@@ -231,14 +279,18 @@
         '<p class="d-status">存在未确认订单：「' + esc(pending.itemName) + '」× ' + pending.quantity + '（' + (pending.totalTenths / 10) + ' 金币），已锁定新交易，请先用原请求编号核实结果。</p>' +
         '<button class="detail-button" type="button" id="verify-pending-btn">核实上次兑换结果</button>';
       $('verify-pending-btn').onclick = () => verifyPendingOrder($('d-status'));
-    } else if (liveMode && item.offer) {
-      const maxQty = Math.max(1, Math.min(item.offer.perUserLimit || 1, item.offer.remaining || 1, 100));
+    } else if (liveMode && isUniqueCos && owned > 0) {
       buyBox.innerHTML =
-        '<div class="d-qty"><span>' + esc(st.text) + ' · 每人限购 ' + item.offer.perUserLimit + ' 件</span>' +
-        (st.buyable ? '<label>数量 <input id="buy-qty" type="number" min="1" max="' + maxQty + '" value="1"></label>' : '') +
+        '<p class="d-status" style="color:#2b6a4f;font-weight:700">✓ 你已拥有此装扮，无需重复购买。</p>' +
+        '<a class="detail-button" href="/resident.html#wardrobe" style="text-decoration:none;text-align:center">前往个人空间衣架佩戴 ↗</a>';
+    } else if (liveMode && item.offer) {
+      const maxQty = isUniqueCos ? 1 : Math.max(1, Math.min(item.offer.perUserLimit || 1, item.offer.remaining || 1, 100));
+      buyBox.innerHTML =
+        '<div class="d-qty"><span>' + esc(st.text) + ' · 每人限购 ' + (isUniqueCos ? 1 : item.offer.perUserLimit) + ' 件</span>' +
+        (st.buyable && !isUniqueCos ? '<label>数量 <input id="buy-qty" type="number" min="1" max="' + maxQty + '" value="1"></label>' : '') +
         '</div>' +
         '<button class="detail-button" type="button" id="buy-btn" ' + (st.buyable ? '' : 'disabled') + '>' +
-        (st.buyable ? '报价并兑换' : esc(st.text)) + '</button>';
+        (st.buyable ? (isPhysical ? '报价并兑换核销码' : '报价并兑换') : esc(st.text)) + '</button>';
       const btn = $('buy-btn');
       if (st.buyable) {
         btn.onclick = () => runCheckout(item);
@@ -339,9 +391,31 @@
         requestId: pendingRec.requestId
       }, true);
       savePendingOrder(null);
-      out.textContent = '兑换成功！已获得「' + item.name + '」× ' + r.quantity + '，当前余额 ' + r.coins + ' 金币。';
       await loadData();
       renderAll();
+      const buyBox = $('d-buy');
+      if (r.voucher?.code && buyBox) {
+        buyBox.innerHTML =
+          '<div class="d-voucher">' +
+            '<div><strong>📦 实体周边核销凭证码</strong></div>' +
+            '<div class="d-voucher-code">' + esc(r.voucher.code) + '</div>' +
+            '<div style="font-size:12px;color:#576c8a">已自动保存至「个人空间 · 订单」，凭此码联系岛主核销发货。</div>' +
+            '<div style="display:flex;gap:8px;justify-content:center;margin-top:8px">' +
+              '<button type="button" class="detail-button" id="copy-voucher-btn">复制核销码</button>' +
+              '<a class="detail-button" href="/resident.html" style="text-decoration:none">查看我的订单 ↗</a>' +
+            '</div>' +
+          '</div>';
+        $('copy-voucher-btn').onclick = () => {
+          navigator.clipboard?.writeText(r.voucher.code).then(() => {
+            $('copy-voucher-btn').textContent = '已复制 ✓';
+          }).catch(() => {});
+        };
+      } else if (UNIQUE_COSMETICS.has(item.kind) && buyBox) {
+        buyBox.innerHTML = '<a class="detail-button" href="/resident.html#wardrobe" style="text-decoration:none;text-align:center">立即前往衣架佩戴 ↗</a>';
+      } else if (item.kind === 'makeup_checkin' && buyBox) {
+        buyBox.innerHTML = '<a class="detail-button" href="/winter-checkin.html" style="text-decoration:none;text-align:center">前往七日签到补签 ↗</a>';
+      }
+      out.textContent = '兑换成功！已获得「' + item.name + '」× ' + r.quantity + '，当前余额 ' + r.coins + ' 金币。';
     } catch (e) {
       if (pendingRec && isUncertainError(e)) {
         out.textContent = '网络超时或响应丢失，已保留原请求编号并锁定新交易；请点击「核实上次兑换结果」确认，不会重复扣费。';
@@ -407,19 +481,23 @@
 
     inventoryMap = new Map();
     if (token()) {
-      try {
-        const inv = await api('winter/inventory', null, true);
-        for (const row of (inv.items || [])) inventoryMap.set(row.productId, row.quantity);
-      } catch {}
+      const [inv, cos] = await Promise.all([
+        api('winter/inventory', null, true).catch(() => null),
+        api('winter/cosmetics', null, true).catch(() => null),
+      ]);
+      for (const row of (inv?.items || [])) inventoryMap.set(row.productId, row.quantity);
+      if (cos?.identity) residentIdentity = cos.identity;
     }
 
-    const published = catRes.items || [];
+    const published = (catRes.items || []).filter(p => !p.disabled);
     if (published.length > 0) {
       liveMode = true;
-      $('banner').textContent = '常驻周边商店已接入实时库存与金币账本 · 共 ' + published.length + ' 款已发布周边';
+      const shopCount = published.filter(p => offersByProduct.get(p.id)?.enabled).length;
+      $('banner').textContent = '常驻周边商店已接入实时库存与金币账本 · 共 ' + published.length + ' 款周边（在售 ' + shopCount + ' 款）';
       items = published.map((p, idx) => {
         const fallbackIdx = String((idx % 24) + 1).padStart(2, '0');
-        const fallbackArt = '/assets/winter-pool/icons/' + fallbackIdx + '.png';
+        const fallbackArt = p.kind === 'makeup_checkin' ? '/assets/decor/makeup-card-full.webp' : '/assets/winter-pool/icons/' + fallbackIdx + '.png';
+        const art = p.assets?.thumb || p.assets?.front || fallbackArt;
         return {
           key: p.id,
           productId: p.id,
@@ -428,8 +506,12 @@
           description: p.description || '',
           series: p.series || '',
           rarity: p.rarity || '',
+          kind: p.kind || 'souvenir',
+          fulfillment: p.fulfillment || 'virtual',
           category: mapCategory(p),
-          art: p.assets?.thumb || p.assets?.front || fallbackArt,
+          art,
+          backArt: p.assets?.back || null,
+          isFallback: !p.assets?.thumb && !p.assets?.front,
           fallbackArt,
           offer: offersByProduct.get(p.id) || null
         };
@@ -447,8 +529,12 @@
           description: '',
           series: '',
           rarity: '',
-          category: entry.category,
+          kind: 'souvenir',
+          fulfillment: 'virtual',
+          category: '纪念品',
           art,
+          backArt: null,
+          isFallback: true,
           fallbackArt: art,
           offer: null
         };

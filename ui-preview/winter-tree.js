@@ -38,6 +38,8 @@
   let theme = 'day', motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   let feijiuTimer = 0, feijiuStep = 0, feijiuBubbleTimer = 0, feijiuGreetIdx = 0;
   let fx = null, introInitialized = false, newYearPlayed = false;
+  const audio = window.BuzhiTreeAudio?.create();
+  audio?.setEnabled(false, { persist: false });
 
   // User gesture only: no autoplay on entry. Audio preferences belong to this page.
   const clips = Object.fromEntries(['bloom','shore','bird','wish'].map(k => {
@@ -64,6 +66,7 @@
   }
   function setSound(on) {
     soundOn=on;
+    audio?.setEnabled(on, { persist: false });
     if (!on) { ['bloom','bird','wish'].forEach(stopClip); }
     soundUi();
   }
@@ -168,6 +171,7 @@
       syncFxAssets();
       fx.setTheme(theme);
     }
+    if (audio) audio.setTheme(theme);
   }
 
   function renderFallbackTree(stage = 1) {
@@ -370,6 +374,20 @@
   $('wt-intro-muted').onclick = () => beginIntro(false);
   if ($('wt-intro-skip')) $('wt-intro-skip').onclick = () => fx && fx.skipIntro();
 
+  // 轻点星空或海面空白处绽开钻石星尘涟漪＋五声音阶冰晶风铃
+  if ($('tree-world')) {
+    let lastTapAt = 0;
+    $('tree-world').addEventListener('pointerdown', (e) => {
+      if (!motion || !fx || fx.state.mode !== 'idle') return;
+      if (e.target.closest('button, a, dialog, nav, bzi-site-nav, .scene-panel, .tree-actions, .tree-dock')) return;
+      const now = performance.now();
+      if (now - lastTapAt < 120) return;
+      lastTapAt = now;
+      fx.burstAt(e.clientX, e.clientY);
+      if (audio) audio.playSparkle();
+    });
+  }
+
   function initFx() {
     if (fx || !window.BuzhiTreeFX || !$('tree-fx-stage')) return;
     $('tree-world').classList.add('has-fx');
@@ -395,7 +413,10 @@
       onIntroDone: () => {
         try { localStorage.setItem(INTRO_KEY, '1'); } catch {}
       },
-      onTag: w => openModal('岛民的冬日心愿', w.message, false),
+      onTag: w => {
+        if (audio) audio.playTag();
+        openModal('岛民的冬日心愿', w.message, false);
+      },
     });
     syncFxAssets();
   }

@@ -441,6 +441,8 @@ if(path.startsWith('/api/winter/')||path.startsWith('/api/admin/winter/')){
  else if(path==='/api/admin/winter/products/publish'&&post)data=winterCommerce.publishProduct(b);
  else if(path==='/api/admin/winter/offers/draft'&&post)data=winterCommerce.saveOffer(b);
  else if(path==='/api/admin/winter/offers/publish'&&post)data=winterCommerce.publishOffer(b);
+ else if(path==='/api/admin/winter/orders'&&get){const sp=new URL(req.url,'http://localhost').searchParams;data={items:winterCommerce.adminOrders({status:sp.get('status')||'all',fulfillment:sp.get('fulfillment')||'all',limit:sp.get('limit')||120})}}
+ else if(path==='/api/admin/winter/orders/fulfill'&&post)data=winterCommerce.fulfillOrder(b);
  else if(path==='/api/winter/catalog'&&get)data={items:winterCommerce.catalog()};
  else if(path==='/api/winter/shop/offers'&&get)data={items:winterCommerce.offers(),serverTime:now(),timezone:'Asia/Shanghai'};
  else if(path==='/api/winter/shop/quote'&&post){siteModules.requireOpen('winter_shop');data=winterCommerce.quote(auth(req),b)}

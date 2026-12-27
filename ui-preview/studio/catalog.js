@@ -3,12 +3,14 @@
 
 export const STUDIO_CATEGORIES = [
   { id: 'oc', label: '岛民OC', hint: '来自岛民画廊，遵守创作授权' },
+  { id: 'owned', label: '我的背包', hint: '已解锁的头像框、勋章与纪念品，点击直接入画' },
   { id: 'characters', label: '吱菜角色', hint: '高清透明角色与冬日限定' },
   { id: 'island', label: '肥啾与岛屿', hint: '肥啾、灯塔、小屋与岛标' },
   { id: 'stickers', label: '装饰贴纸', hint: '手绘透明贴纸与可调色印章' },
+  { id: 'shapes', label: '图形元素', hint: '可调色/渐变几何底板、对话气泡与胶带' },
   { id: 'frames', label: '边框', hint: '透明相框、纪念卡与花边' },
-  { id: 'backgrounds', label: '背景', hint: '实景海岛、贝母底色与透明底' },
-  { id: 'text', label: '文字', hint: '站酷快乐体、霞鹜文楷与多种风格' },
+  { id: 'backgrounds', label: '背景', hint: '渐变底色、纹理、实景海岛与透明底' },
+  { id: 'text', label: '文字', hint: '横排、竖排、弧形徽章字与多种字体' },
   { id: 'upload', label: '个人上传', hint: '仅保存在本机浏览器，不上传服务器' },
 ];
 
@@ -58,11 +60,56 @@ export const BG_PALETTE = [
   '#233554',
 ];
 
+export const BG_GRADIENTS = [
+  { label: '冬日贝母', c1: '#e6f3ff', c2: '#efe6fb', angle: 135 },
+  { label: '星夜极光', c1: '#1a2b4c', c2: '#46588c', angle: 160 },
+  { label: '樱霜雾粉', c1: '#fbe8f2', c2: '#dce9fb', angle: 135 },
+  { label: '暖冬奶油', c1: '#fff7e8', c2: '#f6d8e3', angle: 145 },
+  { label: '海湾晴空', c1: '#b8e4f6', c2: '#e9f6ff', angle: 180 },
+  { label: '薄荷冰川', c1: '#d3f3ea', c2: '#d5e6fb', angle: 120 },
+];
+
+export const BG_PATTERNS = [
+  { id: 'none', label: '无纹理' },
+  { id: 'grid', label: '白格纹' },
+  { id: 'dots', label: '波点' },
+  { id: 'stars', label: '微星点' },
+  { id: 'stripes', label: '斜条纹' },
+];
+
+export const SHAPE_PRESETS = [
+  { id: 'rect', name: '圆角卡片', tag: '可调圆角', fill: '#e6f2ff', fill2: '#f1e8fc', useGrad: true, stroke: '#ffffff', strokeW: 4, rx: 18, r: 0.72, w: 240 },
+  { id: 'circle', name: '正圆底板', tag: '徽章底', fill: '#dcebfa', fill2: '#efe7fb', useGrad: true, stroke: '#ffffff', strokeW: 4, rx: 0, r: 1, w: 200 },
+  { id: 'star', name: '五角星', tag: '可调色', fill: '#ffe5a3', fill2: '#ffd080', useGrad: true, stroke: '#ffffff', strokeW: 3, rx: 0, r: 1, w: 140 },
+  { id: 'heart', name: '甜心形状', tag: '可调色', fill: '#ffc2d4', fill2: '#ff9ebb', useGrad: true, stroke: '#ffffff', strokeW: 3, rx: 0, r: 0.94, w: 150 },
+  { id: 'bubble', name: '对话气泡', tag: '配文字', fill: '#ffffff', fill2: '#eef5fe', useGrad: false, stroke: '#88a8d8', strokeW: 3.5, rx: 14, r: 0.72, w: 230 },
+  { id: 'tape', name: '和纸胶带', tag: '半透明', fill: '#b8d7f7', fill2: '#d9ccf7', useGrad: true, stroke: '#ffffff', strokeW: 0, rx: 3, r: 0.3, w: 200, alpha: 0.78 },
+  { id: 'ribbon', name: '标题丝带', tag: '装饰条', fill: '#799dd4', fill2: '#9a8fd6', useGrad: true, stroke: '#ffffff', strokeW: 2.5, rx: 0, r: 0.34, w: 250 },
+  { id: 'diamond', name: '星芒菱形', tag: '点缀', fill: '#ffffff', fill2: '#d5e7ff', useGrad: true, stroke: '#87a8d8', strokeW: 2.5, rx: 0, r: 1, w: 110 },
+];
+
+export const IMAGE_MASKS = [
+  { id: 'none', label: '原图' },
+  { id: 'rounded', label: '圆角卡' },
+  { id: 'circle', label: '正圆' },
+  { id: 'heart', label: '心形' },
+  { id: 'arch', label: '拱门窗' },
+];
+
+export const IMAGE_FILTER_PRESETS = [
+  { id: 'none', label: '原色', brightness: 100, contrast: 100, saturate: 100 },
+  { id: 'winter', label: '冬日冷蓝', brightness: 104, contrast: 106, saturate: 88 },
+  { id: 'cream', label: '奶油柔光', brightness: 108, contrast: 92, saturate: 92 },
+  { id: 'vivid', label: '鲜明印制', brightness: 103, contrast: 112, saturate: 122 },
+  { id: 'retro', label: '复古拍立得', brightness: 104, contrast: 96, saturate: 72 },
+];
+
 export const TEXT_PRESETS = [
   { label: '冬日主标题', text: '不吱岛 · 冬日来信', font: 'zcool', fontSize: 38, fontWeight: 400, color: '#2b4771', outline: '#ffffff', outlineWidth: 3.4, tracking: 1.5, w: 120 },
+  { label: '徽章弧形字', text: 'BUZHI ISLAND · WINTER 2026', font: 'mark', fontSize: 22, fontWeight: 400, color: '#395a8c', outline: '#ffffff', outlineWidth: 2.4, tracking: 2.2, w: 120, textMode: 'arc-up', arcRadius: 145 },
+  { label: '竖排手账签', text: '初雪与海风', font: 'wenkai', fontSize: 26, fontWeight: 400, color: '#355078', outline: '#ffffff', outlineWidth: 2.2, tracking: 2.5, w: 115, textMode: 'vertical' },
   { label: '手账正文', text: '把今天的海风和雪花寄给你', font: 'wenkai', fontSize: 24, fontWeight: 400, color: '#39557e', outline: '#ffffff', outlineWidth: 2.2, tracking: 0.8, w: 115 },
-  { label: '商品名/漫黑', text: 'BUZHI WINTER 2026', font: 'mark', fontSize: 26, fontWeight: 400, color: '#42608f', outline: '#ffffff', outlineWidth: 2.4, tracking: 2.0, w: 115 },
-  { label: '圆体短签', text: '一起上岛吧', font: 'rounded', fontSize: 32, fontWeight: 700, color: '#5678b8', outline: '#fffdf9', outlineWidth: 2.8, tracking: 1, w: 115 },
+  { label: '圆体标签', text: '一起上岛吧', font: 'rounded', fontSize: 30, fontWeight: 700, color: '#2b4771', outline: '#fffdf9', outlineWidth: 0, tracking: 1, w: 115, textBg: true, textBgColor: '#ffffff' },
   { label: '手写落款', text: '2026.12.25 · 不吱岛留念', font: 'hand', fontSize: 22, fontWeight: 400, color: '#5c6f94', outline: '#ffffff', outlineWidth: 2.0, tracking: 0.6, w: 115 },
 ];
 

@@ -76,7 +76,7 @@ button:disabled{cursor:default}
 <nav class="wc-nav" aria-label="七日签到余额">
   <span style="font-weight:700;color:#203863">七日签到护照</span>
   <div class="links">
-    <span class="wc-makeup-pill" id="wc-makeup-pill" aria-label="我的补签卡数量">🎫 补签卡 <b id="wc-makeup-count">—</b></span>
+    <span class="wc-makeup-pill" id="wc-makeup-pill" aria-label="我的补签卡数量"><img src="/assets/decor/makeup-card-icon.webp" alt="" style="height:20px;width:auto;object-fit:contain;display:block" onerror="this.outerHTML='🎫'"><span>补签卡 <b id="wc-makeup-count">—</b></span></span>
     <a href="/winter-gacha.html" class="wc-ticket-pill" id="wc-ticket-pill" aria-label="我的永久扭蛋券"><span id="wc-ticket-icon" class="btk-icon" style="width:20px;height:20px"></span><span>扭蛋券 <b id="wc-ticket-count">—</b></span></a>
   </div>
 </nav>
@@ -144,6 +144,10 @@ button:disabled{cursor:default}
       window.BuzhiTicketUI.applyManifest(m);
       const slot = $('wc-ticket-icon');
       if (slot) slot.replaceWith(Object.assign(window.BuzhiTicketUI.createIcon(20), { id: 'wc-ticket-icon' }));
+    }
+    const mkImg = $('wc-makeup-pill')?.querySelector('img');
+    if (mkImg && m.assets && m.assets['decor/makeup-card-icon.webp']) {
+      mkImg.src = '/assets/decor/makeup-card-icon.webp?v=' + (m.versions?.['decor/makeup-card-icon.webp'] || 1);
     }
     for (const k of ['scene', 'photo', 'window', 'prompt', 'zhizhi', 'caicai']) {
       const p = 'decor/winter-checkin-' + k + '.webp';
