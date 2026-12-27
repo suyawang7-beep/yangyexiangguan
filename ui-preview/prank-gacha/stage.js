@@ -44,12 +44,14 @@ function nightStage(host){
   const knob=ctx.createRadialGradient(-8,110,2,0,120,27);knob.addColorStop(0,'#fff3ec');knob.addColorStop(.24,'#ecacbd');knob.addColorStop(1,'#9976bc');
   ctx.fillStyle=knob;ctx.beginPath();ctx.arc(0,120,25,0,7);ctx.fill();ctx.restore()
  }
- let start=0,last=0,active=null,shown=false,raf=0;
+ let elapsed=0,last=0,active=null,shown=false,raf=0;
  function frame(ms){
-  const t=active?(Date.now()-start)/1000:-1,dt=Math.min(.045,(ms-last)/1000);last=ms;
+  const dt=Math.max(0,Math.min(.045,(ms-last)/1000));last=ms;
+  if(active)elapsed+=dt;
+  const t=active?elapsed:-1;
   ctx.clearRect(0,0,1672,941);
   if(!reduced)for(let n=0;n<3;n++)step(dt/3,t);
-  balls.forEach(b=>draw(b));crank(t);
+  balls.forEach((b,i)=>draw(t<0&&!reduced?{...b,y:b.y-2-2*Math.sin(ms/630+i*.8),a:b.a+.045*Math.sin(ms/950+i)}:b));crank(t);
   if(t>=0&&t<2.5&&!reduced){
    ctx.save();ctx.globalCompositeOperation='screen';
    const glow=ctx.createLinearGradient(0,217,0,390);glow.addColorStop(0,'rgba(243,196,255,'+(.2+.13*Math.sin(t*13))+')');glow.addColorStop(1,'#f5caff00');ctx.fillStyle=glow;ctx.fillRect(530,242,594,180);ctx.restore()
@@ -57,10 +59,10 @@ function nightStage(host){
   if(t>=2.13&&t<3.05){const f=reduced?1:Math.min(1,(t-2.13)*2.1);draw({x:1020,y:676+f*63,a:f*3,c:'#e7d1fa',r:56,i:8},.5+f*.7)}
   if(t>=3.05&&!shown){shown=true;out.innerHTML=active.html;el.classList.add('won');label.textContent=active.demo?'排练试抽 · 不发奖':'冬日庆典 · 结果展示'}
   if(active&&t>=3.05+active.sec){reset();return}
-  if(active)raf=requestAnimationFrame(frame)
+  if(active||!reduced)raf=requestAnimationFrame(frame)
  }
  function reset(){cancelAnimationFrame(raf);active=null;shown=false;out.innerHTML='';label.textContent='冬日庆典 · 扭蛋直播';el.classList.remove('won');frame(performance.now())}
  for(let i=0;i<150;i++)step(.012,-1);
- reset();Promise.all(toys.map(i=>i.decode().catch(()=>{}))).then(()=>{if(!active&&el.isConnected)frame(performance.now())});
- return {play(d){reset();cancelAnimationFrame(raf);active=d;start=d.start;label.textContent=d.demo?'排练试抽 · 不发奖':'冬日庆典 · 开奖中';balls.forEach(b=>{b.vx=Math.random()*840-420;b.vy=-Math.random()*720});frame(performance.now())},reset,destroy(){cancelAnimationFrame(raf);host.innerHTML=''}}
+ reset();Promise.all(toys.map(i=>i.decode().catch(()=>{}))).then(()=>{if(reduced&&!active&&el.isConnected)frame(performance.now())});
+ return {play(d){reset();cancelAnimationFrame(raf);active=d;elapsed=0;label.textContent=d.demo?'排练试抽 · 不发奖':'冬日庆典 · 开奖中';balls.forEach(b=>{b.vx=Math.random()*840-420;b.vy=-Math.random()*720});frame(performance.now())},reset,destroy(){cancelAnimationFrame(raf);host.innerHTML=''}}
 }
