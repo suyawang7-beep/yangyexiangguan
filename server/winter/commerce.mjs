@@ -83,15 +83,22 @@ export function createCommerce({db,tx,now,verify,balanceTenths,debit,audit,asset
  }
  const orders=userId=>db.prepare('SELECT result FROM winter_orders WHERE user_id=? ORDER BY rowid DESC LIMIT 100').all(userId).map(r=>JSON.parse(r.result));
  function adminOrders({status='all',fulfillment='all',limit=120}={}){
-  const rows=db.prepare('SELECT o.user_id AS userId,o.request_id AS requestId,o.offer_id AS offerId,o.quantity,o.result,o.created_at AS createdAt,u.nickname FROM winter_orders o LEFT JOIN users u ON u.id=o.user_id ORDER BY o.rowid DESC LIMIT ?').all(Math.max(1,Math.min(500,Number(limit)||120)));
+  const parsedLimit=Number(limit);
+  const pageSize=Number.isSafeInteger(parsedLimit)&&parsedLimit>0?Math.min(500,parsedLimit):120;
+  const rows=db.prepare(`WITH orders AS (
+   SELECT o.rowid AS sequence,o.user_id AS userId,o.request_id AS requestId,o.offer_id AS offerId,
+          o.quantity,o.result,o.created_at AS createdAt,u.nickname,
+          coalesce(nullif(json_extract(o.result,'$.fulfillment'),''),nullif(json_extract(o.result,'$.product.fulfillment'),''),'virtual') AS fulfillment
+   FROM winter_orders o LEFT JOIN users u ON u.id=o.user_id
+  )
+  SELECT * FROM orders
+  WHERE (?='all' OR fulfillment=?)
+    AND (?='all' OR coalesce(nullif(json_extract(result,'$.voucher.status'),''),CASE WHEN fulfillment='physical' THEN 'pending' ELSE 'virtual' END)=?)
+  ORDER BY sequence DESC LIMIT ?`).all(fulfillment,fulfillment,status,status,pageSize);
   const out=[];
   for(const r of rows){
    const parsed=JSON.parse(r.result);
-   const fType=parsed.fulfillment||parsed.product?.fulfillment||'virtual';
-   const vStatus=parsed.voucher?.status||(fType==='physical'?'pending':'virtual');
-   if(fulfillment!=='all'&&fType!==fulfillment)continue;
-   if(status!=='all'&&vStatus!==status)continue;
-   out.push({userId:r.userId,nickname:r.nickname||r.userId,requestId:r.requestId,offerId:r.offerId,productId:parsed.productId,productName:parsed.product?.name||parsed.productId,kind:parsed.product?.kind||'souvenir',fulfillment:fType,quantity:r.quantity,totalTenths:parsed.totalTenths||0,voucher:parsed.voucher||null,createdAt:r.createdAt});
+   out.push({userId:r.userId,nickname:r.nickname||r.userId,requestId:r.requestId,offerId:r.offerId,productId:parsed.productId,productName:parsed.product?.name||parsed.productId,kind:parsed.product?.kind||'souvenir',fulfillment:r.fulfillment,quantity:r.quantity,totalTenths:parsed.totalTenths||0,voucher:parsed.voucher||null,createdAt:r.createdAt});
   }
   return out;
  }

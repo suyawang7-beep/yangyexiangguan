@@ -160,6 +160,11 @@ try {
   const mkItem = b3.data.inventory.find(x => x.productId === 'shop-makeup-2pack');
   assert.equal(mkItem.quantity, 2);
 
+  // Newer virtual orders must not hide an older shipped order from a short filtered list.
+  const filtered = await api('admin/winter/orders?fulfillment=physical&status=shipped&limit=1', { admin: true });
+  assert.equal(filtered.status, 200);
+  assert.deepEqual(filtered.data.items.map(item => item.requestId), ['req-phy-1']);
+
   console.log('ALL WINTER SHOP 2.0 & PHYSICAL VOUCHER TESTS PASSED (7/7 groups)');
 } finally {
   proc.kill('SIGTERM');

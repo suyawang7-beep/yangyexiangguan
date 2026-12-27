@@ -85,8 +85,10 @@ test('/studio/ routes, real asset library HTTP 200 integrity, and admin-replacea
       assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
     }
 
-    // 2. Verify all 8 categories & every built-in site asset URL resolves with HTTP 200
-    assert.equal(STUDIO_CATEGORIES.length, 8);
+    // 2. Verify every category and each built-in site's asset URL.
+    assert.deepEqual(STUDIO_CATEGORIES.map(({ id }) => id), [
+      'oc', 'owned', 'characters', 'island', 'stickers', 'shapes', 'frames', 'backgrounds', 'text', 'upload',
+    ]);
     assert.equal(CANVAS_PRESETS.length, 6);
     assert.ok(STUDIO_FONTS.zcool && STUDIO_FONTS.wenkai && STUDIO_FONTS.mark && STUDIO_FONTS.rounded);
 
