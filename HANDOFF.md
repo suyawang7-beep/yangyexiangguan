@@ -125,3 +125,6 @@
 
 ### 2026-12-27 首页双星开场部署候选
 仅合并本分支首页相关差异；不直接覆盖生产，不以 main 为基线，不改变奖池、签到、商城、许愿审核或数据库。文件：`ui-preview/winter-tree{.html,.css,.js,-fx.css,-fx.js}`、`ui-preview/buzhi-nav.js`（仅首页可定制浮动栏玻璃色）、`ui-preview/assets/winter-tree/{bloom,shore,bird,wish}.mp3`、`server/index.mjs`（仅四个静态音频路径）。沿 DEPLOYMENT.md 验证与发布；当前会话无腾讯云 SSH 凭据，未部署生产。开发端请以实际最新生产 revision 为基线，合并时检查其他会话是否有后续已发布改动，然后按备份/隔离验收/原子切换流程执行。禁止将测试用素材、数据库或 mock 数据带入生产。
+
+### 2026-12-28 · codex/office-photo-20261228
+同步更新 ui-preview/commissions.html、winter-office.js 和 winter-duo-pages.css。样式由 #w-dlg.photo-preview 限定。保留原素材清单与四类卡图，依次验证初雪合影、灯塔来信、雪夜心愿、初来海湾，测试关闭按钮、遮罩点击及 Escape。截图采用示意数据，未对生产账户做操作。上线前复核后台配置的卡图比例。
