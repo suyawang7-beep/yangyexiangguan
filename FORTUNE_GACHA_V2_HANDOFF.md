@@ -168,3 +168,15 @@ node --test --test-concurrency=1 tests/fortune-gacha-v2-config.mjs tests/fortune
 - 后续并发发布：19:51 另一发布把 `codex/oc-shop-v11-production`（`84ff13f`，父提交 `2e1de86`）部署为当前 release `oc-v11-release-84ff13f3739c7396e9f89725196a4619904061fe`；该版本合并包含本 V2，不是回退。在该版本上复验：`integrity=ok`、71/2/10000、66 素材、库存 345/332、场次 6 个（新场次 `1cbc1e6c` 仍 `catalog=true, enabled=true, remaining=345`），`art-021/041/068/071.webp`、`fx-rarity-ur.webp`、`fate-stage.js`、`fate-show.html` 均 200。
 - 场次级支持独立权重与送审后的权重快照；库存按本次要求为全局库存，历史场次保留各自旧快照库存；不混用冬日扭蛋或 OC 商店库存。
 - 历史未兑现中奖记录保持原状态，可由后台「中奖记录与履行」逐条人工兑现；新抽中的实体/整活任务仍按原状态流处理。
+
+## 10. 正式场次权重与库存调整（2026-12-28 20:38，北京时间）
+
+- 运营指令：将「整活任务及惩罚」19 款可重复整活任务权重提高到 **45%**，每款剩余库存补到至少 **10 次**。
+- 调整前（约 20:36）：正式场次 `used=50`、`remaining=295`、`revision=1`；任务类权重合计 2590 / 10000（25.9%），其中 8 款售罄，实际有效概率合计约 18.7%；任务剩余库存合计 26。
+- 权重处理：任务组 2590 → **4500**；其余四类按原比例从 7410 分摊 5500：虚拟奖励及特殊权益 2707、无厘头及整蛊奖励 2095、实体及福利奖励 513、命运特殊道具 185；合计精确 10000，最大余数法取整，每款均为正整数。
+- 补货：19 款全部为 `kind=voluntary_task`、`user_limit=0`、启用、非无限，逐款补到剩余 10，共补 **164** 次；任务剩余合计 26 → **190**（总库存 40 → 204）；奖池整体库存 345/332 → 509/446。
+- 执行：通过后台 API 完成 19 次 `catalog/stock`、1 次场次 `manage`（权重快照，`revision 1 → 2`，已用 50 / 剩余 295 不变）、1 次 `catalog/weights`（主档同步）；后台审计自动记录。
+- 调整时点备份：`/var/backups/buzhi-production/fortune-adjust-before-20261228T123829Z.sqlite`（`integrity_check=ok`、外键检查通过）；调整报告：`/var/backups/buzhi-production/fortune-adjust-20261228T123849Z.json`。
+- 调整后校验：场次 `revision=2`，五类权重为 4500/2707/2095/513/185，任务类有效概率合计 **45.0%**；19 款任务剩余库存均为 10；主档 71 启用 / 2 停用 / 权重 10000 / 任务类 4500；中奖记录未改写（调整时点仍为 50 条 / 剩余 295）。
+- 操作台提示：场次 revision 已从 1 变为 2，**需点击一次「读取场次」刷新**，否则旧页面提交会返回 409 且不扣额度。后续抽奖会正常消耗库存（每款 10 是调整时点的数量）。
+- 详细表格与审计 JSON：[docs/fortune-gacha-v2/SESSION_ADJUSTMENT_20261228.md](docs/fortune-gacha-v2/SESSION_ADJUSTMENT_20261228.md)、`session-adjustment-20261228.json`、`session-adjustment-20261228-plan.json`。

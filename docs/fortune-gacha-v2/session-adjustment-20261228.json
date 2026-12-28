@@ -1,0 +1,368 @@
+{
+  "at": "2026-12-28T12:38:49.508033+00:00",
+  "session": {
+    "id": "1cbc1e6c-f60f-4b2b-a80f-dd8bb0c267d6",
+    "enabled": true,
+    "revision": 2,
+    "start": "2026-12-28T12:00:00.000Z",
+    "end": "2026-12-31T16:00:00.000Z",
+    "limit": 345,
+    "used": 50,
+    "remaining": 295,
+    "poolCount": 71,
+    "categoryWeights": {
+      "命运特殊道具": 185,
+      "实体及福利奖励": 513,
+      "整活任务及惩罚": 4500,
+      "无厘头及整蛊奖励": 2095,
+      "虚拟奖励及特殊权益": 2707
+    },
+    "taskCount": 19,
+    "taskEffectiveProbabilityPct": 45,
+    "taskStockMin": 10,
+    "taskStockSum": 190
+  },
+  "catalog": {
+    "activeCount": 71,
+    "disabledCount": 2,
+    "weightSum": 10000,
+    "stockTotal": 509,
+    "stockRemaining": 446,
+    "taskCount": 19,
+    "taskWeightSum": 4500,
+    "taskStockRemainingSum": 190,
+    "taskStockMin": 10,
+    "taskStock": [
+      {
+        "id": "p13-nailong-video",
+        "name": "奶龙新年视频",
+        "stock_total": 11,
+        "stock_remaining": 10,
+        "userLimit": 0,
+        "weight": 243
+      },
+      {
+        "id": "p14-host-avatar",
+        "name": "岛主指定头像",
+        "stock_total": 12,
+        "stock_remaining": 10,
+        "userLimit": 0,
+        "weight": 278
+      },
+      {
+        "id": "p15-host-id",
+        "name": "岛主指定ID",
+        "stock_total": 12,
+        "stock_remaining": 10,
+        "userLimit": 0,
+        "weight": 278
+      },
+      {
+        "id": "p16-group-roar",
+        "name": "群内怒吼三声",
+        "stock_total": 13,
+        "stock_remaining": 10,
+        "userLimit": 0,
+        "weight": 469
+      },
+      {
+        "id": "p17-monkey-call",
+        "name": "学猴子叫",
+        "stock_total": 11,
+        "stock_remaining": 10,
+        "userLimit": 0,
+        "weight": 417
+      },
+      {
+        "id": "p18-sing-hug",
+        "name": "唱《要抱抱》",
+        "stock_total": 10,
+        "stock_remaining": 10,
+        "userLimit": 0,
+        "weight": 226
+      },
+      {
+        "id": "p19-sing-cat",
+        "name": "唱《小野猫》",
+        "stock_total": 12,
+        "stock_remaining": 10,
+        "userLimit": 0,
+        "weight": 226
+      },
+      {
+        "id": "fg-058",
+        "name": "是你！小人！说坏话系统",
+        "stock_total": 10,
+        "stock_remaining": 10,
+        "userLimit": 0,
+        "weight": 174
+      },
+      {
+        "id": "fg-059",
+        "name": "是你！谋逆的好兄弟！",
+        "stock_total": 10,
+        "stock_remaining": 10,
+        "userLimit": 0,
+        "weight": 156
+      },
+      {
+        "id": "fg-060",
+        "name": "是你！呸呸的好闺闺！",
+        "stock_total": 10,
+        "stock_remaining": 10,
+        "userLimit": 0,
+        "weight": 156
+      },
+      {
+        "id": "fg-061",
+        "name": "请岛主再赐名！",
+        "stock_total": 10,
+        "stock_remaining": 10,
+        "userLimit": 0,
+        "weight": 174
+      },
+      {
+        "id": "fg-062",
+        "name": "三声表哥",
+        "stock_total": 10,
+        "stock_remaining": 10,
+        "userLimit": 0,
+        "weight": 417
+      },
+      {
+        "id": "fg-063",
+        "name": "三声表弟",
+        "stock_total": 10,
+        "stock_remaining": 10,
+        "userLimit": 0,
+        "weight": 417
+      },
+      {
+        "id": "fg-064",
+        "name": "揪头发",
+        "stock_total": 10,
+        "stock_remaining": 10,
+        "userLimit": 0,
+        "weight": 139
+      },
+      {
+        "id": "fg-065",
+        "name": "拔三根腿毛",
+        "stock_total": 11,
+        "stock_remaining": 10,
+        "userLimit": 0,
+        "weight": 104
+      },
+      {
+        "id": "fg-066",
+        "name": "发征婚视频",
+        "stock_total": 10,
+        "stock_remaining": 10,
+        "userLimit": 0,
+        "weight": 87
+      },
+      {
+        "id": "fg-067",
+        "name": "今天我是麦当劳（改名任务）",
+        "stock_total": 11,
+        "stock_remaining": 10,
+        "userLimit": 0,
+        "weight": 278
+      },
+      {
+        "id": "fg-068",
+        "name": "立刻去群里噗呲打次",
+        "stock_total": 10,
+        "stock_remaining": 10,
+        "userLimit": 0,
+        "weight": 139
+      },
+      {
+        "id": "fg-069",
+        "name": "立刻去群里唱《Superman》",
+        "stock_total": 11,
+        "stock_remaining": 10,
+        "userLimit": 0,
+        "weight": 122
+      }
+    ]
+  },
+  "restocked": [
+    {
+      "id": "p13-nailong-video",
+      "name": "奶龙新年视频",
+      "beforeRemaining": 1,
+      "beforeTotal": 2,
+      "afterRemaining": 10,
+      "afterTotal": 11,
+      "added": 9
+    },
+    {
+      "id": "p14-host-avatar",
+      "name": "岛主指定头像",
+      "beforeRemaining": 0,
+      "beforeTotal": 2,
+      "afterRemaining": 10,
+      "afterTotal": 12,
+      "added": 10
+    },
+    {
+      "id": "p15-host-id",
+      "name": "岛主指定ID",
+      "beforeRemaining": 0,
+      "beforeTotal": 2,
+      "afterRemaining": 10,
+      "afterTotal": 12,
+      "added": 10
+    },
+    {
+      "id": "p16-group-roar",
+      "name": "群内怒吼三声",
+      "beforeRemaining": 0,
+      "beforeTotal": 3,
+      "afterRemaining": 10,
+      "afterTotal": 13,
+      "added": 10
+    },
+    {
+      "id": "p17-monkey-call",
+      "name": "学猴子叫",
+      "beforeRemaining": 2,
+      "beforeTotal": 3,
+      "afterRemaining": 10,
+      "afterTotal": 11,
+      "added": 8
+    },
+    {
+      "id": "p18-sing-hug",
+      "name": "唱《要抱抱》",
+      "beforeRemaining": 2,
+      "beforeTotal": 2,
+      "afterRemaining": 10,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "p19-sing-cat",
+      "name": "唱《小野猫》",
+      "beforeRemaining": 0,
+      "beforeTotal": 2,
+      "afterRemaining": 10,
+      "afterTotal": 12,
+      "added": 10
+    },
+    {
+      "id": "fg-058",
+      "name": "是你！小人！说坏话系统",
+      "beforeRemaining": 2,
+      "beforeTotal": 2,
+      "afterRemaining": 10,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-059",
+      "name": "是你！谋逆的好兄弟！",
+      "beforeRemaining": 2,
+      "beforeTotal": 2,
+      "afterRemaining": 10,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-060",
+      "name": "是你！呸呸的好闺闺！",
+      "beforeRemaining": 2,
+      "beforeTotal": 2,
+      "afterRemaining": 10,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-061",
+      "name": "请岛主再赐名！",
+      "beforeRemaining": 2,
+      "beforeTotal": 2,
+      "afterRemaining": 10,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-062",
+      "name": "三声表哥",
+      "beforeRemaining": 2,
+      "beforeTotal": 2,
+      "afterRemaining": 10,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-063",
+      "name": "三声表弟",
+      "beforeRemaining": 2,
+      "beforeTotal": 2,
+      "afterRemaining": 10,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-064",
+      "name": "揪头发",
+      "beforeRemaining": 2,
+      "beforeTotal": 2,
+      "afterRemaining": 10,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-065",
+      "name": "拔三根腿毛",
+      "beforeRemaining": 1,
+      "beforeTotal": 2,
+      "afterRemaining": 10,
+      "afterTotal": 11,
+      "added": 9
+    },
+    {
+      "id": "fg-066",
+      "name": "发征婚视频",
+      "beforeRemaining": 2,
+      "beforeTotal": 2,
+      "afterRemaining": 10,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-067",
+      "name": "今天我是麦当劳（改名任务）",
+      "beforeRemaining": 1,
+      "beforeTotal": 2,
+      "afterRemaining": 10,
+      "afterTotal": 11,
+      "added": 9
+    },
+    {
+      "id": "fg-068",
+      "name": "立刻去群里噗呲打次",
+      "beforeRemaining": 2,
+      "beforeTotal": 2,
+      "afterRemaining": 10,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-069",
+      "name": "立刻去群里唱《Superman》",
+      "beforeRemaining": 1,
+      "beforeTotal": 2,
+      "afterRemaining": 10,
+      "afterTotal": 11,
+      "added": 9
+    }
+  ],
+  "policy": {
+    "targetTaskCategoryWeight": 4500,
+    "minTaskStock": 10,
+    "method": "task group scaled to 4500; other groups scaled proportionally to 5500; largest-remainder integer allocation"
+  }
+}
