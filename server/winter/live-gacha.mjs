@@ -10,7 +10,7 @@ export function createLiveGacha({db,tx,now,verify,audit,grant}) {
       request TEXT NOT NULL, signature TEXT NOT NULL, session TEXT NOT NULL, recipient TEXT NOT NULL,
       result TEXT NOT NULL, state TEXT NOT NULL, UNIQUE(operator,request));
   `)
-  const catalog = createFortuneCatalog({ db, tx, now, audit, fail })
+  const catalog = createFortuneCatalog({ db, tx, now, audit, fail, validateVirtual: (id) => !!grant?.validate?.(id) })
   const assetFile = (row, fallback = '') => catalog.assetFor(row?.asset_id)?.file || row?.asset_file || fallback
   function settlePrize(prize, recipientId, drawId) {
     if (prize.kind === 'virtual') {
@@ -63,7 +63,9 @@ export function createLiveGacha({db,tx,now,verify,audit,grant}) {
           userLimit: row?.user_limit ?? p.userLimit ?? 0,
           requiresManual: !!(row?.requires_manual ?? p.requiresManual),
           skippable: !!(row?.skippable ?? p.skippable ?? 1),
-          baseReward: !!(row?.base_reward ?? p.baseReward)
+          baseReward: !!(row?.base_reward ?? p.baseReward),
+          effectType: row?.effect_type ?? p.effectType ?? 'auto',
+          rewardContent: row?.reward_content ?? p.rewardContent ?? ''
         }
       })
     }
@@ -114,7 +116,7 @@ export function createLiveGacha({db,tx,now,verify,audit,grant}) {
           if (p.kind==='virtual' && p.product_id && !productSnapshot && grant?.snapshot) fail(400,`奖品「${p.name}」的发放快照无法生成`)
           return {id:p.id,name:p.name,category:p.category,rarity:p.rarity,weight:p.weight,stock:p.unlimited?0:p.stock_remaining,
             kind:p.kind,asset:assetFile(p),assetId:p.asset_id||null,productId:p.kind==='virtual'?p.product_id:null,
-            unlimited:!!p.unlimited,userLimit:p.user_limit,requiresManual:!!p.requires_manual,skippable:!!p.skippable,baseReward:!!p.base_reward,grantAmount:p.grant_amount,
+            unlimited:!!p.unlimited,userLimit:p.user_limit,requiresManual:!!p.requires_manual,skippable:!!p.skippable,baseReward:!!p.base_reward,grantAmount:p.grant_amount,effectType:p.effect_type||'auto',rewardContent:p.reward_content||'',
             ...(productSnapshot?{grant:productSnapshot}:{})}
         })
         snapshot={targets:(base.targets||[]),ratio:(base.ratio||[])}
@@ -209,7 +211,7 @@ export function createLiveGacha({db,tx,now,verify,audit,grant}) {
           const probabilityPct=effective.probabilities.get(prizeId)||0
           const prize={...p,name:row.name,category:row.category,rarity:row.rarity,asset:assetFile(row,p.asset||''),assetId:row.asset_id||null,
             stock:row.unlimited?0:row.stock_remaining,stockUnlimited:!!row.unlimited,userLimit:row.user_limit,requiresManual:!!row.requires_manual,
-            skippable:!!row.skippable,baseReward:!!row.base_reward,grantAmount:row.grant_amount,probabilityPct}
+            skippable:!!row.skippable,baseReward:!!row.base_reward,grantAmount:row.grant_amount,effectType:row.effect_type||'auto',rewardContent:row.reward_content||'',probabilityPct}
           const result={id,sessionId:s.id,revision:s.revision,prize,time,probabilityPct,effectiveWeight:effective.effective.get(prizeId)||0,totalWeight:effective.total}
           const state=settlePrize(prize,b.recipientId,id)
           insert.run(id,actor,requestAt(i),signature,s.id,b.recipientId,JSON.stringify(result),state)
@@ -273,9 +275,23 @@ export function createLiveGacha({db,tx,now,verify,audit,grant}) {
       if(!Number.isSafeInteger(total)||total<Math.max(1,s.used)||(b.limit!==undefined&&total>500))fail(400,'场次总额须在 1–500 之间且不能低于已用次数')
       const raw=JSON.parse(db.prepare('SELECT config FROM live_gacha_sessions WHERE id=?').get(s.id).config)
       const config={...raw,enabled:b.enabled,revision:s.revision+1}
+      let weightsChanged=false
       if(!s.catalog)config.pool=pool
+      else if(b.weights!==undefined){
+        if(!b.weights||typeof b.weights!=='object'||Array.isArray(b.weights))fail(400,'场次权重配置格式无效')
+        const nextWeights=new Map((raw.pool||[]).map(p=>[p.id,p.weight]))
+        for(const [id,value] of Object.entries(b.weights)){
+          if(!nextWeights.has(id))fail(400,'场次权重包含不存在的奖品：'+id)
+          if(!Number.isSafeInteger(value)||value<0||value>10000)fail(400,'场次奖品权重须为 0–10000 的整数基点')
+          nextWeights.set(id,value)
+        }
+        const sum=(raw.pool||[]).reduce((n,p)=>n+nextWeights.get(p.id),0)
+        if(sum!==10000)fail(400,'场次奖池权重合计须为 10000，当前 '+sum)
+        config.pool=(raw.pool||[]).map(p=>({...p,weight:nextWeights.get(p.id)}))
+        weightsChanged=true
+      }
       db.prepare('UPDATE live_gacha_sessions SET config=?,remaining=? WHERE id=?').run(JSON.stringify(config),total-s.used,s.id)
-      audit('live-gacha.manage',{session:s.id,enabled:b.enabled,previousLimit:s.limit,limit:total})
+      audit('live-gacha.manage',{session:s.id,enabled:b.enabled,previousLimit:s.limit,limit:total,weightsChanged})
       return get(s.id)
     })
   }
@@ -297,7 +313,7 @@ export function createLiveGacha({db,tx,now,verify,audit,grant}) {
       if(!p||!row||!row.enabled)fail(409,'奖池配置已更新')
       const probabilityPct=effective.probabilities.get(prizeId)||0
       const prize={...p,name:row.name,category:row.category,rarity:row.rarity,asset:assetFile(row,p.asset||''),assetId:row.asset_id||null,
-        stock:row.unlimited?0:row.stock_remaining,stockUnlimited:!!row.unlimited,grantAmount:row.grant_amount,probabilityPct}
+        stock:row.unlimited?0:row.stock_remaining,stockUnlimited:!!row.unlimited,grantAmount:row.grant_amount,effectType:row.effect_type||'auto',rewardContent:row.reward_content||'',probabilityPct}
       return {test:true,sessionId:s.id,revision:s.revision,time,prize,probabilityPct,effectiveWeight:effective.effective.get(prizeId)||0,totalWeight:effective.total}
     }
     const sold=new Map(db.prepare("SELECT json_extract(result,'$.prize.id') AS id,COUNT(*) AS count FROM live_gacha_draws WHERE session=? GROUP BY 1").all(s.id).map(p=>[p.id,p.count]))
@@ -323,6 +339,7 @@ export function createLiveGacha({db,tx,now,verify,audit,grant}) {
   const sessions=()=>db.prepare('SELECT id FROM live_gacha_sessions ORDER BY rowid DESC LIMIT 100').all().map(r=>get(r.id))
   return {bind,publish,roll,preview,operator,get,sessions,manage,records,recordsPage,handle,
     catalog, catalogView:()=>catalog.view(), importCatalog:(b)=>catalog.importCatalog(b), setCatalogStock:(b)=>catalog.setStock(b),
+    updateCatalogItem:(b)=>catalog.updateItem(b), updateCatalogWeights:(b)=>catalog.updateWeights(b),
     saveCatalogAsset:(b)=>catalog.saveAsset(b), setCatalogItemAsset:(b)=>catalog.setItemAsset(b),
     ledger:()=>catalog.ledgerRows(), entitlements:()=>catalog.entitlementRows(), manageEntitlement:(b)=>catalog.manageEntitlement(b)}
 }

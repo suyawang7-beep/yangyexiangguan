@@ -122,9 +122,9 @@ ${Object.entries(rarities).sort((a, b) => b[1].weight - a[1].weight).map(([rarit
 
 ## 单款明细
 
-| # | 交接号 | ID | 奖品 | 分类 | 稀有度 | 发放方式 | 权重(1/10000) | 概率 | 总库存 | 剩余 | 素材ID |
-|---:|---|---|---|---|---|---|---:|---:|---:|---:|---|
-${prizes.map((p, i) => `| ${i + 1} | ${p.handoffNo || ''} | \`${p.id}\` | ${p.name} | ${p.category} | ${p.rarity} | ${p.kind}${p.grantAmount ? '/' + p.grantAmount : ''} | ${p.weight} | ${(p.weight / 100).toFixed(2)}% | ${p.stock} | ${p.remainingStock ?? p.stock} | \`${p.assetId || ''}\` |`).join('\n')}
+| # | 交接号 | ID | 奖品 | 分类 | 稀有度 | 发放方式 | 权重(1/10000) | 概率 | 总库存 | 剩余 | 特效 | 实际奖励内容 | 素材ID |
+|---:|---|---|---|---|---|---|---:|---:|---:|---:|---|---|---|
+${prizes.map((p, i) => `| ${i + 1} | ${p.handoffNo || ''} | \`${p.id}\` | ${p.name} | ${p.category} | ${p.rarity} | ${p.kind}${p.grantAmount ? '/' + p.grantAmount : ''} | ${p.weight} | ${(p.weight / 100).toFixed(2)}% | ${p.stock} | ${p.remainingStock ?? p.stock} | ${p.effectType || 'auto'} | ${p.rewardContent || ''} | \`${p.assetId || ''}\` |`).join('\n')}
 
 ## 校验说明
 

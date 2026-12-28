@@ -6,7 +6,7 @@ const ASSET_ID_RE = /^[a-z0-9][a-z0-9-]{0,59}$/
 const ASSET_FILE_RE = /^[a-z0-9][a-z0-9._/-]{0,159}$/i
 const KINDS = new Set(['physical', 'voluntary_task', 'virtual', 'special', 'coins', 'jiubi'])
 
-export function createFortuneCatalog({ db, tx, now, audit, fail = (status, msg) => { throw Object.assign(new Error(msg), { status }) } }) {
+export function createFortuneCatalog({ db, tx, now, audit, fail = (status, msg) => { throw Object.assign(new Error(msg), { status }) }, validateVirtual }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS fortune_gacha_prizes (
       id TEXT PRIMARY KEY,
@@ -29,8 +29,11 @@ export function createFortuneCatalog({ db, tx, now, audit, fail = (status, msg) 
       skippable INTEGER NOT NULL DEFAULT 1,
       base_reward INTEGER NOT NULL DEFAULT 0,
       grant_amount INTEGER NOT NULL DEFAULT 0,
+      effect_type TEXT NOT NULL DEFAULT 'auto',
+      reward_content TEXT NOT NULL DEFAULT '',
       enabled INTEGER NOT NULL DEFAULT 1,
       sort_order INTEGER NOT NULL DEFAULT 0,
+      revision INTEGER NOT NULL DEFAULT 1,
       source TEXT NOT NULL DEFAULT 'import',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
@@ -72,9 +75,16 @@ export function createFortuneCatalog({ db, tx, now, audit, fail = (status, msg) 
     );
   `)
 
-  // Forward-compatible additive column for databases created by an earlier V2 build.
-  if (!db.prepare('PRAGMA table_info(fortune_gacha_prizes)').all().some((column) => column.name === 'grant_amount')) {
-    db.exec('ALTER TABLE fortune_gacha_prizes ADD COLUMN grant_amount INTEGER NOT NULL DEFAULT 0')
+  // Forward-compatible additive columns for databases created by an earlier V2 build.
+  const prizeColumns = new Set(db.prepare('PRAGMA table_info(fortune_gacha_prizes)').all().map((column) => column.name))
+  const additiveColumns = {
+    grant_amount: 'INTEGER NOT NULL DEFAULT 0',
+    effect_type: "TEXT NOT NULL DEFAULT 'auto'",
+    reward_content: "TEXT NOT NULL DEFAULT ''",
+    revision: 'INTEGER NOT NULL DEFAULT 1',
+  }
+  for (const [name, ddl] of Object.entries(additiveColumns)) {
+    if (!prizeColumns.has(name)) db.exec(`ALTER TABLE fortune_gacha_prizes ADD COLUMN ${name} ${ddl}`)
   }
   const integer = (value, min, max) => Number.isInteger(value) && value >= min && value <= max
   const clean = (value) => String(value ?? '').trim()
@@ -195,6 +205,8 @@ export function createFortuneCatalog({ db, tx, now, audit, fail = (status, msg) 
       skippable: bool(raw.skippable, true) ? 1 : 0,
       baseReward: bool(raw.baseReward ?? raw.isBaseReward, false) ? 1 : 0,
       grantAmount,
+      effectType: (/^[a-z0-9_-]{1,40}$/.test(clean(raw.effectType || raw.effect_type || 'auto').toLowerCase()) ? clean(raw.effectType || raw.effect_type || 'auto').toLowerCase() : 'auto'),
+      rewardContent: clampText(raw.rewardContent || raw.reward_content || '', 500),
       enabled: disabled ? 0 : (raw.enabled === false ? 0 : 1),
       sortOrder: integer(raw.sortOrder, 0, 100000) ? raw.sortOrder : index,
       source: clean(raw.source) || (disabled ? 'legacy-disabled' : 'import'),
@@ -330,19 +342,19 @@ export function createFortuneCatalog({ db, tx, now, audit, fail = (status, msg) 
           const keptRemaining = existing.stock_remaining
           const total = Math.max(item.stockTotal, keptRemaining)
           db.prepare(`UPDATE fortune_gacha_prizes SET name=?,category=?,rarity=?,weight=?,stock_total=?,unlimited=?,kind=?,product_id=?,asset_id=?,asset_file=?,
-            description=?,reveal_text=?,user_limit=?,expires_days=?,requires_manual=?,skippable=?,base_reward=?,grant_amount=?,enabled=?,sort_order=?,source=?,updated_at=? WHERE id=?`)
+            description=?,reveal_text=?,user_limit=?,expires_days=?,requires_manual=?,skippable=?,base_reward=?,grant_amount=?,effect_type=?,reward_content=?,enabled=?,sort_order=?,source=?,updated_at=?,revision=revision+1 WHERE id=?`)
             .run(item.name, item.category, item.rarity, item.weight, total, item.unlimited, item.kind, item.productId, item.assetId, item.assetFile,
-              item.description, item.revealText, item.userLimit, item.expiresDays, item.requiresManual, item.skippable, item.baseReward, item.grantAmount, item.enabled,
+              item.description, item.revealText, item.userLimit, item.expiresDays, item.requiresManual, item.skippable, item.baseReward, item.grantAmount, item.effectType, item.rewardContent, item.enabled,
               item.sortOrder, item.source, time, item.id)
           stats.updated++
           if (keptRemaining !== item.stockRemaining) stats.preservedRemaining++
         } else {
           db.prepare(`INSERT INTO fortune_gacha_prizes(id,name,category,rarity,weight,stock_total,stock_remaining,unlimited,kind,product_id,asset_id,asset_file,
-            description,reveal_text,user_limit,expires_days,requires_manual,skippable,base_reward,grant_amount,enabled,sort_order,source,created_at,updated_at)
-            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+            description,reveal_text,user_limit,expires_days,requires_manual,skippable,base_reward,grant_amount,effect_type,reward_content,enabled,sort_order,revision,source,created_at,updated_at)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
             .run(item.id, item.name, item.category, item.rarity, item.weight, item.stockTotal, item.stockRemaining, item.unlimited, item.kind, item.productId,
               item.assetId, item.assetFile, item.description, item.revealText, item.userLimit, item.expiresDays, item.requiresManual, item.skippable,
-              item.baseReward, item.grantAmount, item.enabled, item.sortOrder, item.source, time, time)
+              item.baseReward, item.grantAmount, item.effectType, item.rewardContent, item.enabled, item.sortOrder, 1, item.source, time, time)
           stats.inserted++
           if (item.legacyStockSource) stats.legacyRemainingApplied++
         }
@@ -414,6 +426,83 @@ export function createFortuneCatalog({ db, tx, now, audit, fail = (status, msg) 
     return db.prepare('SELECT * FROM fortune_gacha_entitlements WHERE id=?').get(id)
   }
 
+  function updateWeights(body = {}) {
+    if (body.confirmed !== true) fail(400, '请确认权重变更')
+    if (!body.weights || typeof body.weights !== 'object' || Array.isArray(body.weights)) fail(400, '权重配置格式无效')
+    const all = rows()
+    const byId = new Map(all.map((row) => [row.id, row]))
+    const changes = []
+    for (const [id, value] of Object.entries(body.weights)) {
+      const row = byId.get(id)
+      if (!row) fail(404, `未找到奖品：${id}`)
+      if (!integer(value, 0, 10000)) fail(400, `奖品「${row.name}」权重须为 0–10000 的整数基点`)
+      if (row.enabled && value < 1) fail(400, `启用奖品「${row.name}」权重须大于 0`)
+      changes.push([row, value])
+    }
+    if (!changes.length) fail(400, '请至少修改一款奖品的权重')
+    const next = new Map(all.map((row) => [row.id, row.weight]))
+    for (const [row, value] of changes) next.set(row.id, value)
+    const sum = all.filter((row) => row.enabled).reduce((total, row) => total + next.get(row.id), 0)
+    if (sum !== 10000) fail(400, `启用奖品权重合计须为 10000，当前 ${sum}`)
+    return tx(() => {
+      const time = now()
+      for (const [row, value] of changes) {
+        db.prepare('UPDATE fortune_gacha_prizes SET weight=?,revision=revision+1,updated_at=? WHERE id=?').run(value, time, row.id)
+      }
+      audit?.('fortune-gacha.weights', { weights: Object.fromEntries(changes.map(([row, value]) => [row.id, value])) })
+      return view()
+    })
+  }
+
+  function updateItem(body = {}) {
+    if (body.confirmed !== true) fail(400, '请确认奖品变更')
+    const id = clean(body.id)
+    const row = rowById(id)
+    if (!row) fail(404, '未找到奖品')
+    if (!integer(body.revision, 1, 1000000000) || body.revision !== row.revision) fail(409, '奖品配置已更新，请刷新后重试')
+    const merged = {
+      id: row.id,
+      name: body.name ?? row.name,
+      category: body.category ?? row.category,
+      rarity: body.rarity ?? row.rarity,
+      weight: row.weight,
+      stock: row.stock_total,
+      remainingStock: row.stock_remaining,
+      unlimited: !!row.unlimited,
+      kind: body.kind ?? row.kind,
+      productId: body.productId !== undefined ? body.productId : row.product_id,
+      assetId: row.asset_id,
+      assetFile: row.asset_file,
+      description: body.description !== undefined ? body.description : row.description,
+      revealText: body.revealText !== undefined ? body.revealText : row.reveal_text,
+      userLimit: body.userLimit !== undefined ? body.userLimit : row.user_limit,
+      expiresDays: body.expiresDays !== undefined ? body.expiresDays : row.expires_days,
+      requiresManual: body.requiresManual !== undefined ? body.requiresManual : !!row.requires_manual,
+      skippable: body.skippable !== undefined ? body.skippable : !!row.skippable,
+      baseReward: body.baseReward !== undefined ? body.baseReward : !!row.base_reward,
+      grantAmount: body.grantAmount !== undefined ? body.grantAmount : row.grant_amount,
+      effectType: body.effectType !== undefined ? body.effectType : row.effect_type,
+      rewardContent: body.rewardContent !== undefined ? body.rewardContent : row.reward_content,
+      enabled: body.enabled !== undefined ? body.enabled : !!row.enabled,
+      sortOrder: body.sortOrder !== undefined ? body.sortOrder : row.sort_order,
+      source: row.source,
+    }
+    const next = normalizeItem(merged, 1)
+    if (rows().some((item) => item.id !== id && nameKey(item.name) === nameKey(next.name))) fail(400, `奖品名称「${next.name}」已存在`)
+    if (next.kind === 'virtual' && !next.productId) fail(400, '虚拟入库奖品须指定正式商品 ID')
+    if (next.kind === 'virtual' && validateVirtual && !validateVirtual(next.productId)) fail(400, '虚拟入库奖品绑定的正式商品未发布或不可用')
+    const activeSum = rows().reduce((total, item) => total + ((item.id === id ? next.enabled : item.enabled) ? item.weight : 0), 0)
+    if (activeSum !== 10000) fail(400, `启用奖品权重合计须为 10000，当前 ${activeSum}；请先通过权重表调整后再停用/启用奖品`)
+    return tx(() => {
+      db.prepare(`UPDATE fortune_gacha_prizes SET name=?,category=?,rarity=?,kind=?,product_id=?,description=?,reveal_text=?,user_limit=?,expires_days=?,
+        requires_manual=?,skippable=?,base_reward=?,grant_amount=?,effect_type=?,reward_content=?,enabled=?,sort_order=?,revision=revision+1,updated_at=? WHERE id=?`)
+        .run(next.name, next.category, next.rarity, next.kind, next.productId, next.description, next.revealText, next.userLimit, next.expiresDays,
+          next.requiresManual, next.skippable, next.baseReward, next.grantAmount, next.effectType, next.rewardContent, next.enabled, next.sortOrder, now(), id)
+      audit?.('fortune-gacha.item.update', { id, name: next.name, rarity: next.rarity, kind: next.kind, effectType: next.effectType })
+      return rowById(id)
+    })
+  }
+
   function setStock(body = {}) {
     if (body.confirmed !== true) fail(400, '请确认库存变更')
     const id = clean(body.id)
@@ -426,7 +515,7 @@ export function createFortuneCatalog({ db, tx, now, audit, fail = (status, msg) 
     if (remaining > total) fail(400, '剩余库存不能大于总库存')
     const unlimited = body.unlimited === undefined ? row.unlimited : (body.unlimited === true ? 1 : 0)
     return tx(() => {
-      db.prepare('UPDATE fortune_gacha_prizes SET stock_total=?,stock_remaining=?,unlimited=?,updated_at=? WHERE id=?').run(total, remaining, unlimited, now(), id)
+      db.prepare('UPDATE fortune_gacha_prizes SET stock_total=?,stock_remaining=?,unlimited=?,revision=revision+1,updated_at=? WHERE id=?').run(total, remaining, unlimited, now(), id)
       audit?.('fortune-gacha.catalog.stock', { id, previousTotal: row.stock_total, previousRemaining: row.stock_remaining, total, remaining, unlimited })
       return rowById(id)
     })
@@ -459,9 +548,9 @@ export function createFortuneCatalog({ db, tx, now, audit, fail = (status, msg) 
       const assetId = clean(body.assetId)
       const asset = assetFor(assetId)
       if (!asset) fail(404, '未找到素材')
-      db.prepare('UPDATE fortune_gacha_prizes SET asset_id=?,asset_file=NULL,updated_at=? WHERE id=?').run(assetId, now(), itemId)
+      db.prepare('UPDATE fortune_gacha_prizes SET asset_id=?,asset_file=NULL,revision=revision+1,updated_at=? WHERE id=?').run(assetId, now(), itemId)
     } else {
-      db.prepare('UPDATE fortune_gacha_prizes SET asset_id=NULL,asset_file=NULL,updated_at=? WHERE id=?').run(now(), itemId)
+      db.prepare('UPDATE fortune_gacha_prizes SET asset_id=NULL,asset_file=NULL,revision=revision+1,updated_at=? WHERE id=?').run(now(), itemId)
     }
     audit?.('fortune-gacha.item.asset', { itemId, assetId: body.assetId || null })
     return rowById(itemId)
@@ -549,6 +638,9 @@ export function createFortuneCatalog({ db, tx, now, audit, fail = (status, msg) 
           unlimited: !!row.unlimited,
           baseReward: !!row.base_reward,
           grantAmount: row.grant_amount,
+          effectType: row.effect_type || 'auto',
+          rewardContent: row.reward_content || '',
+          revision: row.revision || 1,
           userLimit: row.user_limit,
           expiresDays: row.expires_days,
           requiresManual: !!row.requires_manual,
@@ -562,5 +654,5 @@ export function createFortuneCatalog({ db, tx, now, audit, fail = (status, msg) 
     }
   }
 
-  return { rows, activeRows, rowById, view, importCatalog, setStock, saveAsset, setItemAsset, recordCurrency, recordEntitlement, ledgerRows, entitlementRows, manageEntitlement, assetFor, assetRows, settings, effectiveWeights, legacyStock, legacyCanonical, nameKey }
+  return { rows, activeRows, rowById, view, importCatalog, setStock, updateItem, updateWeights, saveAsset, setItemAsset, recordCurrency, recordEntitlement, ledgerRows, entitlementRows, manageEntitlement, assetFor, assetRows, settings, effectiveWeights, legacyStock, legacyCanonical, nameKey }
 }

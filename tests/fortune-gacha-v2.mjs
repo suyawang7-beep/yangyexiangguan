@@ -142,6 +142,39 @@ test('权重、分类、数量校验失败时不写入任何主档数据', () =>
   db.close()
 })
 
+test('后台可逐款修改稀有度、特效、实际奖励内容与权重，并保持权重合计', () => {
+  const db = makeDb()
+  const g = makeGacha(db)
+  g.importCatalog({
+    version: 2, confirmed: true,
+    prizes: [
+      { id: 'base-a', name: '基础金币 A', category: '测试', rarity: 'N', weight: 8000, stock: 10, kind: 'physical' },
+      { id: 'base-b', name: '基础金币 B', category: '测试', rarity: 'N', weight: 1000, stock: 10, kind: 'physical' },
+      { id: 'rare', name: '稀有', category: '测试', rarity: 'SR', weight: 1000, stock: 5, kind: 'physical' },
+    ],
+    soldOutRedistribution: { ids: ['base-a', 'base-b'], ratio: [8, 5] },
+  })
+  const before = g.catalogView().items.find((item) => item.id === 'rare')
+  const updated = g.updateCatalogItem({
+    id: 'rare', revision: before.revision, rarity: 'UR', effectType: 'glow', rewardContent: '实际奖励：稀有纪念品', description: '后台编辑测试', confirmed: true,
+  })
+  assert.equal(updated.rarity, 'UR')
+  assert.equal(updated.effect_type, 'glow')
+  assert.equal(updated.reward_content, '实际奖励：稀有纪念品')
+  assert.equal(updated.description, '后台编辑测试')
+  assert.equal(updated.revision, before.revision + 1)
+  const afterWeights = g.updateCatalogWeights({ weights: { 'base-a': 7000, 'base-b': 1500, rare: 1500 }, confirmed: true })
+  assert.equal(afterWeights.items.find((item) => item.id === 'base-a').weight, 7000)
+  assert.equal(afterWeights.items.find((item) => item.id === 'base-b').weight, 1500)
+  assert.equal(afterWeights.items.find((item) => item.id === 'rare').weight, 1500)
+  assert.equal(afterWeights.weightSum, 10000)
+  assert.throws(() => g.updateCatalogWeights({ weights: { 'base-a': 7000, 'base-b': 1500, rare: 1000 }, confirmed: true }), (e) => e.status === 400)
+  const current = g.catalogView().items.find((item) => item.id === 'base-a')
+  assert.throws(() => g.updateCatalogItem({ id: 'base-a', revision: current.revision, enabled: false, confirmed: true }), (e) => e.status === 400)
+  assert.equal(g.catalogView().weightSum, 10000)
+  db.close()
+})
+
 test('售罄权重按 8:5 转入基础金币奖励，并实时显示实际概率', () => {
   const db = makeDb()
   const g = makeGacha(db)
@@ -234,6 +267,30 @@ test('虚拟奖品自动发放与实体奖品人工兑现都经过同一事务',
   assert.equal(g2.recordsPage(session2.id, 1).items[0].state, 'delivered')
   assert.throws(() => g2.handle({ id: manual.id, previous: 'pending', state: 'delivered', confirmed: true }), (e) => e.status === 409)
   db.close(); db2.close()
+})
+
+test('同一个正式主档可发布多个场次并按场次独立调整权重，不影响其他场次', () => {
+  const db = makeDb()
+  const g = makeGacha(db)
+  g.importCatalog({
+    version: 2, confirmed: true,
+    prizes: [
+      { id: 'a', name: '奖品 A', category: '测试', rarity: 'SR', weight: 5000, stock: 10, kind: 'physical' },
+      { id: 'b', name: '奖品 B', category: '测试', rarity: 'SR', weight: 5000, stock: 10, kind: 'physical' },
+    ],
+  })
+  const session1 = g.publish({ catalog: true, confirmed: true, enabled: false, start: '2026-12-27T00:00:00.000Z', end: '2026-12-29T00:00:00.000Z', limit: 10 })
+  const session2 = g.publish({ catalog: true, confirmed: true, enabled: false, start: '2026-12-27T00:00:00.000Z', end: '2026-12-29T00:00:00.000Z', limit: 10 })
+  const managed = g.manage({ id: session1.id, revision: session1.revision, enabled: true, weights: { a: 10000, b: 0 }, confirmed: true })
+  assert.equal(managed.pool.find((p) => p.id === 'a').weight, 10000)
+  assert.equal(managed.pool.find((p) => p.id === 'b').weight, 0)
+  assert.equal(managed.pool.find((p) => p.id === 'a').probabilityPct, 100)
+  assert.equal(managed.pool.find((p) => p.id === 'b').probabilityPct, 0)
+  const other = g.get(session2.id)
+  assert.equal(other.pool.find((p) => p.id === 'a').weight, 5000)
+  assert.equal(other.pool.find((p) => p.id === 'b').weight, 5000)
+  assert.throws(() => g.manage({ id: session2.id, revision: other.revision, enabled: true, weights: { a: 9000, b: 0 }, confirmed: true }), (e) => e.status === 400)
+  db.close()
 })
 
 test('单品中奖限制与自动发放互相独立，特殊道具进入独立权益表', () => {

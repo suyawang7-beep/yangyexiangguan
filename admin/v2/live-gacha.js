@@ -34,6 +34,13 @@ export function mountLiveGacha({ root, request, confirmAction }) {
     .lg-scroll{max-height:460px;overflow:auto;border:1px solid #e4ecf6;border-radius:10px}
     .lg-stock{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:6px;margin:8px 0;max-height:360px;overflow:auto;padding:2px}
     .lg-stock label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid #e1ebf6;border-radius:8px;font-size:12.5px}
+    .lg-dialog{width:min(760px,94vw);max-height:88vh;overflow:auto;border:none;border-radius:16px;padding:18px;box-shadow:0 24px 80px rgba(20,40,80,.28)}
+    .lg-dialog form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .lg-dialog label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#31536b;font-weight:600}
+    .lg-dialog input,.lg-dialog select,.lg-dialog textarea{font:inherit;padding:6px 8px;border:1px solid #d6e2f0;border-radius:8px;box-sizing:border-box;width:100%}
+    .lg-dialog textarea{min-height:64px;resize:vertical}
+    .lg-dialog .wide{grid-column:1/-1}
+    .lg-dialog .actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
   </style>
   <h2>福祸相依扭蛋机</h2>
   <p><a href="/prank-gacha/index.html" target="_blank" rel="noopener">打开直播操作台 ↗</a></p>
@@ -46,12 +53,13 @@ export function mountLiveGacha({ root, request, confirmAction }) {
       <label>导入配置 <input id="catalog-file" type="file" accept=".json,application/json"></label>
       <button type="button" id="import-catalog">导入并校验配置</button>
       <button type="button" id="download-catalog">下载当前奖池</button>
+      <button type="button" id="save-weights">保存全部权重</button>
     </div>
     <p class="lg-muted">导入会保留已存在奖品的剩余库存、历史中奖记录和未兑现权益；停用奖品只停用，不删除。素材建议 1024×1024 透明底 PNG，后台可逐款上传和替换。</p>
     <div class="lg-scroll"><table class="lg-table">
       <thead><tr>
         <th style="width:34px">#</th><th style="min-width:150px">奖品</th><th style="width:120px">分类</th><th style="width:52px">稀有度</th>
-        <th style="width:100px">当前实际概率</th><th style="width:78px">总库存</th><th style="width:78px">剩余</th><th style="width:96px">素材</th><th style="width:92px">操作</th>
+        <th style="width:82px">权重</th><th style="width:100px">当前实际概率</th><th style="width:78px">总库存</th><th style="width:78px">剩余</th><th style="width:96px">素材</th><th style="width:120px">操作</th>
       </tr></thead>
       <tbody id="catalog-rows"></tbody>
     </table></div>
@@ -116,6 +124,8 @@ export function mountLiveGacha({ root, request, confirmAction }) {
   };
   const assetUrl = (file) => file ? '/prank-gacha/' + String(file).replace(/^\/+/, '') : '';
   let catalog = null;
+  const weightInputs = new Map();
+  const sessionWeightInputs = new Map();
   let sessions = [];
   let sessionPage = 1;
   let recordPage = 1;
@@ -136,6 +146,7 @@ export function mountLiveGacha({ root, request, confirmAction }) {
     $('publish').disabled = !(cat.activeCount && cat.weightSum === 10000 && cat.items.some((item) => item.enabled));
     const rows = $('catalog-rows');
     rows.replaceChildren();
+    weightInputs.clear();
     for (const [index, item] of cat.items.entries()) {
       const row = rows.insertRow();
       row.insertCell().textContent = String(index + 1);
@@ -146,6 +157,10 @@ export function mountLiveGacha({ root, request, confirmAction }) {
       if (item.baseReward) nameCell.append(Object.assign(document.createElement('span'), { className: 'lg-badge', textContent: '基础奖励' }));
       const catCell = row.insertCell(); catCell.textContent = item.category;
       const rarityCell = row.insertCell(); rarityCell.textContent = item.rarity;
+      const weightIn = Object.assign(document.createElement('input'), { type: 'number', min: '0', max: '10000', value: String(item.weight) });
+      weightIn.setAttribute('aria-label', `${item.name} 权重（基点）`);
+      weightInputs.set(item.id, weightIn);
+      const weightCell = row.insertCell(); weightCell.append(weightIn);
       const probCell = row.insertCell();
       probCell.textContent = item.enabled ? `${(item.probabilityPct || 0).toFixed(2)}%` : '—';
       if (item.enabled && item.soldOut) probCell.append(Object.assign(document.createElement('span'), { className: 'lg-muted', textContent: ' 已转入基础奖励' }));
@@ -157,6 +172,9 @@ export function mountLiveGacha({ root, request, confirmAction }) {
       if (item.asset) assetCell.append(Object.assign(document.createElement('img'), { className: 'lg-thumb', src: assetUrl(item.asset), alt: `${item.name} 素材`, loading: 'lazy' }));
       else assetCell.append(Object.assign(document.createElement('span'), { className: 'lg-muted', textContent: '占位图' }));
       const actionCell = row.insertCell();
+      const edit = Object.assign(document.createElement('button'), { type: 'button', textContent: '编辑' });
+      edit.onclick = () => openCatalogEditor(item);
+      actionCell.append(edit);
       if (item.enabled) {
         const save = Object.assign(document.createElement('button'), { type: 'button', textContent: '保存库存' });
         save.onclick = async () => {
@@ -197,6 +215,116 @@ export function mountLiveGacha({ root, request, confirmAction }) {
     }
   }
 
+  function openCatalogEditor(item) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'lg-dialog';
+    const form = document.createElement('form');
+    form.method = 'dialog';
+    const heading = Object.assign(document.createElement('h3'), { textContent: `编辑奖品：${item.name}`, className: 'wide' });
+    const hint = Object.assign(document.createElement('p'), { className: 'lg-muted wide', textContent: '这里编辑稀有度、发放方式、特效类型、实际奖励内容等；权重在上方表格批量保存，库存与素材使用行内按钮。' });
+    const error = Object.assign(document.createElement('p'), { className: 'lg-status err wide', role: 'alert', hidden: true });
+    const field = (text, node, wide = false) => {
+      const label = document.createElement('label');
+      if (wide) label.className = 'wide';
+      label.append(text, node);
+      return label;
+    };
+    const input = (value, type = 'text', attrs = {}) => Object.assign(document.createElement('input'), { type, value: value ?? '', ...attrs });
+    const textarea = (value) => Object.assign(document.createElement('textarea'), { value: value ?? '' });
+    const select = (value, options) => {
+      const node = document.createElement('select');
+      for (const optionValue of options) node.add(new Option(optionValue, optionValue));
+      if (value && !options.includes(value)) node.add(new Option(value, value));
+      node.value = value || options[0];
+      return node;
+    };
+    const checkbox = (checked, text) => {
+      const label = document.createElement('label');
+      label.style.flexDirection = 'row';
+      label.style.alignItems = 'center';
+      const node = document.createElement('input');
+      node.type = 'checkbox';
+      node.checked = !!checked;
+      label.append(node, text);
+      return { label, node };
+    };
+    const name = input(item.name);
+    const category = input(item.category);
+    const rarity = select(item.rarity, ['N', 'R', 'SR', 'SSR', 'UR']);
+    const kind = select(item.kind, ['physical', 'voluntary_task', 'virtual', 'special', 'coins', 'jiubi']);
+    const grantAmount = input(item.grant_amount || 0, 'number', { min: '0', max: '100000000' });
+    const productId = input(item.product_id || '');
+    const effectType = select(item.effect_type || 'auto', ['auto', 'glow', 'sparkle', 'confetti', 'stamp', 'none']);
+    const rewardContent = textarea(item.reward_content || '');
+    const description = textarea(item.description || '');
+    const revealText = input(item.reveal_text || '');
+    const userLimit = input(item.user_limit || 0, 'number', { min: '0', max: '10000' });
+    const expiresDays = input(item.expires_days || 0, 'number', { min: '0', max: '3650' });
+    const sortOrder = input(item.sort_order || 0, 'number', { min: '0', max: '100000' });
+    const requiresManual = checkbox(item.requires_manual, '需要人工处理');
+    const skippable = checkbox(item.skippable, '允许自愿跳过/豁免');
+    const enabled = checkbox(item.enabled, '启用（8:5 售罄权重接收方仍由奖池设置控制）');
+    form.append(
+      heading, hint, error,
+      field('奖品名称', name), field('分类', category), field('稀有度', rarity), field('发放方式', kind),
+      field('发放数量（金币/啾币）', grantAmount), field('正式商品 ID（仅虚拟入库）', productId),
+      field('特效类型', effectType), field('排序', sortOrder),
+      field('实际奖励内容', rewardContent, true), field('奖品描述', description, true), field('揭晓文案', revealText, true),
+      field('单用户中奖限制（0=不限）', userLimit), field('有效期天数（0=不限）', expiresDays),
+      requiresManual.label, skippable.label, enabled.label,
+    );
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    const cancel = Object.assign(document.createElement('button'), { type: 'button', textContent: '取消' });
+    const save = Object.assign(document.createElement('button'), { type: 'button', className: 'primary', textContent: '保存奖品' });
+    cancel.onclick = () => dialog.close();
+    save.onclick = async () => {
+      error.hidden = true;
+      try {
+        if (!await confirmAction(`确认保存「${item.name}」的奖品配置？`)) return;
+        const body = {
+          id: item.id, revision: item.revision, confirmed: true,
+          name: name.value, category: category.value, rarity: rarity.value, kind: kind.value,
+          grantAmount: Number(grantAmount.value), productId: productId.value, effectType: effectType.value,
+          rewardContent: rewardContent.value, description: description.value, revealText: revealText.value,
+          userLimit: Number(userLimit.value), expiresDays: Number(expiresDays.value), sortOrder: Number(sortOrder.value),
+          requiresManual: requiresManual.node.checked, skippable: skippable.node.checked, enabled: enabled.node.checked,
+        };
+        await api('catalog/item', body);
+        dialog.close();
+        await loadCatalog();
+        catalogNotice(`已保存「${name.value}」奖品配置`);
+      } catch (e) {
+        error.textContent = e.message || String(e);
+        error.hidden = false;
+      }
+    };
+    actions.append(cancel, save);
+    form.append(actions);
+    dialog.append(form);
+    dialog.addEventListener('close', () => dialog.remove());
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  async function saveWeights() {
+    try {
+      const weights = {};
+      for (const [id, field] of weightInputs) {
+        const value = Number(field.value);
+        if (!Number.isInteger(value) || value < 0 || value > 10000) throw Error(`奖品 ${id} 权重须为 0–10000 的整数基点`);
+        weights[id] = value;
+      }
+      if (!Object.keys(weights).length) throw Error('当前没有可保存的奖池权重');
+      if (!await confirmAction('确认保存全部奖品权重？启用奖品权重合计必须严格等于 10000。')) return;
+      await api('catalog/weights', { weights, confirmed: true });
+      await loadCatalog();
+      catalogNotice('全部权重已保存');
+    } catch (e) {
+      catalogNotice('保存权重失败：' + (e.message || e));
+    }
+  }
+
   async function loadCatalog() {
     renderCatalog(await api('catalog'));
   }
@@ -227,7 +355,8 @@ export function mountLiveGacha({ root, request, confirmAction }) {
       kind: item.kind, productId: item.product_id || null, assetId: item.asset_id || null, assetFile: item.asset_file || null,
       description: item.description || '', revealText: item.reveal_text || '', userLimit: item.user_limit || 0,
       expiresDays: item.expires_days || 0, requiresManual: !!item.requires_manual, skippable: !!item.skippable,
-      baseReward: !!item.base_reward, grantAmount: item.grant_amount || 0, enabled: !!item.enabled, sortOrder: item.sort_order || 0,
+      baseReward: !!item.base_reward, grantAmount: item.grant_amount || 0, effectType: item.effect_type || 'auto', rewardContent: item.reward_content || '',
+      enabled: !!item.enabled, sortOrder: item.sort_order || 0,
     };
   }
 
@@ -327,18 +456,23 @@ export function mountLiveGacha({ root, request, confirmAction }) {
     box.append(title, label, limitLabel);
 
     const stock = {};
+    sessionWeightInputs.clear();
     if (s.catalog) {
       const grid = document.createElement('div');
       grid.className = 'lg-stock';
       for (const p of s.pool) {
         const row = document.createElement('label');
         const prob = typeof p.probabilityPct === 'number' ? p.probabilityPct.toFixed(2) : ((p.weight || 0) / 100).toFixed(2);
-        row.append(document.createTextNode(`${p.name} · ${prob}% · 余 ${p.stockUnlimited ? '不限' : p.stockRemaining ?? p.stock ?? 0}`));
+        const weightField = Object.assign(document.createElement('input'), { type: 'number', min: '0', max: '10000', value: String(p.weight) });
+        weightField.style.width = '72px';
+        weightField.setAttribute('aria-label', `${p.name} 本场次权重`);
+        sessionWeightInputs.set(p.id, weightField);
+        row.append(document.createTextNode(`${p.name} · ${prob}% · 余 ${p.stockUnlimited ? '不限' : p.stockRemaining ?? p.stock ?? 0}`), weightField);
         if (p.soldOut) row.append(Object.assign(document.createElement('span'), { className: 'lg-badge bad', textContent: '售罄' }));
         grid.append(row);
       }
       box.append(grid);
-      box.append(Object.assign(document.createElement('p'), { className: 'lg-muted', textContent: '本场次权重使用发布时快照；当前概率已按全局剩余库存实时重算，售罄权重按配置转入基础金币奖励。库存请在正式奖池中统一修改。' }));
+      box.append(Object.assign(document.createElement('p'), { className: 'lg-muted', textContent: '本场次权重使用发布时快照，可在此按场次独立调整并保存，不影响其他场次和全局主档；当前概率已按全局剩余库存实时重算，售罄权重按配置转入基础金币奖励。库存请在正式奖池中统一修改。' }));
     } else {
       const grid = document.createElement('div');
       grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin:8px 0';
@@ -355,16 +489,20 @@ export function mountLiveGacha({ root, request, confirmAction }) {
     }
 
     const save = document.createElement('button');
-    save.type = 'button'; save.className = 'primary'; save.textContent = '保存场次额度与开关';
+    save.type = 'button'; save.className = 'primary'; save.textContent = '保存场次权重、额度与开关';
     box.append(save);
     save.onclick = async () => {
       try {
-        if (!await confirmAction('确认保存场次额度和开关？')) return;
+        if (!await confirmAction(s.catalog ? '确认保存场次独立权重、额度和开关？本场次调整不会影响其他场次或全局主档。' : '确认保存场次额度和开关？')) return;
         const body = { id: s.id, revision: s.revision, enabled: enabled.checked, limit: Number(limitField.value), confirmed: true };
-        if (!s.catalog) body.stock = Object.fromEntries(Object.entries(stock).map(([k, v]) => [k, Number(v.value)]));
+        if (s.catalog) {
+          body.weights = Object.fromEntries([...sessionWeightInputs].map(([id, field]) => [id, Number(field.value)]));
+        } else {
+          body.stock = Object.fromEntries(Object.entries(stock).map(([k, v]) => [k, Number(v.value)]));
+        }
         await api('manage', body);
         await refresh();
-        notice('场次额度与开关已保存', 'ok');
+        notice('场次配置已保存', 'ok');
       } catch (e) { notice('保存失败：' + (e.message || e), 'err'); }
     };
 
@@ -418,6 +556,7 @@ export function mountLiveGacha({ root, request, confirmAction }) {
   bind('refresh', () => refresh());
   bind('import-catalog', importCatalogFile);
   bind('download-catalog', downloadCatalog);
+  bind('save-weights', saveWeights);
   $('prev-sessions').onclick = () => { sessionPage--; refresh().catch((e) => notice(e.message, 'err')); };
   $('next-sessions').onclick = () => { sessionPage++; refresh().catch((e) => notice(e.message, 'err')); };
 

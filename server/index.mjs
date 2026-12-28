@@ -509,6 +509,8 @@ if(path.startsWith('/api/winter/live-gacha/')||path.startsWith('/api/admin/winte
  if(adminRoute&&req.method==='POST'&&path.endsWith('/catalog/import'))return send(res,200,liveGacha.importCatalog(b));
  if(adminRoute&&req.method==='POST'&&path.endsWith('/catalog/stock'))return send(res,200,liveGacha.setCatalogStock(b));
  if(adminRoute&&req.method==='POST'&&path.endsWith('/catalog/item-asset'))return send(res,200,liveGacha.setCatalogItemAsset(b));
+ if(adminRoute&&req.method==='POST'&&path.endsWith('/catalog/item'))return send(res,200,liveGacha.updateCatalogItem(b));
+ if(adminRoute&&req.method==='POST'&&path.endsWith('/catalog/weights'))return send(res,200,liveGacha.updateCatalogWeights(b));
  if(adminRoute&&req.method==='GET'&&action==='ledger')return send(res,200,liveGacha.ledger());
  if(adminRoute&&req.method==='GET'&&action==='entitlements')return send(res,200,liveGacha.entitlements());
  if(adminRoute&&req.method==='POST'&&path.endsWith('/entitlements/manage'))return send(res,200,liveGacha.manageEntitlement(b));

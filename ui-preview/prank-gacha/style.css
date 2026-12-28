@@ -69,3 +69,9 @@ body.screen-only{margin:0;background:#0f1223;min-height:100vh;display:grid;place
 .rarity-badge[data-rarity="R"]{background:linear-gradient(135deg,#dff4ff,#bfe7ff);color:#1d5c83;border-color:#9bd2ef}
 .rarity-badge[data-rarity="N"]{background:#f2f5f8;color:#66798a;border-color:#dce5ef}
 .prize-category{display:block;margin-top:6px;font-size:11px;font-weight:600;letter-spacing:.08em;color:#6a7c91}
+
+.scene.play[data-rarity="SSR"]{box-shadow:0 0 34px rgba(255,212,120,.32)}
+.scene.play[data-rarity="UR"]{box-shadow:0 0 44px rgba(255,150,190,.36)}
+.scene.play[data-effect="glow"]{box-shadow:0 0 46px rgba(190,160,255,.42)}
+.scene.play[data-effect="sparkle"]{box-shadow:0 0 40px rgba(255,225,150,.4)}
+.prize-reward{margin:8px 0 0;font-size:12px;font-weight:600;color:#5b6f86;line-height:1.5;overflow-wrap:anywhere}

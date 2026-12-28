@@ -11,8 +11,10 @@ const rarityBadge=prize=>prize.rarity?'<span class="rarity-badge" data-rarity="'
 const play=prize=>{
  const art=/^[a-z0-9-]+\.(png|webp)$/.test(prize.asset||'')?'<img src="'+prize.asset+'" alt="">':'<span class="symbol" aria-hidden="true">✧</span>'
  const batch=Array.isArray(prize.batch)?prize.batch:null
- const details=batch?'<div class="scene play batch-scene"><div class="category">十连揭晓</div><ol>'+batch.map(p=>'<li>'+escape(p.name)+rarityBadge(p)+'</li>').join('')+'</ol></div>':
-  '<div class="scene play"><div class="category">✦ '+(prize.kind==='voluntary_task'?'自愿整活':'直播揭晓')+' ✦</div>'+art+'<h3>'+escape(prize.name)+(prize.category?'<small class="prize-category">'+escape(prize.category)+'</small>':'')+rarityBadge(prize)+'</h3></div>'
+ const sceneAttrs=' data-rarity="'+escape(prize.rarity||'')+'" data-effect="'+escape(prize.effectType||'auto')+'"'
+ const reward=prize.rewardContent?'<p class="prize-reward">'+escape(prize.rewardContent)+'</p>':''
+ const details=batch?'<div class="scene play batch-scene"'+sceneAttrs+'><div class="category">十连揭晓</div><ol>'+batch.map(p=>'<li>'+escape(p.name)+rarityBadge(p)+'</li>').join('')+'</ol></div>':
+  '<div class="scene play'+sceneAttrs+'"><div class="category">✦ '+(prize.kind==='voluntary_task'?'自愿整活':'直播揭晓')+' ✦</div>'+art+'<h3>'+escape(prize.name)+(prize.category?'<small class="prize-category">'+escape(prize.category)+'</small>':'')+rarityBadge(prize)+'</h3>'+reward+'</div>'
  stage.play({start:Date.now(),sec:batch?14:8,demo:prize.demo===true,onReveal:()=>channel.postMessage({revealSound:prize.soundId}),html:details})
 }
 if(screen){
@@ -147,7 +149,7 @@ if(screen){
   return true
  }
  el('pop').onclick=()=>{if(openScreen())demoStatus('正在打开独立播报窗口…')}
- const broadcast=prize=>{const publicPrize={name:prize.name,asset:prize.asset,kind:prize.kind,batch:prize.batch,rarity:prize.rarity,category:prize.category};sendShow(publicPrize)}
+ const broadcast=prize=>{const publicPrize={name:prize.name,asset:prize.asset,kind:prize.kind,batch:prize.batch,rarity:prize.rarity,category:prize.category,effectType:prize.effectType,rewardContent:prize.rewardContent};sendShow(publicPrize)}
  channel.onmessage=e=>{
   if(e.data?.revealSound&&currentSound?.id===e.data.revealSound&&!currentSound.revealed){
    currentSound.revealed=true

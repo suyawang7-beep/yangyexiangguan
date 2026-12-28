@@ -67,6 +67,17 @@ test('福祸相依 V2 HTTP：管理员导入/建场次、权限、预览隔离�
       prizes: [{ id: 'http-item', name: 'HTTP 测试奖品', category: '测试', rarity: 'SR', weight: 9999, stock: 5, kind: 'physical' }],
     }, adminToken, 400)
     assert.equal((await api('admin/winter/live-gacha/catalog')).activeCount, 1)
+    let catalogView = await api('admin/winter/live-gacha/catalog')
+    const catalogItem = catalogView.items[0]
+    const edited = await api('admin/winter/live-gacha/catalog/item', {
+      id: catalogItem.id, revision: catalogItem.revision, rarity: 'UR', effectType: 'glow', rewardContent: 'HTTP 实际奖励内容', confirmed: true,
+    })
+    assert.equal(edited.rarity, 'UR')
+    assert.equal(edited.effect_type, 'glow')
+    assert.equal(edited.reward_content, 'HTTP 实际奖励内容')
+    const weighted = await api('admin/winter/live-gacha/catalog/weights', { weights: { [catalogItem.id]: 10000 }, confirmed: true })
+    assert.equal(weighted.weightSum, 10000)
+    await api('admin/winter/live-gacha/catalog/weights', { weights: { [catalogItem.id]: 9999 }, confirmed: true }, adminToken, 400)
     assert.deepEqual((await api('admin/winter/catalog')).products.map((product) => product.id), catalogBefore.products.map((product) => product.id))
     const shopAfter = await api('winter/shop/catalog', null, null)
     assert.deepEqual(shopAfter.items, shopBefore.items)

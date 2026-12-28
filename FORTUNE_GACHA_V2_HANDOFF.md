@@ -42,15 +42,15 @@
 
 | 文件 | 变更 |
 |---|---|
-| `server/winter/fortune-catalog.mjs` | 新增 V2 主档、素材表、设置表、金币/啾币独立记账、特殊道具权益；71 款导入、历史 ID/库存保护、分类/稀有度校验、售罄权重计算 |
-| `server/winter/live-gacha.mjs` | 从正式奖池发布场次；全局库存原子扣减；十连/单抽幂等；权限；单用户限制；售罄权重 8:5 转移；全部耗尽拒绝；只读 preview；自动发放入口 |
-| `server/index.mjs` | 新增管理端奖池导入/库存/素材/权益路由；直播操作台 preview；PNG/WebP 素材上传与 `/prank-gacha/fortune-gacha/` 读取；金币奖励同步入现有金币账本 |
+| `server/winter/fortune-catalog.mjs` | 新增 V2 主档、素材表、设置表、金币/啾币独立记账、特殊道具权益；71 款导入、历史 ID/库存保护、分类/稀有度校验、售罄权重计算；逐款修改稀有度/发放方式/特效/实际奖励内容/权重（乐观锁 revision） |
+| `server/winter/live-gacha.mjs` | 从正式奖池发布场次；全局库存原子扣减；十连/单抽幂等；权限；单用户限制；售罄权重 8:5 转移；全部耗尽拒绝；只读 preview；自动发放入口；按场次独立调整权重快照 |
+| `server/index.mjs` | 新增管理端奖池导入/库存/权重/逐款编辑/素材/权益路由；直播操作台 preview；PNG/WebP 素材上传与 `/prank-gacha/fortune-gacha/` 读取；金币奖励同步入现有金币账本 |
 | `server/operations.mjs` | 运维导出加入 5 张 V2 表 |
 | `server/maintenance.mjs` | 游客清理加入 `fortune_gacha_ledger`、`fortune_gacha_entitlements` |
 | `deploy/tencent/winter-deploy.py` | 部署新增表白名单加入 5 张 `fortune_gacha_*` 表 |
-| `admin/v2/live-gacha.js` | 正式奖池导入/下载/库存、逐款素材上传替换、从奖池新建场次、历史场次管理、中奖记录/兑现、独立记账与权益管理 |
-| `ui-preview/prank-gacha/index.html`、`app.js`、`style.css` | 当前实际概率展示、只读排练 preview、稀有度徽标/分类、占位图、移动端概率列表压缩 |
-| `tests/fortune-gacha-v2.mjs` | 71 款导入/历史保护/概率/库存/幂等/权限/自动发放/特殊权益/预览隔离测试 |
+| `admin/v2/live-gacha.js` | 正式奖池导入/下载/库存、逐款编辑（稀有度/发放方式/特效/实际奖励内容/描述/限制/开关）、全部权重批量保存、逐款素材上传替换、从奖池新建场次、历史场次管理、按场次独立权重调整、中奖记录/兑现、独立记账与权益管理 |
+| `ui-preview/prank-gacha/index.html`、`app.js`、`style.css` | 当前实际概率展示、只读排练 preview、稀有度徽标/分类/实际奖励内容、特效类型光效、占位图、移动端概率列表压缩 |
+| `tests/fortune-gacha-v2.mjs` | 71 款导入/历史保护/概率/库存/幂等/权限/自动发放/特殊权益/预览隔离/后台逐款编辑/按场次独立权重测试 |
 | `tests/fortune-gacha-v2-http.mjs` | 管理端导入、建场次、权限、预览、扣库存、人工兑现、素材上传 HTTP 测试 |
 | `tests/fortune-gacha-v2-config.mjs` | 最终配置 71 款、权重、分类、稀有度、历史 ID、新增任务与素材映射测试 |
 | `tools/import-fortune-gacha-v2.mjs` | 默认演练、`--apply --approved` 才写入；写入前一致性备份；历史表行数与库存比对 |
@@ -77,7 +77,7 @@ node --test tests/fortune-gacha-v2-config.mjs
 # 2 pass
 
 node --test tests/fortune-gacha-v2.mjs
-# 6 pass
+# 8 pass
 
 node --test tests/fortune-gacha-v2-http.mjs
 # 1 pass
@@ -88,15 +88,13 @@ node --test tests/live-gacha-ten.mjs
 node --test tests/festival.mjs tests/winter-tickets.mjs tests/winter-commerce.mjs tests/winter-commerce-http.mjs tests/winter-safety-and-http.mjs
 # 10 pass
 
-node --test tests/oc-shop-catalog.mjs tests/oc-shop-legacy-compat.mjs tests/winter-gacha-admin-and-concurrency.mjs tests/winter-gacha-pool-admin.mjs tests/live-gacha-ten.mjs tests/fortune-gacha-v2.mjs tests/fortune-gacha-v2-http.mjs
-# 12 pass
 ```
 
 综合回归（上述 13 个测试文件，按串行避免多实例端口冲突）：
 
 ```bash
 node --test --test-concurrency=1 tests/fortune-gacha-v2-config.mjs tests/fortune-gacha-v2.mjs tests/fortune-gacha-v2-http.mjs tests/live-gacha-ten.mjs tests/festival.mjs tests/winter-tickets.mjs tests/winter-commerce.mjs tests/winter-commerce-http.mjs tests/winter-safety-and-http.mjs tests/oc-shop-catalog.mjs tests/oc-shop-legacy-compat.mjs tests/winter-gacha-admin-and-concurrency.mjs tests/winter-gacha-pool-admin.mjs
-# 24/24 pass
+# 26/26 pass
 ```
 
 补充演练：
@@ -104,13 +102,13 @@ node --test --test-concurrency=1 tests/fortune-gacha-v2-config.mjs tests/fortune
 - 最终配置在**生产备份临时副本**上演练：71 启用 + 2 停用，权重 10000；8 条素材、1 条设置；历史 5 个场次 / 56 条中奖记录 / 47 个用户 / 1020 条金币流水保持不变。
 - 22 个历史名称库存比对：22/22 一致。
 - 332 抽模拟：71 款全部耗尽后第 333 次以 409 拒绝；场次剩余额度保持 168，未扣额度、未产生空奖。
-- 浏览器验收（隔离服务 + Chrome）：7/7 检查通过，含正式抽奖、排练不新增正式记录。
+- 浏览器验收（隔离服务 + Chrome）：8/8 检查通过，含正式抽奖、后台逐款编辑入口、排练不新增正式记录。
 
 ## 5. 截图
 
 位于 `deliverables/fortune-gacha-v2/`：
 
-1. `01-admin-catalog-1440.png` — 后台正式奖池、71 款汇总、库存维护、场次与中奖记录
+1. `01-admin-catalog-1440.png` — 后台正式奖池、71 款汇总、权重/库存维护、逐款编辑入口、场次与中奖记录、独立记账、特殊道具权益
 2. `02-operator-1440.png` — 直播操作台与当前实际概率
 3. `03-operator-mobile-390.png` — 手机端操作台
 4. `04-operator-reveal-rehearsal.png` — 排练揭晓卡（稀有度徽标、分类、占位图说明）
@@ -134,5 +132,6 @@ node --test --test-concurrency=1 tests/fortune-gacha-v2-config.mjs tests/fortune
 - 未合并正式分支，未部署，未修改生产数据库。
 - 未改动普通冬日扭蛋机、岛民 OC 周边商店的奖池、库存、概率、抽奖和兑换记录。
 - P2 由 Gemini 提供的 63 款新插画尚未到位；素材未到位期间使用占位图。
-- 揭晓动画沿用原有主视觉与舞台，只补充稀有度徽标/分类；未做非必要整体视觉重设计。
+- 揭晓动画沿用原有主视觉与舞台，补充稀有度徽标/分类/实际奖励内容，并按稀有度和特效类型增加卡片光效；未做非必要整体视觉重设计。
+- 场次级支持独立权重与送审后的权重快照；库存按本次要求为全局库存，历史场次保留各自旧快照库存；不混用冬日扭蛋或 OC 商店库存。
 - 历史未兑现中奖记录保持原状态，可由后台「中奖记录与履行」逐条人工兑现；新抽中的实体/整活任务仍按原状态流处理。
