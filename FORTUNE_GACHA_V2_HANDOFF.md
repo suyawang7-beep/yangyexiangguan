@@ -132,7 +132,8 @@ node --test --test-concurrency=1 tests/fortune-gacha-v2-config.mjs tests/fortune
 - `a13fe87` — `docs(fortune-gacha): add final V2 handoff and test/screenshot report`
 - `fac81f6` — `feat(fortune-gacha): per-item editing, per-session weights and reveal effects`
 - `3d734a4` — `docs(fortune-gacha): update final handoff with editing and per-session weight evidence`
-- 本轮：`feat(fortune-gacha): integrate Gemini V2 art and finalized reveal stage`（Gemini 48 款插画 + 11 FX、fate-show 定稿演出、3160ms 音效、十连排队、后台特效类型与揭晓文案、文档与截图）；最终提交以 `git log -3` 为准。
+- `11520f5` — `feat(fortune-gacha): integrate Gemini V2 art and finalized reveal stage`（Gemini 48 款插画 + 11 FX、fate-show 定稿演出、3160ms 音效、十连排队、后台特效类型与揭晓文案、文档与截图）
+- 本交接文件随后续文档提交进入同一分支；最终提交以 `git log -8` 为准。
 
 ## 7. 正式部署前待确认
 
