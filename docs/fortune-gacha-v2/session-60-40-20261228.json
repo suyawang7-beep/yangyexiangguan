@@ -1,0 +1,99 @@
+{
+  "at": "2026-12-28T12:54:27.923312+00:00",
+  "session": {
+    "id": "1cbc1e6c-f60f-4b2b-a80f-dd8bb0c267d6",
+    "enabled": true,
+    "revision": 4,
+    "limit": 345,
+    "used": 83,
+    "remaining": 262,
+    "poolCount": 71,
+    "categorySummary": {
+      "虚拟奖励及特殊权益": {
+        "items": 20,
+        "weights": 1540,
+        "probabilityPct": 15.399999999999995,
+        "available": 20
+      },
+      "实体及福利奖励": {
+        "items": 10,
+        "weights": 769,
+        "probabilityPct": 7.6899999999999995,
+        "available": 10
+      },
+      "无厘头及整蛊奖励": {
+        "items": 20,
+        "weights": 1537,
+        "probabilityPct": 15.369999999999996,
+        "available": 20
+      },
+      "整活任务及惩罚": {
+        "items": 19,
+        "weights": 6000,
+        "probabilityPct": 59.999999999999986,
+        "available": 19
+      },
+      "命运特殊道具": {
+        "items": 2,
+        "weights": 154,
+        "probabilityPct": 1.54,
+        "available": 2
+      }
+    }
+  },
+  "catalog": {
+    "activeCount": 71,
+    "disabledCount": 2,
+    "weightSum": 10000,
+    "stockTotal": 936,
+    "stockRemaining": 840,
+    "minWeight": 76,
+    "maxWeight": 317,
+    "categorySummary": {
+      "虚拟奖励及特殊权益": {
+        "items": 20,
+        "weights": 1540
+      },
+      "实体及福利奖励": {
+        "items": 10,
+        "weights": 769
+      },
+      "无厘头及整蛊奖励": {
+        "items": 20,
+        "weights": 1537
+      },
+      "整活任务及惩罚": {
+        "items": 19,
+        "weights": 6000
+      },
+      "命运特殊道具": {
+        "items": 2,
+        "weights": 154
+      }
+    },
+    "enabledMinWeight": 76,
+    "enabledMaxWeight": 317
+  },
+  "verification": {
+    "activeCount": 71,
+    "weightSum": 10000,
+    "taskWeightSum": 6000,
+    "otherWeightSum": 4000,
+    "taskItemCount": 19,
+    "taskItemMinWeight": 314,
+    "taskItemMaxWeight": 317,
+    "otherItemCount": 52,
+    "otherItemMinWeight": 76,
+    "otherItemMaxWeight": 77,
+    "soldOutCount": 0,
+    "stockRemaining": 840
+  },
+  "policy": "task group scaled to 6000; other 4 categories scaled proportionally to 4000; largest-remainder integer allocation preserving group internals",
+  "request": {
+    "taskCategory": "整活任务及惩罚",
+    "taskWeight": 6000,
+    "otherWeight": 4000,
+    "taskPct": 60,
+    "otherPct": 40
+  }
+}
