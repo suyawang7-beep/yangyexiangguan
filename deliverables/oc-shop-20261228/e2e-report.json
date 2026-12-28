@@ -1,0 +1,138 @@
+{
+  "startedAt": "2026-12-28T06:53:27.630Z",
+  "base": "http://127.0.0.1:41997",
+  "checks": [
+    {
+      "name": "festival pearl active",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "shop catalog public count",
+      "ok": true,
+      "detail": "count=9"
+    },
+    {
+      "name": "shop categories configurable",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "shop has multi-OC item",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "shop items absent from legacy gacha catalog",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "catalog audit endpoint",
+      "ok": true,
+      "detail": "products=10"
+    },
+    {
+      "name": "desktop title",
+      "ok": true,
+      "detail": "岛民 OC 周边商店"
+    },
+    {
+      "name": "desktop cards page 1",
+      "ok": true,
+      "detail": "8"
+    },
+    {
+      "name": "desktop pearl theme class",
+      "ok": true,
+      "detail": "岛民原创 OC 长期收藏商店 · 共 9 款周边"
+    },
+    {
+      "name": "desktop no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "desktop OC filter populated",
+      "ok": true,
+      "detail": "options=3"
+    },
+    {
+      "name": "desktop OC+limited filter works",
+      "ok": true,
+      "detail": "{\"cards\":2,\"names\":[\"菜菜雪日透扇\",\"吱菜双人透扇\"]}"
+    },
+    {
+      "name": "UI purchase succeeds",
+      "ok": true,
+      "detail": "兑换成功！已获得「围巾肥啾钥匙扣」× 1，当前余额 4962 金币。"
+    },
+    {
+      "name": "order recorded with pending voucher",
+      "ok": true,
+      "detail": "{\"code\":\"BZM-F1B7-98E2\",\"status\":\"pending\",\"note\":\"\",\"updatedAt\":\"2026-12-28T06:53:33.790Z\"}"
+    },
+    {
+      "name": "mobile two-column grid",
+      "ok": true,
+      "detail": "178px 178px"
+    },
+    {
+      "name": "mobile no horizontal overflow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile OC+price filter works",
+      "ok": true,
+      "detail": "[\"吱吱初雪徽章\",\"吱菜双人透扇\"]"
+    },
+    {
+      "name": "admin shelf lists shop offers",
+      "ok": true,
+      "detail": "count=10"
+    },
+    {
+      "name": "admin OC picker loaded",
+      "ok": true,
+      "detail": "oc=2"
+    },
+    {
+      "name": "admin category options loaded",
+      "ok": true,
+      "detail": "categories=8"
+    },
+    {
+      "name": "admin live preview populated",
+      "ok": true,
+      "detail": "吱吱初雪徽章"
+    },
+    {
+      "name": "no browser console errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no browser page errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "summary": {
+    "userCoins": 4962,
+    "shopCatalogCount": 9,
+    "orders": 1,
+    "soldKeychain": 1,
+    "remainingKeychain": 11,
+    "legacyGachaCatalogCount": 0,
+    "gachaPoolCount": 0,
+    "audit": {
+      "products": 10,
+      "gachaPoolItems": 0,
+      "shopListings": 10,
+      "pending": 0
+    }
+  }
+}

@@ -1,15 +1,16 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><link rel="stylesheet" href="/collectible-view.css?v=20261228-view1">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#d5efed">
+<meta name="theme-color" content="#edf3fc">
 <link rel="icon" href="/assets/island-mark.svg" type="image/svg+xml">
-<title>不吱岛周边池 · 不吱岛</title>
+<title>岛民 OC 周边商店 · 不吱岛</title>
+<link rel="stylesheet" href="/collectible-view.css?v=20261228-view1">
 <link rel="stylesheet" href="/assets/fonts/signature.css">
 <link rel="stylesheet" href="/buzhi-nav.css?v=20261225-nav1">
-<link rel="stylesheet" href="/winter-shop.css?v=20261226-shop2">
-<script defer src="/buzhi-nav.js?v=20261225-nav1"></script>
+<link rel="stylesheet" href="/winter-shop.css?v=20261228-oc1">
+<script defer src="/buzhi-nav.js?v=20261228-oc1"></script>
 </head>
 <body class="buzhi-pool" data-page="winter-shop">
 <bzi-site-nav></bzi-site-nav>
@@ -17,36 +18,55 @@
   <header class="pool-head">
     <div class="title-wrap">
       <svg class="mini-beacon" viewBox="0 0 64 42" aria-hidden="true">
-        <path class="beacon-hill" d="M8 36Q22 28 32 30T56 36Z" fill="#e9f5f8"/>
-        <path class="beacon-tower" d="M27 33L29 14H35L37 33Z" fill="#f7fbfc" stroke="#7ea2a8" stroke-width="1.6"/>
-        <rect class="beacon-band" x="28" y="10" width="8" height="4" rx="1" fill="#9bc2c7"/>
-        <path class="beacon-roof" d="M26 10L32 4L38 10Z" fill="#779fa6"/>
-        <circle class="beacon-star" cx="15" cy="14" r="2.2" fill="#f2bf60"/>
+        <path class="beacon-hill" d="M8 36Q22 28 32 30T56 36Z" fill="#eef4fc"/>
+        <path class="beacon-tower" d="M27 33L29 14H35L37 33Z" fill="#fffdfa" stroke="#8a9fc9" stroke-width="1.6"/>
+        <rect class="beacon-band" x="28" y="10" width="8" height="4" rx="1" fill="#c3d2ef"/>
+        <path class="beacon-roof" d="M26 10L32 4L38 10Z" fill="#8498c6"/>
+        <circle class="beacon-star" cx="15" cy="14" r="2.2" fill="#e4c07a"/>
       </svg>
       <div>
-        <h1 class="pool-title">不吱岛周边池</h1>
-        <p class="pool-subtitle">BUZHI ISLAND</p>
+        <h1 class="pool-title">岛民 OC 周边商店</h1>
+        <p class="pool-subtitle">BUZHI ISLAND · OC MERCH</p>
+        <p class="pool-tagline">把岛上的原创 OC 留在日常里 · 使用岛屿金币兑换</p>
       </div>
       <span class="spark" aria-hidden="true">✦</span>
     </div>
+    <div class="pool-hero-slot" aria-hidden="true"></div>
   </header>
 
   <main class="pool-layout">
-    <aside class="pool-sidebar" aria-label="周边分类">
+    <aside class="pool-sidebar" aria-label="周边类型">
       <div class="beacon-medallion" aria-hidden="true">
         <svg viewBox="0 0 96 96">
-          <circle class="beacon-halo" cx="48" cy="48" r="42" fill="#e7f5f7" stroke="#ffffff" stroke-width="4"/>
-          <path class="beacon-sea" d="M12 64Q34 52 54 60T84 62V80H12Z" fill="#b7dce1"/>
-          <path class="beacon-tower" d="M40 64L43 28H53L56 64Z" fill="#ffffff" stroke="#7c9fa6" stroke-width="2"/>
-          <rect class="beacon-band" x="42" y="22" width="12" height="6" rx="1.5" fill="#99c1c6"/>
-          <path class="beacon-roof" d="M39 22L48 13L57 22Z" fill="#6f979e"/>
-          <circle class="beacon-star" cx="48" cy="25" r="2" fill="#f5c96e"/>
+          <circle class="beacon-halo" cx="48" cy="48" r="42" fill="#eef4fd" stroke="#ffffff" stroke-width="4"/>
+          <path class="beacon-sea" d="M12 64Q34 52 54 60T84 62V80H12Z" fill="#c7daf4"/>
+          <path class="beacon-tower" d="M40 64L43 28H53L56 64Z" fill="#fffdfa" stroke="#8a9fc9" stroke-width="2"/>
+          <rect class="beacon-band" x="42" y="22" width="12" height="6" rx="1.5" fill="#c3d2ef"/>
+          <path class="beacon-roof" d="M39 22L48 13L57 22Z" fill="#8498c6"/>
+          <circle class="beacon-star" cx="48" cy="25" r="2" fill="#e4c07a"/>
         </svg>
       </div>
-      <div class="cat-list" id="cats" role="tablist" aria-label="商品分类"></div>
+      <div class="cat-list" id="cats" role="tablist" aria-label="周边类型"></div>
     </aside>
 
     <section class="pool-stage" aria-label="周边列表">
+      <div class="shop-filter-bar" aria-label="筛选与搜索">
+        <label class="shop-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>
+          <input id="shop-search" type="search" placeholder="搜索 OC、周边名称或系列" aria-label="搜索周边">
+        </label>
+        <select id="oc-filter" aria-label="按岛民 OC 筛选"><option value="all">全部岛民 OC</option></select>
+        <select id="price-filter" aria-label="按价格区间筛选">
+          <option value="all">全部价格</option>
+          <option value="0-500">500 金币以内</option>
+          <option value="500-1000">500–1000 金币</option>
+          <option value="1000-2000">1000–2000 金币</option>
+          <option value="2000+">2000 金币以上</option>
+        </select>
+        <div id="edition-filter" class="edition-filter" role="group" aria-label="限定或常驻"></div>
+        <button id="filter-reset" type="button">重置筛选</button>
+      </div>
+      <div id="pending-banner" class="pending-banner" role="status" hidden></div>
       <p class="pool-banner" id="banner" role="status"></p>
       <div class="pool-grid" id="grid"></div>
       <nav class="pool-pager" id="pager" aria-label="翻页"></nav>
@@ -72,6 +92,6 @@
   <div id="d-body"></div>
 </dialog>
 
-<script defer src="/winter-shop.js?v=20261226-shop2"></script>
+<script defer src="/winter-shop.js?v=20261228-oc1"></script>
 </body>
 </html>

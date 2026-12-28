@@ -81,6 +81,7 @@ export function createOperations(db,dbPath,audit){
     winterSettings:hasTable('winter_settings')?db.prepare('SELECT id,config FROM winter_settings ORDER BY id').all():[],
     winterProducts:hasTable('winter_products')?db.prepare('SELECT id,draft,published,revision,updated_at FROM winter_products ORDER BY id').all():[],
     winterOffers:hasTable('winter_offers')?db.prepare('SELECT id,product_id,draft,published,revision,sold,updated_at FROM winter_offers ORDER BY id').all():[],
+    winterShopCategories:hasTable('winter_shop_categories')?db.prepare('SELECT id,name,sort_order,enabled,revision,updated_at FROM winter_shop_categories ORDER BY sort_order,id').all():[],
     winterInventory:hasTable('winter_inventory')?db.prepare('SELECT user_id,product_id,quantity,first_at FROM winter_inventory ORDER BY user_id,product_id').all():[],
     liveGachaOperators:hasTable('live_gacha_operators')?db.prepare('SELECT * FROM live_gacha_operators').all():[],
     liveGachaSessions:hasTable('live_gacha_sessions')?db.prepare('SELECT * FROM live_gacha_sessions').all():[],

@@ -761,7 +761,7 @@
             <strong>${(o.totalTenths || 0) / 10} 金币</strong>
           </div>`;
         }).join('') : '<p>暂无周边兑换订单。</p>'}
-        <div class="actions"><a class="cta" href="/winter-shop.html">前往周边商店 ↗</a><button type="button" class="pill" id="w-dr-close">收起</button></div>
+        <div class="actions"><a class="cta" href="/winter-shop.html">前往岛民 OC 周边商店 ↗</a><button type="button" class="pill" id="w-dr-close">收起</button></div>
       `, true);
       $('#w-dr-close').onclick = closeModal;
       return;

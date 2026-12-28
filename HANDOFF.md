@@ -1,3 +1,42 @@
+## 2026-12-28 岛民 OC 周边商店与三套目录隔离（DSH 独立分支 · 交 GPT 审查合并）
+
+### 1. 基线、边界与状态
+
+- 分支：`dsh/oc-shop-catalog-20261228`；基于生产 revision `69517dbd6be55e35b309b0bc1ad588e8f4bd8e3d`（已核对 `/health` 与 `x-buzhi-revision`）。
+- 独立 worktree：`C:/Users/A/Documents/deepseek-harness/default-workspace/dsh-oc-shop`。**未合并 `main`、未触碰生产服务器/数据库、未发布正式奖池。**
+- 反重力维护的福祸相依代抽、场次、发奖和状态流转逻辑未改写；仅新增必要的目录隔离快照/兼容兜底。新增 `winter_shop_categories` 表并已同步到运维导出和腾讯云部署 allowlist。
+
+### 2. 核心实现
+
+1. **商店独立目录**：`winter_offers.draft/published.item` 保存完整商店快照（名称、简介、周边类型、OC 数组、实物/虚拟、限定/常驻、展示图、兑换须知等）；`quote/buy` 以及前台、后台只依赖该快照，不再跟随 `winter_products` 的 publish/disabled/channels。商店库存/售价/限购/上下架/时间全部独立。旧 offer 启动时事务内回填 `item`，不改 ID/sold/订单。
+2. **常规扭蛋**：仍使用已发布奖品主档 + `winter_settings.pool`；新增/编辑商店商品不会写入奖池，新增扭蛋奖品不会生成商店 offer。
+3. **福祸相依**：仍使用 `live_gacha_sessions.config.pool`；新发布场次的虚拟奖励写入 `grant` 快照，`roll` 原逻辑未改，仅在发放时透传快照；旧场次按主档兜底。
+4. **OC 商店功能**：真实 OC 多选（可留空）、周边类型后台配置、搜索/OC/类型/价格区间/限定筛选、金币兑换、成单幂等、库存/限购防超卖、实物核销与订单查询、草稿/上下架、素材上传/替换/实时预览。
+5. **视觉**：冬日贝母主题整体适配（奶油白/冰川蓝/雾霾蓝/淡香芋紫），使用现有 `winter-space-desk.webp` + 渐变兜底，商品图无滤镜；登记 5 个 Gemini 可替换槽位；保留主题切换。
+
+### 3. 测试与证据
+
+- `tests/oc-shop-catalog.mjs`：1/1 PASS；`tests/oc-shop-legacy-compat.mjs`：1/1 PASS。
+- 相关既有回归（commerce/commerce-http/safety/dropped-response/gacha-admin/pool-admin/cosmetics/live-gacha-ten）：12/12 PASS。
+- 浏览器 E2E（真实隔离服务器 + Chrome）：23/23 检查通过，0 控制台/页面错误；桌面、手机、后台共 6 张截图。
+- 全量 Node：32 项中 30 通过；仅 `winter-deploy-backup-drill.mjs` 2 项因当前 Windows 主机没有 symlink 权限（且无 Python）未通过，与本改动无关，需 GPT 在 Linux 环境复核。
+- 详细结果与验收项对照：[docs/oc-shop-20261228/TEST_RESULTS_AND_SCREENSHOTS.md](docs/oc-shop-20261228/TEST_RESULTS_AND_SCREENSHOTS.md)
+
+### 4. 生产旧目录体检（公开只读接口，不读真实账户）
+
+- 16 个物品主档全部仅标记 `gacha`；商店上架记录 0 条；无归属歧义商品。
+- 3 个物品需运营人工确认（未自动修改）：`gacha-avatar-frame-0g5avfww`（吱菜双生，已停用仍在常规奖池）；`gacha-coins-0888v2z5`（金币，已发布不在池）；`gacha-coins-ztc9i629`（10，已发布不在池）。
+- 详见 [docs/oc-shop-20261228/LEGACY_CATALOG_AUDIT.md](docs/oc-shop-20261228/LEGACY_CATALOG_AUDIT.md)；JSON 见 `deliverables/oc-shop-20261228/legacy-catalog-audit.public.json`。
+
+### 5. 交接给 GPT / 运营
+
+- 迁移与回滚：[docs/oc-shop-20261228/MIGRATION_AND_ROLLBACK.md](docs/oc-shop-20261228/MIGRATION_AND_ROLLBACK.md)；本次无破坏性迁移，旧数据保留。
+- 美术槽位：[docs/oc-shop-20261228/ART_SLOTS_FOR_GEMINI.md](docs/oc-shop-20261228/ART_SLOTS_FOR_GEMINI.md)。
+- 总览与变更文件：[docs/oc-shop-20261228/README.md](docs/oc-shop-20261228/README.md)。
+- 上线前由 GPT 复核门禁（已适配独立商店快照，要求 `winter_shop_categories` 表）与 Linux 部署演练；由运营者确认后自行决定是否开放 `winter_shop` 模块；**本分支不自动切换正式服、不发布正式奖池。**
+
+---
+
 ## 2026-12-25 最终上线整合交付
 - **模块开放管理**：新增 `server/winter/modules.mjs` 与 `admin/v2/modules-management.js`（`/admin/v2/` →「模块开放管理」），支持立即开放、暂未开放、北京时间定时开放，保存后无需重部署即时生效；12/25 默认开放星愿之树首页、雪啾冬日扭蛋屋、岛民事务所、个人中心、七日签到护照及通行证，默认暂未开放周边商店（`winter_shop`）与岛民工坊（`studio`），全站入口、3D 导览、探索菜单与直达 URL/写接口统一拦截，历史作品/订单/库存保留。
 - **取消旧融卡玩法**：关闭 `/fusion.html`（410 归档页）、拦截 `POST /api/fuse`（410）与信箱融卡次数寄送（410），后台「融卡历史归档」保留只读查询，历史卡片与融合记录零删除、零扣回。

@@ -2,6 +2,22 @@
 
 > 已完成全部 5 份交接压缩包（`suyawang7-beep/buzhi-winter-handoff-2026`）的 SHA-256 校验与核对，并在服务端注册 **24 项后台可独立替换的冬日受管素材槽位**（[`server/winter/assets.mjs`](file:///home/antigravity/suyawang7-beep/yangyexiangguan-winter/server/winter/assets.mjs)）。
 
+## 0. 2026-12-28 岛民 OC 周边商店 · 待 Gemini 补充的可替换槽位
+
+已注册到 `server/winter/assets.mjs`，上传后 `/api/assets-manifest` 自动带版本号，页面热更新；未上传时使用现有素材或 CSS 兜底，不生成替代原画。
+
+| 优先级 | 槽位 | 页面位置 | 建议规格 | 透明底 | 兜底 |
+|---|---|---|---|---|---|
+| P0 | `decor/oc-shop-background.webp` | 桌面全屏背景 | 1672×941 无字 WebP，≤4 MB | 否 | 既有 `assets/decor/winter-space-desk.webp` + 贝母渐变 |
+| P0 | `decor/oc-shop-background-mobile.webp` | 手机竖屏背景 | 1080×1920 无字 WebP，≤4 MB | 否 | 桌面背景/现有临窗桌面图 |
+| P1 | `decor/oc-shop-hero.webp` | 标题右侧店头装饰 | 1200×420 透明底 WebP | 是 | 纯贝母渐变，不含 UI 文字 |
+| P1 | `decor/oc-shop-shelf.webp` | 商品网格背后货架纹理 | 1600×900 低对比半透明 WebP | 是/半透明 | CSS 玻璃层，不遮挡商品原色 |
+| P2 | `decor/oc-shop-empty.webp` | 无结果/暂无商品空状态 | 800×600 透明底 WebP | 是 | 贝母渐变占位 |
+
+- 旧 `decor/winter-pool-coast.webp` 槽位**兼容保留但已停用**，不再影响新商店视觉。
+- 更详细说明与美术约束：[docs/oc-shop-20261228/ART_SLOTS_FOR_GEMINI.md](docs/oc-shop-20261228/ART_SLOTS_FOR_GEMINI.md)
+- 商店验收/截图中临时使用的 `ui-preview/assets/winter-gacha/toys/*.png` 与 `winter-duo.png` 仅为合成测试素材，不作为正式商品素材提交。
+
 ## 1. 首页星愿之树确切缺失素材清单（需美术补充）
 
 已逐一复核全部 5 份交接包与仓库现有文件，确认 `不吱岛-星愿之树-最终部署交接包` 仅提供带 UI 文字的整图效果图（`art/final/home-day.png` 1672×941、`home-night.png` 1670×941），**以下素材确切缺失**。对应后台点位已提前在系统注册，美术补充后管理员上传即可即时生效、无需改代码：

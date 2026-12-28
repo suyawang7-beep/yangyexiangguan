@@ -157,7 +157,7 @@
   <button id="w-send">挂上愿望</button><h3>岛民的心愿</h3><div id="w-list"></div></div>
   <div data-wpage hidden><h3>冬日登岛护照</h3><p><a href="/winter-checkin.html">打开完整七日签到手账 ↗</a></p><div id="w-days"></div><button id="w-sign">今日盖章</button></div>
   <div data-wpage hidden><p><a href="/winter-gacha.html">进入雪啾冬日扭蛋屋 ↗</a></p><div id="w-orb" aria-hidden="true">✧</div><p id="w-prizes"></p><button id="w-roll">扭一扭（活动期内每日免费 1 次）</button></div>
-  <div data-wpage hidden><p><a href="/winter-shop.html">打开不吱岛常驻周边池 / 商店 ↗</a></p><div id="w-shop"></div></div>`;
+  <div data-wpage hidden><p><a href="/winter-shop.html">打开岛民 OC 周边商店 ↗</a></p><div id="w-shop"></div></div>`;
   document.body.append(open,box);
   open.onclick=()=>{box.showModal();loadPage(signin?1:0)};
   box.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{el('w-out').textContent='';loadPage(i)});
@@ -243,7 +243,7 @@
    };
    assetBar.append(iconWrap,balInfo,detailBtn);
    const nav=make('p','');
-   for(const [href,label] of [['/winter-shop.html','打开常驻周边商店 ↗'],['/winter-checkin.html','七日签到手账 ↗'],['/winter-gacha.html','冬日扭蛋屋 ↗']]){
+   for(const [href,label] of [['/winter-shop.html','打开岛民 OC 周边商店 ↗'],['/winter-checkin.html','七日签到手账 ↗'],['/winter-gacha.html','冬日扭蛋屋 ↗']]){
     const a=document.createElement('a');a.href=href;a.textContent=label;a.className='resident-btn';a.style.marginRight='8px';nav.append(a);
    }
 

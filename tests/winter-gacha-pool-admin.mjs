@@ -183,7 +183,7 @@ test('Dedicated gacha pool admin: upload frame & title, isolated pool draft/publ
   }});
   assert.equal(blockedPub.status,400,'disabled prize cannot be published into active pool');
  }finally{
-  child.kill();
-  rmSync(folder,{recursive:true,force:true});
+  if(child.exitCode===null)await new Promise(resolve=>{child.once('exit',resolve);child.kill()});
+  rmSync(folder,{recursive:true,force:true,maxRetries:5,retryDelay:100});
  }
 });

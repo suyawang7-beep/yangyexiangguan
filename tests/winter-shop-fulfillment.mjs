@@ -167,6 +167,10 @@ try {
 
   console.log('ALL WINTER SHOP 2.0 & PHYSICAL VOUCHER TESTS PASSED (7/7 groups)');
 } finally {
-  proc.kill('SIGTERM');
-  rmSync(dir, { recursive: true, force: true });
+  await new Promise(resolve => {
+    if (proc.exitCode !== null) return resolve();
+    proc.once('exit', resolve);
+    proc.kill('SIGTERM');
+  });
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }

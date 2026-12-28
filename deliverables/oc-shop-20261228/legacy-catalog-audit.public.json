@@ -1,0 +1,335 @@
+﻿{
+  "products": [
+    {
+      "id": "gacha-avatar-frame-0dt4fk8n",
+      "name": "初雪登岛",
+      "kind": "avatar_frame",
+      "rarity": "SR",
+      "channels": [
+        "gacha"
+      ],
+      "disabled": false,
+      "published": true,
+      "inGachaPool": true,
+      "shopOfferId": null,
+      "shopPublished": false,
+      "inLiveRewards": false,
+      "reasons": []
+    },
+    {
+      "id": "gacha-avatar-frame-0f5pokdg",
+      "name": "星愿之树",
+      "kind": "avatar_frame",
+      "rarity": "UR",
+      "channels": [
+        "gacha"
+      ],
+      "disabled": false,
+      "published": true,
+      "inGachaPool": true,
+      "shopOfferId": null,
+      "shopPublished": false,
+      "inLiveRewards": false,
+      "reasons": []
+    },
+    {
+      "id": "gacha-avatar-frame-0frxo5ia",
+      "name": "极光之夜",
+      "kind": "avatar_frame",
+      "rarity": "UR",
+      "channels": [
+        "gacha"
+      ],
+      "disabled": false,
+      "published": true,
+      "inGachaPool": true,
+      "shopOfferId": null,
+      "shopPublished": false,
+      "inLiveRewards": false,
+      "reasons": []
+    },
+    {
+      "id": "gacha-avatar-frame-0g5avfww",
+      "name": "吱菜双生",
+      "kind": "avatar_frame",
+      "rarity": "SSR",
+      "channels": [
+        "gacha"
+      ],
+      "disabled": true,
+      "published": true,
+      "inGachaPool": true,
+      "shopOfferId": null,
+      "shopPublished": false,
+      "inLiveRewards": false,
+      "reasons": [
+        "主档已停用但仍在常规扭蛋奖池"
+      ]
+    },
+    {
+      "id": "gacha-avatar-frame-0giek2pu",
+      "name": "海风来信",
+      "kind": "avatar_frame",
+      "rarity": "SSR",
+      "channels": [
+        "gacha"
+      ],
+      "disabled": false,
+      "published": true,
+      "inGachaPool": true,
+      "shopOfferId": null,
+      "shopPublished": false,
+      "inLiveRewards": false,
+      "reasons": []
+    },
+    {
+      "id": "gacha-avatar-frame-0h7qpsdi",
+      "name": "雪绒奶芙",
+      "kind": "avatar_frame",
+      "rarity": "R",
+      "channels": [
+        "gacha"
+      ],
+      "disabled": false,
+      "published": true,
+      "inGachaPool": true,
+      "shopOfferId": null,
+      "shopPublished": false,
+      "inLiveRewards": false,
+      "reasons": []
+    },
+    {
+      "id": "gacha-avatar-frame-0qpri8t2",
+      "name": "吱菜双生",
+      "kind": "avatar_frame",
+      "rarity": "SSR",
+      "channels": [
+        "gacha"
+      ],
+      "disabled": false,
+      "published": true,
+      "inGachaPool": true,
+      "shopOfferId": null,
+      "shopPublished": false,
+      "inLiveRewards": false,
+      "reasons": []
+    },
+    {
+      "id": "gacha-coins-0888v2z5",
+      "name": "金币",
+      "kind": "coins",
+      "rarity": "N",
+      "channels": [
+        "gacha"
+      ],
+      "disabled": false,
+      "published": true,
+      "inGachaPool": false,
+      "shopOfferId": null,
+      "shopPublished": false,
+      "inLiveRewards": false,
+      "reasons": [
+        "已发布为扭蛋奖品但不在当前常规扭蛋奖池"
+      ]
+    },
+    {
+      "id": "gacha-coins-0992gx8d",
+      "name": "金币",
+      "kind": "coins",
+      "rarity": "N",
+      "channels": [
+        "gacha"
+      ],
+      "disabled": false,
+      "published": true,
+      "inGachaPool": true,
+      "shopOfferId": null,
+      "shopPublished": false,
+      "inLiveRewards": false,
+      "reasons": []
+    },
+    {
+      "id": "gacha-coins-0ia6fcz4",
+      "name": "金币",
+      "kind": "coins",
+      "rarity": "N",
+      "channels": [
+        "gacha"
+      ],
+      "disabled": false,
+      "published": true,
+      "inGachaPool": true,
+      "shopOfferId": null,
+      "shopPublished": false,
+      "inLiveRewards": false,
+      "reasons": []
+    },
+    {
+      "id": "gacha-coins-0ip4jtxz",
+      "name": "打卡补签",
+      "kind": "makeup_checkin",
+      "rarity": "R",
+      "channels": [
+        "gacha"
+      ],
+      "disabled": false,
+      "published": true,
+      "inGachaPool": true,
+      "shopOfferId": null,
+      "shopPublished": false,
+      "inLiveRewards": false,
+      "reasons": []
+    },
+    {
+      "id": "gacha-coins-ztc9i629",
+      "name": "10",
+      "kind": "coins",
+      "rarity": "R",
+      "channels": [
+        "gacha"
+      ],
+      "disabled": false,
+      "published": true,
+      "inGachaPool": false,
+      "shopOfferId": null,
+      "shopPublished": false,
+      "inLiveRewards": false,
+      "reasons": [
+        "已发布为扭蛋奖品但不在当前常规扭蛋奖池"
+      ]
+    },
+    {
+      "id": "gacha-medal-0odundub",
+      "name": "雪夜守望",
+      "kind": "medal",
+      "rarity": "SR",
+      "channels": [
+        "gacha"
+      ],
+      "disabled": false,
+      "published": true,
+      "inGachaPool": true,
+      "shopOfferId": null,
+      "shopPublished": false,
+      "inLiveRewards": false,
+      "reasons": []
+    },
+    {
+      "id": "gacha-medal-0oyqtnsq",
+      "name": "雪啾来信",
+      "kind": "medal",
+      "rarity": "R",
+      "channels": [
+        "gacha"
+      ],
+      "disabled": false,
+      "published": true,
+      "inGachaPool": true,
+      "shopOfferId": null,
+      "shopPublished": false,
+      "inLiveRewards": false,
+      "reasons": []
+    },
+    {
+      "id": "gacha-medal-0q0bta00",
+      "name": "冬日邮差",
+      "kind": "medal",
+      "rarity": "SR",
+      "channels": [
+        "gacha"
+      ],
+      "disabled": false,
+      "published": true,
+      "inGachaPool": true,
+      "shopOfferId": null,
+      "shopPublished": false,
+      "inLiveRewards": false,
+      "reasons": []
+    },
+    {
+      "id": "gacha-souvenir-0ygmunxl",
+      "name": "扭蛋券",
+      "kind": "souvenir",
+      "rarity": "N",
+      "channels": [
+        "gacha"
+      ],
+      "disabled": false,
+      "published": true,
+      "inGachaPool": true,
+      "shopOfferId": null,
+      "shopPublished": false,
+      "inLiveRewards": false,
+      "reasons": []
+    }
+  ],
+  "pending": [
+    {
+      "id": "gacha-avatar-frame-0g5avfww",
+      "name": "吱菜双生",
+      "kind": "avatar_frame",
+      "rarity": "SSR",
+      "channels": [
+        "gacha"
+      ],
+      "disabled": true,
+      "published": true,
+      "inGachaPool": true,
+      "shopOfferId": null,
+      "shopPublished": false,
+      "inLiveRewards": false,
+      "reasons": [
+        "主档已停用但仍在常规扭蛋奖池"
+      ]
+    },
+    {
+      "id": "gacha-coins-0888v2z5",
+      "name": "金币",
+      "kind": "coins",
+      "rarity": "N",
+      "channels": [
+        "gacha"
+      ],
+      "disabled": false,
+      "published": true,
+      "inGachaPool": false,
+      "shopOfferId": null,
+      "shopPublished": false,
+      "inLiveRewards": false,
+      "reasons": [
+        "已发布为扭蛋奖品但不在当前常规扭蛋奖池"
+      ]
+    },
+    {
+      "id": "gacha-coins-ztc9i629",
+      "name": "10",
+      "kind": "coins",
+      "rarity": "R",
+      "channels": [
+        "gacha"
+      ],
+      "disabled": false,
+      "published": true,
+      "inGachaPool": false,
+      "shopOfferId": null,
+      "shopPublished": false,
+      "inLiveRewards": false,
+      "reasons": [
+        "已发布为扭蛋奖品但不在当前常规扭蛋奖池"
+      ]
+    }
+  ],
+  "summary": {
+    "products": 16,
+    "gachaPoolItems": 14,
+    "shopListings": 0,
+    "liveRewardItems": 0,
+    "pending": 3
+  },
+  "source": {
+    "mode": "public-api",
+    "base": "https://buzhi.click",
+    "note": "公开接口只暴露已发布商品与已发布商店上架记录；草稿与直播场次内虚拟奖励映射无法从公开接口读取。"
+  },
+  "revision": null
+}
