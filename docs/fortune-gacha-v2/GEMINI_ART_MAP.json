@@ -1,0 +1,641 @@
+{
+  "sourceZip": "buzhidao_gachapon_art_v2 (1).zip",
+  "sourceFormat": "1024x1024 RGBA PNG",
+  "outputFormat": "1024x1024 RGBA WebP quality=92",
+  "prizes": [
+    {
+      "handoffNo": "008",
+      "prizeId": "fg-008",
+      "prizeName": "羊羊羊贴纸",
+      "source": "02_phase2_prizes/01_absurd_treasures/fortune_prize_sheep_stickers.png",
+      "output": "art-008.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1601818,
+      "outputBytes": 133904
+    },
+    {
+      "handoffNo": "009",
+      "prizeId": "fg-009",
+      "prizeName": "未来的信",
+      "source": "03_phase3_collectibles_benefits/01_limited_collectibles/fortune_prize_future_letter.png",
+      "output": "art-009.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1619839,
+      "outputBytes": 122244
+    },
+    {
+      "handoffNo": "010",
+      "prizeId": "fg-010",
+      "prizeName": "免费游戏券一张",
+      "source": "03_phase3_collectibles_benefits/02_game_vouchers/fortune_ticket_free_game.png",
+      "output": "art-010.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1945741,
+      "outputBytes": 167508
+    },
+    {
+      "handoffNo": "011",
+      "prizeId": "fg-011",
+      "prizeName": "留声机",
+      "source": "03_phase3_collectibles_benefits/01_limited_collectibles/fortune_prize_gramophone.png",
+      "output": "art-011.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1820511,
+      "outputBytes": 156788
+    },
+    {
+      "handoffNo": "012",
+      "prizeId": "fg-012",
+      "prizeName": "平行世界的我们",
+      "source": "03_phase3_collectibles_benefits/01_limited_collectibles/fortune_prize_parallel_worlds.png",
+      "output": "art-012.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1783796,
+      "outputBytes": 178908
+    },
+    {
+      "handoffNo": "013",
+      "prizeId": "fg-013",
+      "prizeName": "跨年隐藏通行证",
+      "source": "03_phase3_collectibles_benefits/01_limited_collectibles/fortune_prize_newyear_pass.png",
+      "output": "art-013.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 2143365,
+      "outputBytes": 237584
+    },
+    {
+      "handoffNo": "014",
+      "prizeId": "fg-014",
+      "prizeName": "表情包设计",
+      "source": "03_phase3_collectibles_benefits/04_custom_art_rights/fortune_prize_emoji_design.png",
+      "output": "art-014.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 2004282,
+      "outputBytes": 216190
+    },
+    {
+      "handoffNo": "015",
+      "prizeId": "fg-015",
+      "prizeName": "新衣元素指定",
+      "source": "03_phase3_collectibles_benefits/04_custom_art_rights/fortune_prize_outfit_design.png",
+      "output": "art-015.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1749260,
+      "outputBytes": 164324
+    },
+    {
+      "handoffNo": "016",
+      "prizeId": "fg-016",
+      "prizeName": "光宗耀祖",
+      "source": "03_phase3_collectibles_benefits/04_custom_art_rights/fortune_prize_ancestral_glory.png",
+      "output": "art-016.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1871214,
+      "outputBytes": 195414
+    },
+    {
+      "handoffNo": "017",
+      "prizeId": "fg-017",
+      "prizeName": "这孩子打小就聪明",
+      "source": "03_phase3_collectibles_benefits/04_custom_art_rights/fortune_prize_smart_kid_award.png",
+      "output": "art-017.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 2048429,
+      "outputBytes": 220796
+    },
+    {
+      "handoffNo": "018",
+      "prizeId": "fg-018",
+      "prizeName": "游戏场优先上车券一张",
+      "source": "03_phase3_collectibles_benefits/02_game_vouchers/fortune_ticket_priority_ride.png",
+      "output": "art-018.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 2003927,
+      "outputBytes": 175488
+    },
+    {
+      "handoffNo": "019",
+      "prizeId": "fg-019",
+      "prizeName": "动态岛民表情包一个",
+      "source": "03_phase3_collectibles_benefits/04_custom_art_rights/fortune_prize_animated_emoji.png",
+      "output": "art-019.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 2019733,
+      "outputBytes": 209670
+    },
+    {
+      "handoffNo": "020",
+      "prizeId": "fg-020",
+      "prizeName": "本周游戏一票赞成权一次",
+      "source": "03_phase3_collectibles_benefits/02_game_vouchers/fortune_ticket_veto_vote.png",
+      "output": "art-020.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1851979,
+      "outputBytes": 148000
+    },
+    {
+      "handoffNo": "021",
+      "prizeId": "p02-snack-box",
+      "prizeName": "新年精选零食礼包",
+      "source": "02_phase2_prizes/03_welfare_merch/fortune_prize_ny_snack_pack.png",
+      "output": "art-021.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1936537,
+      "outputBytes": 194800
+    },
+    {
+      "handoffNo": "025",
+      "prizeId": "fg-025",
+      "prizeName": "特别供应！撕拉片盲盒",
+      "source": "02_phase2_prizes/03_welfare_merch/fortune_prize_peel_off_blindbox.png",
+      "output": "art-025.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1840246,
+      "outputBytes": 154376
+    },
+    {
+      "handoffNo": "026",
+      "prizeId": "fg-026",
+      "prizeName": "特别供应！法式明信片",
+      "source": "02_phase2_prizes/03_welfare_merch/fortune_prize_french_postcard.png",
+      "output": "art-026.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1788473,
+      "outputBytes": 135108
+    },
+    {
+      "handoffNo": "028",
+      "prizeId": "fg-028",
+      "prizeName": "旋转跳跃我闭着眼（水杯）",
+      "source": "02_phase2_prizes/02_abstract_gifts/fortune_prize_water_cup.png",
+      "output": "art-028.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1730323,
+      "outputBytes": 142298
+    },
+    {
+      "handoffNo": "029",
+      "prizeId": "fg-029",
+      "prizeName": "谢谢你温暖我（保暖帽）",
+      "source": "02_phase2_prizes/02_abstract_gifts/fortune_prize_winter_beanie.png",
+      "output": "art-029.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1660390,
+      "outputBytes": 146934
+    },
+    {
+      "handoffNo": "030",
+      "prizeId": "fg-030",
+      "prizeName": "九块九瑞幸喝咖啡",
+      "source": "02_phase2_prizes/03_welfare_merch/fortune_prize_luckin_coffee.png",
+      "output": "art-030.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1765599,
+      "outputBytes": 132444
+    },
+    {
+      "handoffNo": "031",
+      "prizeId": "fg-031",
+      "prizeName": "捡到了一块石头",
+      "source": "02_phase2_prizes/01_absurd_treasures/fortune_prize_stone.png",
+      "output": "art-031.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1642427,
+      "outputBytes": 107420
+    },
+    {
+      "handoffNo": "032",
+      "prizeId": "fg-032",
+      "prizeName": "捡到了一只袜子",
+      "source": "02_phase2_prizes/01_absurd_treasures/fortune_prize_sock.png",
+      "output": "art-032.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1574384,
+      "outputBytes": 119524
+    },
+    {
+      "handoffNo": "033",
+      "prizeId": "fg-033",
+      "prizeName": "获得一棵草",
+      "source": "02_phase2_prizes/01_absurd_treasures/fortune_prize_blade_grass.png",
+      "output": "art-033.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1482526,
+      "outputBytes": 92272
+    },
+    {
+      "handoffNo": "035",
+      "prizeId": "fg-035",
+      "prizeName": "暖暖的，好舒嫩哦（马桶垫）",
+      "source": "01_phase1_style_test/fortune_prize_toilet_seat_cover.png",
+      "output": "art-035.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1708997,
+      "outputBytes": 133646
+    },
+    {
+      "handoffNo": "036",
+      "prizeId": "fg-036",
+      "prizeName": "过年没它不行（大桌布）",
+      "source": "02_phase2_prizes/02_abstract_gifts/fortune_prize_tablecloth.png",
+      "output": "art-036.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1718355,
+      "outputBytes": 133492
+    },
+    {
+      "handoffNo": "038",
+      "prizeId": "fg-038",
+      "prizeName": "折翼的天使（非主流短袖）",
+      "source": "01_phase1_style_test/fortune_prize_feizhuliu_tshirt.png",
+      "output": "art-038.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1775413,
+      "outputBytes": 142018
+    },
+    {
+      "handoffNo": "039",
+      "prizeId": "fg-039",
+      "prizeName": "重生之我绑定了神豪系统",
+      "source": "02_phase2_prizes/01_absurd_treasures/fortune_prize_paper_money.png",
+      "output": "art-039.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1957476,
+      "outputBytes": 178364
+    },
+    {
+      "handoffNo": "040",
+      "prizeId": "fg-040",
+      "prizeName": "大狗叫叫叫（充气小狗）",
+      "source": "02_phase2_prizes/02_abstract_gifts/fortune_prize_inflatable_dog.png",
+      "output": "art-040.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1592624,
+      "outputBytes": 117784
+    },
+    {
+      "handoffNo": "041",
+      "prizeId": "fg-041",
+      "prizeName": "百财进门（白菜抱枕）",
+      "source": "01_phase1_style_test/fortune_prize_cabbage_pillow.png",
+      "output": "art-041.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1757021,
+      "outputBytes": 130242
+    },
+    {
+      "handoffNo": "042",
+      "prizeId": "fg-042",
+      "prizeName": "替你喊出心声（尖叫鸡）",
+      "source": "01_phase1_style_test/fortune_prize_squeaky_chicken.png",
+      "output": "art-042.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1590912,
+      "outputBytes": 115380
+    },
+    {
+      "handoffNo": "043",
+      "prizeId": "fg-043",
+      "prizeName": "助你一臂之力（迷你手指套）",
+      "source": "02_phase2_prizes/02_abstract_gifts/fortune_prize_mini_finger_sleeves.png",
+      "output": "art-043.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1513670,
+      "outputBytes": 105480
+    },
+    {
+      "handoffNo": "044",
+      "prizeId": "fg-044",
+      "prizeName": "重生之我绑定了美食系统",
+      "source": "02_phase2_prizes/02_abstract_gifts/fortune_prize_spicy_strips.png",
+      "output": "art-044.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1860984,
+      "outputBytes": 171644
+    },
+    {
+      "handoffNo": "045",
+      "prizeId": "fg-045",
+      "prizeName": "重生之我有一座金矿",
+      "source": "02_phase2_prizes/01_absurd_treasures/fortune_prize_chocolate_gold_coins.png",
+      "output": "art-045.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1805100,
+      "outputBytes": 165236
+    },
+    {
+      "handoffNo": "046",
+      "prizeId": "fg-046",
+      "prizeName": "重生之我是绝世美人",
+      "source": "02_phase2_prizes/02_abstract_gifts/fortune_prize_small_mirror.png",
+      "output": "art-046.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1614181,
+      "outputBytes": 117898
+    },
+    {
+      "handoffNo": "047",
+      "prizeId": "fg-047",
+      "prizeName": "衣锦还乡（荣誉绶带）",
+      "source": "02_phase2_prizes/02_abstract_gifts/fortune_prize_honor_sash.png",
+      "output": "art-047.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 2497173,
+      "outputBytes": 176034
+    },
+    {
+      "handoffNo": "048",
+      "prizeId": "p09-match-heart",
+      "prizeName": "一根火柴点亮你的心",
+      "source": "02_phase2_prizes/01_absurd_treasures/fortune_prize_match.png",
+      "output": "art-048.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1459018,
+      "outputBytes": 83628
+    },
+    {
+      "handoffNo": "050",
+      "prizeId": "p12-slacker-permit",
+      "prizeName": "岛主敷衍许可证",
+      "source": "03_phase3_collectibles_benefits/03_destiny_props/fortune_prop_perfunctory_permit.png",
+      "output": "art-050.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1885224,
+      "outputBytes": 169622
+    },
+    {
+      "handoffNo": "054",
+      "prizeId": "p16-group-roar",
+      "prizeName": "群内怒吼三声",
+      "source": "04_phase4_bird_actions/fortune_action_roar_bird.png",
+      "output": "art-054.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1868887,
+      "outputBytes": 169936
+    },
+    {
+      "handoffNo": "055",
+      "prizeId": "p17-monkey-call",
+      "prizeName": "学猴子叫",
+      "source": "04_phase4_bird_actions/fortune_action_monkey_bird.png",
+      "output": "art-055.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1922626,
+      "outputBytes": 182192
+    },
+    {
+      "handoffNo": "056",
+      "prizeId": "p18-sing-hug",
+      "prizeName": "唱《要抱抱》",
+      "source": "04_phase4_bird_actions/fortune_action_singing_bird.png",
+      "output": "art-056.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 2348975,
+      "outputBytes": 152760
+    },
+    {
+      "handoffNo": "058",
+      "prizeId": "fg-058",
+      "prizeName": "是你！小人！说坏话系统",
+      "source": "04_phase4_bird_actions/fortune_action_snickering_bird.png",
+      "output": "art-058.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1807273,
+      "outputBytes": 149026
+    },
+    {
+      "handoffNo": "062",
+      "prizeId": "fg-062",
+      "prizeName": "三声表哥",
+      "source": "04_phase4_bird_actions/fortune_action_duo_bird.png",
+      "output": "art-062.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1705477,
+      "outputBytes": 140750
+    },
+    {
+      "handoffNo": "064",
+      "prizeId": "fg-064",
+      "prizeName": "揪头发",
+      "source": "04_phase4_bird_actions/fortune_action_prank_challenge_bird.png",
+      "output": "art-064.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1932577,
+      "outputBytes": 192674
+    },
+    {
+      "handoffNo": "066",
+      "prizeId": "fg-066",
+      "prizeName": "发征婚视频",
+      "source": "04_phase4_bird_actions/fortune_action_matchmaking_bird.png",
+      "output": "art-066.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1827832,
+      "outputBytes": 155746
+    },
+    {
+      "handoffNo": "067",
+      "prizeId": "fg-067",
+      "prizeName": "今天我是麦当劳（改名任务）",
+      "source": "04_phase4_bird_actions/fortune_action_rename_bird.png",
+      "output": "art-067.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1853951,
+      "outputBytes": 148658
+    },
+    {
+      "handoffNo": "068",
+      "prizeId": "fg-068",
+      "prizeName": "立刻去群里噗呲打次",
+      "source": "04_phase4_bird_actions/fortune_action_beatbox_bird.png",
+      "output": "art-068.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1774884,
+      "outputBytes": 161746
+    },
+    {
+      "handoffNo": "069",
+      "prizeId": "fg-069",
+      "prizeName": "立刻去群里唱《Superman》",
+      "source": "04_phase4_bird_actions/fortune_action_superman_bird.png",
+      "output": "art-069.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1745224,
+      "outputBytes": 145454
+    },
+    {
+      "handoffNo": "070",
+      "prizeId": "p20-immunity-card",
+      "prizeName": "免死金牌",
+      "source": "03_phase3_collectibles_benefits/03_destiny_props/fortune_prop_immunity_medal.png",
+      "output": "art-070.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 2427054,
+      "outputBytes": 177530
+    },
+    {
+      "handoffNo": "071",
+      "prizeId": "p21-rebound-card",
+      "prizeName": "岛主反弹卡",
+      "source": "03_phase3_collectibles_benefits/03_destiny_props/fortune_prop_bounce_card.png",
+      "output": "art-071.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1975288,
+      "outputBytes": 193090
+    }
+  ],
+  "fx": [
+    {
+      "assetId": "fx-effect-bird-jackpot",
+      "source": "05_phase5_rarity_fx/02_effects/fortune_effect_bird_jackpot.png",
+      "output": "fx-effect-bird-jackpot.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1784700,
+      "outputBytes": 155016
+    },
+    {
+      "assetId": "fx-effect-fortune-glow",
+      "source": "05_phase5_rarity_fx/02_effects/fortune_effect_fortune_glow.png",
+      "output": "fx-effect-fortune-glow.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1717172,
+      "outputBytes": 259066
+    },
+    {
+      "assetId": "fx-effect-prank-question",
+      "source": "05_phase5_rarity_fx/02_effects/fortune_effect_prank_question.png",
+      "output": "fx-effect-prank-question.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1781184,
+      "outputBytes": 161726
+    },
+    {
+      "assetId": "fx-effect-prank-smoke",
+      "source": "05_phase5_rarity_fx/02_effects/fortune_effect_prank_smoke.png",
+      "output": "fx-effect-prank-smoke.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1764338,
+      "outputBytes": 155544
+    },
+    {
+      "assetId": "fx-effect-purple-stars",
+      "source": "05_phase5_rarity_fx/02_effects/fortune_effect_purple_stars.png",
+      "output": "fx-effect-purple-stars.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1596836,
+      "outputBytes": 168164
+    },
+    {
+      "assetId": "fx-effect-reveal-ribbon",
+      "source": "05_phase5_rarity_fx/02_effects/fortune_effect_reveal_ribbon.png",
+      "output": "fx-effect-reveal-ribbon.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 2218329,
+      "outputBytes": 133708
+    },
+    {
+      "assetId": "fx-rarity-n",
+      "source": "05_phase5_rarity_fx/01_rarity_frames/fortune_rarity_n_frame.png",
+      "output": "fx-rarity-n.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1483155,
+      "outputBytes": 138134
+    },
+    {
+      "assetId": "fx-rarity-r",
+      "source": "05_phase5_rarity_fx/01_rarity_frames/fortune_rarity_r_frame.png",
+      "output": "fx-rarity-r.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1518217,
+      "outputBytes": 158942
+    },
+    {
+      "assetId": "fx-rarity-sr",
+      "source": "05_phase5_rarity_fx/01_rarity_frames/fortune_rarity_sr_frame.png",
+      "output": "fx-rarity-sr.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1838577,
+      "outputBytes": 262920
+    },
+    {
+      "assetId": "fx-rarity-ssr",
+      "source": "05_phase5_rarity_fx/01_rarity_frames/fortune_rarity_ssr_frame.png",
+      "output": "fx-rarity-ssr.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 2010890,
+      "outputBytes": 332642
+    },
+    {
+      "assetId": "fx-rarity-ur",
+      "source": "05_phase5_rarity_fx/01_rarity_frames/fortune_rarity_ur_frame.png",
+      "output": "fx-rarity-ur.webp",
+      "width": 1024,
+      "height": 1024,
+      "sourceBytes": 1752736,
+      "outputBytes": 267174
+    }
+  ],
+  "totals": {
+    "files": 59,
+    "sourceBytes": 107277129,
+    "outputBytes": 9655060
+  }
+}

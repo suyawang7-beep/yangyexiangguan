@@ -70,10 +70,10 @@ test('福祸相依 V2 HTTP：管理员导入/建场次、权限、预览隔离�
     let catalogView = await api('admin/winter/live-gacha/catalog')
     const catalogItem = catalogView.items[0]
     const edited = await api('admin/winter/live-gacha/catalog/item', {
-      id: catalogItem.id, revision: catalogItem.revision, rarity: 'UR', effectType: 'glow', rewardContent: 'HTTP 实际奖励内容', confirmed: true,
+      id: catalogItem.id, revision: catalogItem.revision, rarity: 'UR', effectType: 'trick', rewardContent: 'HTTP 实际奖励内容', confirmed: true,
     })
     assert.equal(edited.rarity, 'UR')
-    assert.equal(edited.effect_type, 'glow')
+    assert.equal(edited.effect_type, 'trick')
     assert.equal(edited.reward_content, 'HTTP 实际奖励内容')
     const weighted = await api('admin/winter/live-gacha/catalog/weights', { weights: { [catalogItem.id]: 10000 }, confirmed: true })
     assert.equal(weighted.weightSum, 10000)

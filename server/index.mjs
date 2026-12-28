@@ -457,7 +457,7 @@ if(req.method==='GET'&&/^\/prank-gacha\/fortune-gacha\/[a-z0-9][a-z0-9._-]{0,159
  res.writeHead(200,{'content-type':extname(filename)==='.png'?'image/png':'image/webp','cache-control':'public, max-age=60','x-content-type-options':'nosniff'});
  return res.end(readFileSync(filename))
 }
-if(req.method==='GET'&&/^\/prank-gacha\/(?:(?:index|screen)\.html|style\.css|stage\.js|app\.js|(?:crank|joke|chime)\.mp3|(?:gacha-toys\/)?[a-z0-9-]+\.(?:png|webp))$/.test(path)){
+if(req.method==='GET'&&/^\/prank-gacha\/(?:(?:index|screen|fate-show)\.html|style\.css|(?:stage|fate-stage)\.js|app\.js|(?:crank|joke|chime)\.mp3|(?:gacha-toys\/)?[a-z0-9-]+\.(?:png|webp))$/.test(path)){
  const filename=resolve(previewRoot,path.slice(1));
  if(!existsSync(filename))throw error(404,'素材不存在');
  res.writeHead(200,{'content-type':{'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.png':'image/png','.webp':'image/webp','.mp3':'audio/mpeg'}[extname(filename)],'cache-control':'no-store'});

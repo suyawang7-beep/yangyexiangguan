@@ -156,10 +156,10 @@ test('后台可逐款修改稀有度、特效、实际奖励内容与权重，�
   })
   const before = g.catalogView().items.find((item) => item.id === 'rare')
   const updated = g.updateCatalogItem({
-    id: 'rare', revision: before.revision, rarity: 'UR', effectType: 'glow', rewardContent: '实际奖励：稀有纪念品', description: '后台编辑测试', confirmed: true,
+    id: 'rare', revision: before.revision, rarity: 'UR', effectType: 'trick', rewardContent: '实际奖励：稀有纪念品', description: '后台编辑测试', confirmed: true,
   })
   assert.equal(updated.rarity, 'UR')
-  assert.equal(updated.effect_type, 'glow')
+  assert.equal(updated.effect_type, 'trick')
   assert.equal(updated.reward_content, '实际奖励：稀有纪念品')
   assert.equal(updated.description, '后台编辑测试')
   assert.equal(updated.revision, before.revision + 1)

@@ -5,7 +5,7 @@
 - **当前冲刺分支**：`antigravity/winter-sprint-20261223`（基于 `origin/codex/winter-pearl-20261222` `0e5de0f`，未合并 `main`、未触碰生产）
 - **2026-12-28 DSH 独立分支**：`dsh/oc-shop-catalog-20261228`（基于生产 revision `69517db`，未合并 `main`、未部署）
 - **2026-12-28 DSH 交付**：岛民 OC 周边商店升级 + 常规扭蛋 / 福祸相依 / OC 商店三套目录隔离；详见 [docs/oc-shop-20261228/README.md](docs/oc-shop-20261228/README.md)
-- **2026-12-28 DSH 福祸相依 V2.0**：独立分支 `codex/fortune-gacha-v2-20261228`；71 款最终奖池、增量导入、全局库存/事务/幂等、售罄 8:5 权重、后台与直播操作台、测试与截图；详见 [HANDOFF.md](HANDOFF.md) 与 [docs/fortune-gacha-v2/PROBABILITY_AND_STOCK_REPORT.md](docs/fortune-gacha-v2/PROBABILITY_AND_STOCK_REPORT.md)。**未合并、未部署、未改生产库。**
+- **2026-12-28 DSH 福祸相依 V2.0**：独立分支 `codex/fortune-gacha-v2-20261228`；71 款最终奖池、增量导入、全局库存/事务/幂等、售罄 8:5 权重、后台与直播操作台、Gemini V2 素材（48 奖品 + 11 FX，原有 7 款，缺失 16 款）、定稿 fate-show 开奖演出（四类 fx、五档粒子、3160ms 音效、十连排队、手机端）、测试与 10 张截图；详见 [HANDOFF.md](HANDOFF.md) 与 [docs/fortune-gacha-v2/PROBABILITY_AND_STOCK_REPORT.md](docs/fortune-gacha-v2/PROBABILITY_AND_STOCK_REPORT.md)。**未合并、未部署、未改生产库。**
 
 ## 2026-12-28 福祸相依 V2.0（独立分支 `codex/fortune-gacha-v2-20261228`）
 
@@ -13,8 +13,9 @@
 - 20 款历史有效奖品保留历史 ID/中奖/兑现/剩余库存，51 款新增；新增 5 张纯增量 `fortune_gacha_*` 表。
 - 服务端：V2 场次发布、全局库存原子扣减、幂等重放、权限、单用户限制、售罄 8:5 权重转入基础金币奖励、全部耗尽拒绝且不扣额度、预览只读隔离、特殊道具权益与金币/啾币独立记账、按场次独立权重快照。
 - 后台/操作台：正式奖池导入/库存/素材替换、逐款编辑（稀有度/发放方式/特效类型/实际奖励内容/描述/限制/启停）、权重批量保存、从 71 款奖池新建场次、按场次独立调整权重、中奖记录与人工兑现、实际概率展示、排练只读预览、揭晓卡稀有度徽标/分类/实际奖励内容。
-- 测试：配置 2/2、V2 模块 8/8、V2 HTTP 1/1、历史直播十连 1/1、冬日/OC 商店/常规扭蛋相关回归全量 26/26；浏览器验收 8/8，截图 4 张。
-- 生产库只读备份与临时副本演练完成；生产历史表未改动；正式部署等待确认。库存默认假设见 HANDOFF。
+- 素材/演出：Gemini V2 59/59 核对（1024×1024 RGBA、四角透明），48 奖品图 + 11 FX 转 WebP 接入，原有 7 款复用，缺失 16 款；接定稿 `fate-show.html` + `fate-stage.js`，四类 fx 自动匹配、稀有度粒子 10/16/26/36/46、3.16s 开壳、揭晓文案/真实图/脱敏昵称、单抽/十连排队（sec=8/4）、跳过动画、保留音效开关、手机端 390 宽。
+- 测试：配置 2/2、V2 模块 8/8、V2 HTTP 1/1、历史直播十连 1/1、冬日/OC 商店/常规扭蛋相关回归全量 26/26；浏览器验收 8/8 + 开奖演出全流程实测 57/57，截图 10 张。
+- 生产库只读备份与临时副本最终演练完成（66 素材、权重 10000、历史表 0 变化）；生产历史表未改动；正式部署等待确认。库存默认假设见 HANDOFF。
 - 测试详情：[docs/fortune-gacha-v2/TEST_RESULTS_AND_SCREENSHOTS.md](docs/fortune-gacha-v2/TEST_RESULTS_AND_SCREENSHOTS.md)。
 
 ## 2026-12-28 DSH 交付（独立分支 `dsh/oc-shop-catalog-20261228`）

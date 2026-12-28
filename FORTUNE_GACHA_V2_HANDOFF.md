@@ -27,7 +27,9 @@
 - 历史首场 11 款旧 ID 按名称合并，不重复生成主档。
 - 运营最终 71 款明细使用 5 分类；此前 7 分类统计图表与单款明细不一致，未采用，已在报告中说明。
 - 概率复算报告：`docs/fortune-gacha-v2/PROBABILITY_AND_STOCK_REPORT.md`
-- 缺失素材索引：`FORTUNE_GACHA_V2_ASSET_INDEX.md`（现有可复用 8 款，缺失 63 款）
+- 素材索引：`FORTUNE_GACHA_V2_ASSET_INDEX.md`（原有可复用 7 款 + Gemini V2 已接入 48 款 + 缺失 16 款，另 11 款 FX/边框）
+- Gemini V2 交付包 59/59 张均为 1024×1024 RGBA、四角透明；实际无需去白底（README 的“白底需去底”说明与文件不符）。仓库内转为 WebP q92：源 PNG 107,277,129 bytes → 9,655,060 bytes，映射清单 `docs/fortune-gacha-v2/GEMINI_ART_MAP.json`。
+- 素材覆盖：原 022/023/024/004/005/006/007 继续用既有 PNG；021 改用 Gemini `art-021.webp`（旧 `02-new-year-snacks.png` 保留但解除绑定）；其余 47 款 Gemini 奖品图按奖品 ID 绑定 `art-<编号>.webp`；缺失 16 款：001/002/003/027/034/037/049/051/052/053/057/059/060/061/063/065。
 - 测试结果与截图：`docs/fortune-gacha-v2/TEST_RESULTS_AND_SCREENSHOTS.md`
 
 ### 库存口径（请运营复核）
@@ -43,19 +45,22 @@
 | 文件 | 变更 |
 |---|---|
 | `server/winter/fortune-catalog.mjs` | 新增 V2 主档、素材表、设置表、金币/啾币独立记账、特殊道具权益；71 款导入、历史 ID/库存保护、分类/稀有度校验、售罄权重计算；逐款修改稀有度/发放方式/特效/实际奖励内容/权重（乐观锁 revision） |
-| `server/winter/live-gacha.mjs` | 从正式奖池发布场次；全局库存原子扣减；十连/单抽幂等；权限；单用户限制；售罄权重 8:5 转移；全部耗尽拒绝；只读 preview；自动发放入口；按场次独立调整权重快照 |
-| `server/index.mjs` | 新增管理端奖池导入/库存/权重/逐款编辑/素材/权益路由；直播操作台 preview；PNG/WebP 素材上传与 `/prank-gacha/fortune-gacha/` 读取；金币奖励同步入现有金币账本 |
+| `server/winter/live-gacha.mjs` | 从正式奖池发布场次；全局库存原子扣减；十连/单抽幂等；权限；单用户限制；售罄权重 8:5 转移；全部耗尽拒绝；只读 preview；自动发放入口；按场次独立调整权重快照；publish/preview/get 与开奖结果携带 `revealText`、`description`、`effectType`、`rewardContent` |
+| `server/index.mjs` | 新增管理端奖池导入/库存/权重/逐款编辑/素材/权益路由；直播操作台 preview；PNG/WebP 素材上传与 `/prank-gacha/fortune-gacha/` 读取；静态路由允许 `fate-show.html`、`fate-stage.js`；金币奖励同步入现有金币账本 |
 | `server/operations.mjs` | 运维导出加入 5 张 V2 表 |
 | `server/maintenance.mjs` | 游客清理加入 `fortune_gacha_ledger`、`fortune_gacha_entitlements` |
 | `deploy/tencent/winter-deploy.py` | 部署新增表白名单加入 5 张 `fortune_gacha_*` 表 |
 | `admin/v2/live-gacha.js` | 正式奖池导入/下载/库存、逐款编辑（稀有度/发放方式/特效/实际奖励内容/描述/限制/开关）、全部权重批量保存、逐款素材上传替换、从奖池新建场次、历史场次管理、按场次独立权重调整、中奖记录/兑现、独立记账与权益管理 |
-| `ui-preview/prank-gacha/index.html`、`app.js`、`style.css` | 当前实际概率展示、只读排练 preview、稀有度徽标/分类/实际奖励内容、特效类型光效、占位图、移动端概率列表压缩 |
+| `ui-preview/prank-gacha/index.html`、`screen.html`、`app.js`、`style.css` | 当前实际概率展示、只读排练 preview、占位图、移动端概率列表压缩；新增 `#skip`“跳过动画”按钮；屏幕页改为加载 `fate-stage.js` 与 `app.js?v=reveal1` |
+| `ui-preview/prank-gacha/fate-show.html`、`fate-stage.js` | **接入定稿开奖演出**（独立文件名，未覆盖旧 `stage.js`）：固定舞台展示、四种 fx（fortune 上浮星光 / absurd 弹落后揭底 / trick 摇摆音符 / destiny 翻卡）、按稀有度粒子 N=10/R=16/SR=26/SSR=36/UR=46、3.16 秒开壳、揭晓文案、真实奖品图、脱敏昵称、demo 标记、`skip()`/`reset()`/`destroy()` |
+| `ui-preview/prank-gacha/app.js`（演出接入） | 按分类自动匹配 fx：虚拟奖励及特殊权益/实体及福利奖励→fortune，无厘头及整蛊→absurd，整活任务及惩罚→trick，命运特殊道具→destiny；后台 `effectType` 非 auto 时覆盖；十连由操作台排队播放（单抽 sec=8、十连 sec=4）；揭晓音效计时 3050→3160ms，保留静音/音量；切场/重置/跳过清理队列、计时器与声音 |
+| `admin/v2/live-gacha.js`（演出接入） | 特效类型下拉改为 `auto/fortune/absurd/trick/destiny`，逐款可配置稀有度、发放方式、实际奖励内容、描述、揭晓文案、限制、启停 |
 | `tests/fortune-gacha-v2.mjs` | 71 款导入/历史保护/概率/库存/幂等/权限/自动发放/特殊权益/预览隔离/后台逐款编辑/按场次独立权重测试 |
 | `tests/fortune-gacha-v2-http.mjs` | 管理端导入、建场次、权限、预览、扣库存、人工兑现、素材上传 HTTP 测试 |
-| `tests/fortune-gacha-v2-config.mjs` | 最终配置 71 款、权重、分类、稀有度、历史 ID、新增任务与素材映射测试 |
+| `tests/fortune-gacha-v2-config.mjs` | 最终配置 71 款、权重、分类、稀有度、历史 ID、新增任务；66 条素材（48/7/16 分布）、021/068 Gemini 映射、4 条揭晓文案测试 |
 | `tools/import-fortune-gacha-v2.mjs` | 默认演练、`--apply --approved` 才写入；写入前一致性备份；历史表行数与库存比对 |
 | `tools/fortune-gacha-v2-report.mjs` | 由单款明细生成概率/库存报告和缺失素材索引 |
-| `docs/fortune-gacha-v2/MIGRATION_AND_ROLLBACK.md` | 增量迁移、回滚、灾难恢复方案 |
+| `docs/fortune-gacha-v2/MIGRATION_AND_ROLLBACK.md` | 增量迁移、回滚、灾难恢复方案（本次演出/素材接入无新增表或迁移） |
 
 ## 3. 数据库迁移与回滚
 
@@ -90,7 +95,7 @@ node --test tests/festival.mjs tests/winter-tickets.mjs tests/winter-commerce.mj
 
 ```
 
-综合回归（上述 13 个测试文件，按串行避免多实例端口冲突）：
+综合回归（上述 13 个测试文件，按串行避免多实例端口冲突；本轮改动后最终结果 26/26 pass）：
 
 ```bash
 node --test --test-concurrency=1 tests/fortune-gacha-v2-config.mjs tests/fortune-gacha-v2.mjs tests/fortune-gacha-v2-http.mjs tests/live-gacha-ten.mjs tests/festival.mjs tests/winter-tickets.mjs tests/winter-commerce.mjs tests/winter-commerce-http.mjs tests/winter-safety-and-http.mjs tests/oc-shop-catalog.mjs tests/oc-shop-legacy-compat.mjs tests/winter-gacha-admin-and-concurrency.mjs tests/winter-gacha-pool-admin.mjs
@@ -99,10 +104,11 @@ node --test --test-concurrency=1 tests/fortune-gacha-v2-config.mjs tests/fortune
 
 补充演练：
 
-- 最终配置在**生产备份临时副本**上演练：71 启用 + 2 停用，权重 10000；8 条素材、1 条设置；历史 5 个场次 / 56 条中奖记录 / 47 个用户 / 1020 条金币流水保持不变。
+- 最终配置在**生产备份临时副本**上最终演练：71 启用 + 2 停用，权重 10000；**66 条素材**、1 条设置；历史 5 个场次 / 56 条中奖记录 / 47 个用户 / 1020 条金币流水保持不变（`ledgerUnchanged=true`）。
 - 22 个历史名称库存比对：22/22 一致。
 - 332 抽模拟：71 款全部耗尽后第 333 次以 409 拒绝；场次剩余额度保持 168，未扣额度、未产生空奖。
 - 浏览器验收（隔离服务 + Chrome）：8/8 检查通过，含正式抽奖、后台逐款编辑入口、排练不新增正式记录。
+- 开奖演出全流程实测（`work/reveal-flow-test.mjs`，真实隔离服务 + Chrome，操作台 UI 实际抽奖 + 独立播报窗口）：**57/57 检查通过**。覆盖四种 fx 徽标（雪啾送礼/恭喜发财/雪啾点名/命运逆转）、五档稀有度粒子数（10/16/26/36/46）、脱敏昵称、揭晓文案、真实图片加载、3160ms 音效计时、跳过动画（实测约 1.6s 快速揭晓）、十连 10 条 show 排队（sec=4、间隔约 7.3s、额度余 3）、手机端 `screen.html` 390 宽显示与图片加载。输出 `work/reveal-flow-test-output.txt`。
 
 ## 5. 截图
 
@@ -112,6 +118,12 @@ node --test --test-concurrency=1 tests/fortune-gacha-v2-config.mjs tests/fortune
 2. `02-operator-1440.png` — 直播操作台与当前实际概率
 3. `03-operator-mobile-390.png` — 手机端操作台
 4. `04-operator-reveal-rehearsal.png` — 排练揭晓卡（稀有度徽标、分类、占位图说明）
+5. `05-reveal-fortune-sr.png` — 正式抽奖 fortune/雪啾送礼 SR 揭晓（26 粒子）
+6. `06-reveal-absurd-ssr.png` — absurd/恭喜发财 SSR 揭晓（36 粒子）
+7. `07-reveal-trick-sr.png` — trick/雪啾点名 SR 揭晓（26 粒子）
+8. `08-reveal-destiny-ur.png` — destiny/命运逆转 UR 揭晓（46 粒子）
+9. `09-ten-draw-queue.png` — 十连排队播报中的操作台
+10. `10-screen-mobile-390.png` — 手机端直播画面（390 宽）
 
 ## 6. Git 提交记录
 
@@ -119,7 +131,8 @@ node --test --test-concurrency=1 tests/fortune-gacha-v2-config.mjs tests/fortune
 - `cf13222` — `feat(fortune-gacha): finalize 71-prize V2 config, reports, screenshots and tests`
 - `a13fe87` — `docs(fortune-gacha): add final V2 handoff and test/screenshot report`
 - `fac81f6` — `feat(fortune-gacha): per-item editing, per-session weights and reveal effects`
-- 本交接文件随后续文档提交进入同一分支；最终提交以 `git log -5` 为准。
+- `3d734a4` — `docs(fortune-gacha): update final handoff with editing and per-session weight evidence`
+- 本轮：`feat(fortune-gacha): integrate Gemini V2 art and finalized reveal stage`（Gemini 48 款插画 + 11 FX、fate-show 定稿演出、3160ms 音效、十连排队、后台特效类型与揭晓文案、文档与截图）；最终提交以 `git log -3` 为准。
 
 ## 7. 正式部署前待确认
 
@@ -127,13 +140,15 @@ node --test --test-concurrency=1 tests/fortune-gacha-v2-config.mjs tests/fortune
 2. 如需改用原 70 表中的 49 款新增库存值：请提供库存列，我重新生成配置。重导不会覆盖已有剩余库存。
 3. 复核 5 分类口径与早前 7 分类图表的差异；当前以本次 71 款单款明细为准。
 4. 生产备份与审批完成后，再执行正式导入和发布跨年场次。
-5. Gemini 素材到位后，可通过后台逐款上传 1024×1024 透明 PNG；不需要改代码或奖品名称。
+5. 已核对并接入 Gemini V2 的 48 款奖品图和 11 款 FX 素材；剩余 16 款缺失素材可通过后台逐款上传替换，不需要改代码或奖品名称。建议运营方复核 001/002/003 等缺失款是否由 Gemini 补图（如金币基础奖励可用程序化图标）。
 
 ## 8. 未改变/未完成说明
 
 - 未合并正式分支，未部署，未修改生产数据库。
 - 未改动普通冬日扭蛋机、岛民 OC 周边商店的奖池、库存、概率、抽奖和兑换记录。
-- P2 由 Gemini 提供的 63 款新插画尚未到位；素材未到位期间使用占位图。
-- 揭晓动画沿用原有主视觉与舞台，补充稀有度徽标/分类/实际奖励内容，并按稀有度和特效类型增加卡片光效；未做非必要整体视觉重设计。
+- Gemini V2 交付包共 59 张（48 奖品 + 11 FX）已接入；剩余 16 款缺失素材暂用占位图，不阻塞抽奖、库存与兑现。
+- 揭晓动画已改用定稿 `fate-show.html` + `fate-stage.js`（独立文件名，旧 `stage.js` 保留作回滚）；未改动机身、后台场次与最终奖池。
+- 手机端 `screen.html` 内 16:9 iframe 在竖屏有上下黑边，系定稿 stage 的 `aspect-ratio` 行为；如需更强竖屏全屏适配需额外改 stage 外壳（未改定稿演出内容）。
+- `check.html` 仅用于本地排练，不进入仓库/生产。
 - 场次级支持独立权重与送审后的权重快照；库存按本次要求为全局库存，历史场次保留各自旧快照库存；不混用冬日扭蛋或 OC 商店库存。
 - 历史未兑现中奖记录保持原状态，可由后台「中奖记录与履行」逐条人工兑现；新抽中的实体/整活任务仍按原状态流处理。

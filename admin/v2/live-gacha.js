@@ -221,7 +221,7 @@ export function mountLiveGacha({ root, request, confirmAction }) {
     const form = document.createElement('form');
     form.method = 'dialog';
     const heading = Object.assign(document.createElement('h3'), { textContent: `编辑奖品：${item.name}`, className: 'wide' });
-    const hint = Object.assign(document.createElement('p'), { className: 'lg-muted wide', textContent: '这里编辑稀有度、发放方式、特效类型、实际奖励内容等；权重在上方表格批量保存，库存与素材使用行内按钮。' });
+    const hint = Object.assign(document.createElement('p'), { className: 'lg-muted wide', textContent: '这里编辑稀有度、发放方式、特效类型、实际奖励内容等；揭晓文案用于直播开奖展示。权重在上方表格批量保存，库存与图片使用行内按钮。' });
     const error = Object.assign(document.createElement('p'), { className: 'lg-status err wide', role: 'alert', hidden: true });
     const field = (text, node, wide = false) => {
       const label = document.createElement('label');
@@ -254,7 +254,7 @@ export function mountLiveGacha({ root, request, confirmAction }) {
     const kind = select(item.kind, ['physical', 'voluntary_task', 'virtual', 'special', 'coins', 'jiubi']);
     const grantAmount = input(item.grant_amount || 0, 'number', { min: '0', max: '100000000' });
     const productId = input(item.product_id || '');
-    const effectType = select(item.effect_type || 'auto', ['auto', 'glow', 'sparkle', 'confetti', 'stamp', 'none']);
+    const effectType = select(item.effect_type || 'auto', ['auto', 'fortune', 'absurd', 'trick', 'destiny']);
     const rewardContent = textarea(item.reward_content || '');
     const description = textarea(item.description || '');
     const revealText = input(item.reveal_text || '');
@@ -268,7 +268,7 @@ export function mountLiveGacha({ root, request, confirmAction }) {
       heading, hint, error,
       field('奖品名称', name), field('分类', category), field('稀有度', rarity), field('发放方式', kind),
       field('发放数量（金币/啾币）', grantAmount), field('正式商品 ID（仅虚拟入库）', productId),
-      field('特效类型', effectType), field('排序', sortOrder),
+      field('特效类型（auto=按分类 fortune/absurd/trick/destiny）', effectType), field('排序', sortOrder),
       field('实际奖励内容', rewardContent, true), field('奖品描述', description, true), field('揭晓文案', revealText, true),
       field('单用户中奖限制（0=不限）', userLimit), field('有效期天数（0=不限）', expiresDays),
       requiresManual.label, skippable.label, enabled.label,

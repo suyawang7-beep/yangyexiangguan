@@ -74,16 +74,24 @@ if (!Array.isArray(baseIds) || baseIds.length < 1) warnings.push('未配置售�
 const assetIds = new Set(assets.map((a) => a.id || a.assetId))
 const missingAssets = []
 const usedExisting = []
+const geminiArt = []
 for (const prize of prizes) {
   const assetId = clean(prize.assetId)
   const assetFile = clean(prize.assetFile || prize.asset)
   const existing = EXISTING_ASSETS[assetId]
-  if (existing || (assetFile && existsSync(resolve(here, '..', 'ui-preview', 'prank-gacha', assetFile)))) usedExisting.push({ prize, assetId, file: existing?.file || assetFile })
-  else {
+  const fileExists = assetFile && existsSync(resolve(here, '..', 'ui-preview', 'prank-gacha', assetFile))
+  if (prize.assetStatus === 'gemini-v2' || (fileExists && assetFile.endsWith('.webp') && !existing)) {
+    if (!fileExists) warnings.push(`Gemini 素材文件缺失：${prize.name}（${assetId}）`)
+    geminiArt.push({ prize, assetId, file: assetFile })
+  } else if (existing || fileExists) {
+    usedExisting.push({ prize, assetId, file: existing?.file || assetFile })
+  } else {
     if (assetId && assetIds.has(assetId)) warnings.push(`素材 ID「${assetId}」已有登记文件，但未在上传目录确认：${prize.name}`)
     missingAssets.push({ prize, assetId: assetId || recommendedAssetId(prize.id), file: `fortune-gacha/${assetId || recommendedAssetId(prize.id)}.png` })
   }
 }
+const prizeAssetIds = new Set(prizes.map((prize) => clean(prize.assetId)))
+const extraAssets = assets.filter((asset) => !prizeAssetIds.has(asset.id || asset.assetId))
 function recommendedAssetId(id) {
   return ('prize-' + String(id || 'unknown')).replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 58)
 }
@@ -91,7 +99,7 @@ if (failures.length) {
   console.error('校验失败：\n- ' + failures.join('\n- '))
   process.exitCode = 1
 } else {
-  console.log(`校验通过：${prizes.length} 款启用 / ${disabled.length} 款停用 / 权重 ${weightSum} / 现有素材 ${usedExisting.length} / 缺失素材 ${missingAssets.length}`)
+  console.log(`校验通过：${prizes.length} 款启用 / ${disabled.length} 款停用 / 权重 ${weightSum} / 原有 ${usedExisting.length} + Gemini ${geminiArt.length} + 缺失 ${missingAssets.length} / 额外 FX ${extraAssets.length}`)
 }
 mkdirSync(outDir, { recursive: true })
 const now = new Date().toISOString()
@@ -106,6 +114,7 @@ const probabilityReport = `# 福祸相依 V2.0 概率及库存校验报告
 - 校验结果：${failures.length ? '失败' : '通过'}${warnings.length ? `（${warnings.length} 条提示）` : ''}
 - 分类口径：采用 2026-12-28 最终 71 款单款明细的 5 分类；早前 7 分类统计图表与单款明细不一致，未采用。
 - 库存口径：${config.stockNote || '按配置导入；历史剩余库存不覆盖。'}
+- 素材覆盖：原有可复用 ${usedExisting.length} 款 + Gemini V2 已接入 ${geminiArt.length} 款 + 缺失 ${missingAssets.length} 款；另有额外 Gemini FX/边框 ${extraAssets.length} 款。
 
 ## 分类分布（按单款明细重算）
 
@@ -135,32 +144,48 @@ ${warnings.length ? `\n## 提示\n\n${warnings.map((w) => '- ' + w).join('\n')}\
 ${failures.length ? `\n## 失败项\n\n${failures.map((w) => '- ' + w).join('\n')}\n` : ''}
 `
 writeFileSync(resolve(outDir, 'PROBABILITY_AND_STOCK_REPORT.md'), probabilityReport)
-const assetIndex = `# 福祸相依 V2.0 奖品素材索引
+const assetIndex = `# 福祸相依 V2.0 奖品素材索引（Gemini V2 已接入）
 
 - 生成时间：${now}
 - 启用奖品：${prizes.length} 款
-- 已有且可复用：${usedExisting.length} 款
-- 缺失、待 Gemini 提供：${missingAssets.length} 款
-- 建议规格：**1024×1024，透明底 PNG**；沿用现有素材可暂用 512×512。
+- 原有可复用素材：${usedExisting.length} 款（512×512 PNG）
+- Gemini V2 已交付并接入：${geminiArt.length} 款（1024×1024，仓库内 WebP q92 优化，源文件为透明 PNG）
+- 缺失、待补：${missingAssets.length} 款
+- 额外 Gemini 稀有度边框/特效素材：${extraAssets.length} 款（已入库，当前定稿 fate-show 自带四种 FX 与粒子，不额外叠加）
+- 核对结果：Gemini 包 59/59 文件均为 1024×1024 RGBA，四角透明，已确认无需再去白底；README 中“白底需去底”的提示与实际文件不符，以实际像素核验为准。
 - 后台替换入口：\`/admin/v2/\` →「福祸相依扭蛋机」→「正式奖池 V2.0」→ 每款右侧「更换素材」。上传会按素材 ID 绑定奖品，不按奖品名称硬编码；旧素材自动保留历史版本。
-- 占位：未上传素材时直播画面与后台显示占位图，核心抽奖、库存、兑现不受影响。
+- 旧版 \`02-new-year-snacks.png\` 已由 Gemini 的 \`art-021.webp\` 替代，旧文件保留作回滚。
+- 占位：未上传素材时直播画面使用定稿演出的示例图/通用星标，核心抽奖、库存、兑现不受影响。
 
-## 已有且可复用素材
+## 原有可复用素材（${usedExisting.length} 款）
 
-| 奖品 | 分类 | 素材 ID | 文件 | 现状 |
-|---|---|---|---|---|
-${usedExisting.map(({ prize, assetId, file }) => `| ${prize.name} | ${prize.category} | \`${assetId}\` | \`${file}\` | 现有 512×512，可复用 |`).join('\n')}
+| 交接号 | 奖品 | 分类 | 素材 ID | 文件 | 现状 |
+|---|---|---|---|---|---|
+${usedExisting.map(({ prize, assetId, file }) => `| ${prize.handoffNo || ''} | ${prize.name} | ${prize.category} | \`${assetId}\` | \`${file}\` | 现有 512×512 PNG，可复用 |`).join('\n')}
 
-## 缺失素材索引（优先按此列表交付）
+## Gemini V2 已接入素材（${geminiArt.length} 款）
 
-| # | 奖品 | 分类 | 稀有度 | 素材 ID | 推荐文件名 | 推荐格式 | 推荐尺寸 |
-|---:|---|---|---|---|---|---|---|
-${missingAssets.map(({ prize, assetId, file }, i) => `| ${i + 1} | ${prize.name} | ${prize.category} | ${prize.rarity} | \`${assetId}\` | \`${file}\` | PNG 透明底 | 1024×1024 |`).join('\n')}
+| 交接号 | 奖品 | 分类 | 素材 ID | 文件 | 规格 |
+|---|---|---|---|---|---|
+${geminiArt.map(({ prize, assetId, file }) => `| ${prize.handoffNo || ''} | ${prize.name} | ${prize.category} | \`${assetId}\` | \`${file}\` | 1024×1024 WebP（源 PNG） |`).join('\n')}
+
+## 缺失素材索引（${missingAssets.length} 款，优先按此列表补图）
+
+| # | 交接号 | 奖品 | 分类 | 稀有度 | 素材 ID | 推荐文件名 | 推荐格式 | 推荐尺寸 |
+|---:|---|---|---|---|---|---|---|---|
+${missingAssets.map(({ prize, assetId, file }, i) => `| ${i + 1} | ${prize.handoffNo || ''} | ${prize.name} | ${prize.category} | ${prize.rarity} | \`${assetId}\` | \`${file}\` | PNG 透明底 | 1024×1024 |`).join('\n')}
+
+## 额外 Gemini 稀有度边框/特效素材（${extraAssets.length} 款）
+
+| 素材 ID | 文件 | 说明 | 规格 |
+|---|---|---|---|
+${extraAssets.map((asset) => `| \`${asset.id || asset.assetId}\` | \`${asset.file}\` | ${asset.label || ''} | ${asset.width || 1024}×${asset.height || 1024} WebP（源 PNG） |`).join('\n')}
 
 ## 需要重新制作的素材
 
-- 现有 8 款素材为 512×512，功能可用；若运营方要求全量统一为 1024×1024，可将上述“已有且可复用”8 款列入重制计划，不阻塞本次上线。
+- 原有 ${usedExisting.length} 款素材为 512×512，功能可用；若运营方要求全量统一为 1024×1024，可将上述“原有可复用”${usedExisting.length} 款列入重制计划，不阻塞本次上线。
 - 缺失的 ${missingAssets.length} 款为全新制作项，不在“重新制作”范围内。
+- Gemini V2 已交付的 ${geminiArt.length} 款已统一为 1024×1024，无需重制。
 
 ## 上传与替换说明
 
@@ -168,6 +193,7 @@ ${missingAssets.map(({ prize, assetId, file }, i) => `| ${i + 1} | ${prize.name}
 2. 服务端按素材 ID 保存到 \`ASSET_DIR/fortune-gacha/<素材ID>.<png|webp>\`，并更新奖品绑定。
 3. 已发布场次使用发布时的奖品快照权重，但素材读取当前素材 ID，因此替换后可即时看到新图。
 4. 素材文件不随物品名称变化；改名不影响素材，换图不需要修改奖池配置。
+5. Gemini 源 PNG 保留在交付压缩包；仓库内 WebP 为体积优化版，可用后台逐款替换回 PNG。
 `
 mkdirSync(dirname(assetOut), { recursive: true })
 writeFileSync(assetOut, assetIndex)

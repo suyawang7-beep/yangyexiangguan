@@ -65,7 +65,9 @@ export function createLiveGacha({db,tx,now,verify,audit,grant}) {
           skippable: !!(row?.skippable ?? p.skippable ?? 1),
           baseReward: !!(row?.base_reward ?? p.baseReward),
           effectType: row?.effect_type ?? p.effectType ?? 'auto',
-          rewardContent: row?.reward_content ?? p.rewardContent ?? ''
+          rewardContent: row?.reward_content ?? p.rewardContent ?? '',
+          revealText: row?.reveal_text ?? p.revealText ?? '',
+          description: row?.description ?? p.description ?? ''
         }
       })
     }
@@ -116,7 +118,7 @@ export function createLiveGacha({db,tx,now,verify,audit,grant}) {
           if (p.kind==='virtual' && p.product_id && !productSnapshot && grant?.snapshot) fail(400,`奖品「${p.name}」的发放快照无法生成`)
           return {id:p.id,name:p.name,category:p.category,rarity:p.rarity,weight:p.weight,stock:p.unlimited?0:p.stock_remaining,
             kind:p.kind,asset:assetFile(p),assetId:p.asset_id||null,productId:p.kind==='virtual'?p.product_id:null,
-            unlimited:!!p.unlimited,userLimit:p.user_limit,requiresManual:!!p.requires_manual,skippable:!!p.skippable,baseReward:!!p.base_reward,grantAmount:p.grant_amount,effectType:p.effect_type||'auto',rewardContent:p.reward_content||'',
+            unlimited:!!p.unlimited,userLimit:p.user_limit,requiresManual:!!p.requires_manual,skippable:!!p.skippable,baseReward:!!p.base_reward,grantAmount:p.grant_amount,effectType:p.effect_type||'auto',rewardContent:p.reward_content||'',revealText:p.reveal_text||'',description:p.description||'',
             ...(productSnapshot?{grant:productSnapshot}:{})}
         })
         snapshot={targets:(base.targets||[]),ratio:(base.ratio||[])}
@@ -211,7 +213,7 @@ export function createLiveGacha({db,tx,now,verify,audit,grant}) {
           const probabilityPct=effective.probabilities.get(prizeId)||0
           const prize={...p,name:row.name,category:row.category,rarity:row.rarity,asset:assetFile(row,p.asset||''),assetId:row.asset_id||null,
             stock:row.unlimited?0:row.stock_remaining,stockUnlimited:!!row.unlimited,userLimit:row.user_limit,requiresManual:!!row.requires_manual,
-            skippable:!!row.skippable,baseReward:!!row.base_reward,grantAmount:row.grant_amount,effectType:row.effect_type||'auto',rewardContent:row.reward_content||'',probabilityPct}
+            skippable:!!row.skippable,baseReward:!!row.base_reward,grantAmount:row.grant_amount,effectType:row.effect_type||'auto',rewardContent:row.reward_content||'',revealText:row.reveal_text||p.revealText||'',description:row.description||p.description||'',probabilityPct}
           const result={id,sessionId:s.id,revision:s.revision,prize,time,probabilityPct,effectiveWeight:effective.effective.get(prizeId)||0,totalWeight:effective.total}
           const state=settlePrize(prize,b.recipientId,id)
           insert.run(id,actor,requestAt(i),signature,s.id,b.recipientId,JSON.stringify(result),state)
@@ -313,7 +315,7 @@ export function createLiveGacha({db,tx,now,verify,audit,grant}) {
       if(!p||!row||!row.enabled)fail(409,'奖池配置已更新')
       const probabilityPct=effective.probabilities.get(prizeId)||0
       const prize={...p,name:row.name,category:row.category,rarity:row.rarity,asset:assetFile(row,p.asset||''),assetId:row.asset_id||null,
-        stock:row.unlimited?0:row.stock_remaining,stockUnlimited:!!row.unlimited,grantAmount:row.grant_amount,effectType:row.effect_type||'auto',rewardContent:row.reward_content||'',probabilityPct}
+        stock:row.unlimited?0:row.stock_remaining,stockUnlimited:!!row.unlimited,grantAmount:row.grant_amount,effectType:row.effect_type||'auto',rewardContent:row.reward_content||'',revealText:row.reveal_text||p.revealText||'',description:row.description||p.description||'',probabilityPct}
       return {test:true,sessionId:s.id,revision:s.revision,time,prize,probabilityPct,effectiveWeight:effective.effective.get(prizeId)||0,totalWeight:effective.total}
     }
     const sold=new Map(db.prepare("SELECT json_extract(result,'$.prize.id') AS id,COUNT(*) AS count FROM live_gacha_draws WHERE session=? GROUP BY 1").all(s.id).map(p=>[p.id,p.count]))
