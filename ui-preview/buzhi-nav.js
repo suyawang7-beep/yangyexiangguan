@@ -125,10 +125,10 @@
         festivalItems.push({ label: '雪啾扭蛋屋', desc: '抽取冬日限定纪念品、头像框与勋章', href: '/winter-gacha.html', icon: '✦' });
       }
       if (shopOpen) {
-        festivalItems.push({ label: '周边商店', desc: '使用岛屿金币兑换纪念周边', href: '/winter-shop.html', icon: '✧' });
+        festivalItems.push({ label: '岛民 OC 周边商店', desc: '使用岛屿金币兑换岛民原创 OC 周边', href: '/winter-shop.html', icon: '✧' });
       }
     } else if (shopOpen) {
-      festivalItems.push({ label: '周边商店', desc: '使用岛屿金币兑换纪念周边', href: '/winter-shop.html', icon: '✧' });
+      festivalItems.push({ label: '岛民 OC 周边商店', desc: '使用岛屿金币兑换岛民原创 OC 周边', href: '/winter-shop.html', icon: '✧' });
     }
 
     const exploreItems = [

@@ -267,19 +267,45 @@ function awardTaskStages(id){const n=completedTaskCount(id);for(const threshold 
 const siteModules=createSiteModules({db,tx,now,audit:auditAdmin});
 const winterTickets=process.env.ENABLE_WINTER_COMMERCE==='1'?createTickets({db,now,tx,audit:auditAdmin}):null;
 const winterCommerce=process.env.ENABLE_WINTER_COMMERCE==='1'?createCommerce({db,tx,now,verify:id=>membership.requireVerified(id),balanceTenths:id=>coinTenths(balance(id)),debit:(id,tenths,reason)=>earn(id,-tenths/10,reason),audit:auditAdmin,assetExists:url=>existsSync(resolve(ASSET_DIR,'souvenirs',url.split('/').pop()))}):null;
-const liveProduct=id=>winterCommerce.catalog().find(p=>p.id===id&&!p.disabled&&['jiubi','avatar_frame','title','decoration','medal'].includes(p.kind));
+// 福祸相依（直播）只引用物品主档做发放入库，不跟随商店上架/停售或常规扭蛋发布状态；
+// 新场次会在发布时保存发放快照，已存在的历史场次保持原样并按主档兼容兜底。
+const liveKinds=new Set(['jiubi','avatar_frame','title','decoration','medal']);
+const liveProduct=id=>{const p=winterCommerce?.itemSnapshot(id);return p&&liveKinds.has(p.kind)?p:null};
 const liveGacha=winterCommerce?createLiveGacha({db,tx,now,verify:id=>membership.requireVerified(id),audit:auditAdmin,grant:{
  validate:id=>!!liveProduct(id),
- deliver(uid,productId,drawId){
+ snapshot:id=>{const p=liveProduct(id);return p?{kind:p.kind,grantAmount:Number(p.grantAmount||1),name:p.name}:null},
+ deliver(uid,productId,drawId,snapshot){
   const product=liveProduct(productId);
   if(!product)throw error(409,'正式奖励已停用');
-  const quantity=product.kind==='jiubi'?product.grantAmount:1;
+  const kind=snapshot?.kind||product.kind;
+  const quantity=kind==='jiubi'?Number(snapshot?.grantAmount??product.grantAmount??1):1;
   const time=now();
   db.prepare('INSERT INTO winter_inventory VALUES(?,?,?,?) ON CONFLICT(user_id,product_id) DO UPDATE SET quantity=quantity+?').run(uid,productId,quantity,time,quantity);
   db.prepare('INSERT INTO winter_movements(user_id,product_id,delta,source,created_at) VALUES(?,?,?,?,?)').run(uid,productId,quantity,'live-gacha:'+drawId,time);
  }
 }}):null;
 const winterFestival=winterCommerce?createFestival({db,tx,now,verify:id=>membership.requireVerified(id),tickets:winterTickets,commerce:winterCommerce,earn,audit:auditAdmin}):null;
+function winterCatalogAudit(){
+ const rel=winterCommerce.catalogInventoryRelations();
+ const poolIds=new Set((winterFestival?.config?.().pool||[]).map(p=>p.id));
+ const offerByProduct=new Map(rel.offers.map(o=>[o.productId,o]));
+ const products=rel.products.map(p=>{
+  const master=p.published||p.draft;
+  const channels=master.channels||[];
+  const inGachaPool=poolIds.has(p.id);
+  const shopOffer=offerByProduct.get(p.id)||null;
+  const reasons=[];
+  if(channels.includes('shop')&&channels.includes('gacha'))reasons.push('同时标记商店与扭蛋渠道，需确认归属');
+  if(!channels.length)reasons.push('没有任何渠道标记');
+  if(p.published&&channels.includes('gacha')&&!inGachaPool)reasons.push('已发布为扭蛋奖品但不在当前常规扭蛋奖池');
+  if(p.published&&channels.includes('shop')&&!shopOffer)reasons.push('标记商店渠道但没有商店上架记录');
+  if(master.disabled&&inGachaPool)reasons.push('主档已停用但仍在常规扭蛋奖池');
+  if(!p.published&&!shopOffer)reasons.push('草稿主档未加入任何目录');
+  if(shopOffer?.published&&shopOffer.published.item&&!shopOffer.published.item.categoryId)reasons.push('商店商品尚未选择周边类型');
+  return {id:p.id,name:master.name,kind:master.kind,rarity:master.rarity,channels,disabled:!!master.disabled,published:!!p.published,inGachaPool,shopOfferId:shopOffer?.id||null,shopPublished:!!shopOffer?.published,reasons};
+ });
+ return {generatedAt:now(),products,pending:products.filter(x=>x.reasons.length),summary:{products:products.length,gachaPoolItems:poolIds.size,shopListings:rel.offers.length,pending:products.filter(x=>x.reasons.length).length}};
+}
 const residentTitles=createResidentTitles({db,tx,now,error,audit:auditAdmin,verify:id=>membership.requireVerified(id)});
 let winterCosmetics=null;
 const ocIdentity=createOcIdentity({db,tx,now,assetDir:ASSET_DIR,audit:auditAdmin,getCosmetics:()=>winterCosmetics,getTitles:()=>residentTitles});
@@ -401,7 +427,7 @@ if(req.method==='GET'&&/^\/weather\/(?:weather\.js|weather\.css|collectible-mate
 if(req.method==='GET'&&path.startsWith('/assets/weather-scenes/')){const body=weatherContent.file(path.split('/').pop());res.writeHead(200,{'content-type':'image/webp','cache-control':'public,max-age=31536000,immutable','x-content-type-options':'nosniff'});return res.end(body)}
 if((req.method==='GET'||req.method==='HEAD')&&/^\/guide3d\/[a-zA-Z0-9_./-]+\.(?:glb|wasm|jpg|jpeg|png|webp|svg|js|mjs|css|json)$/.test(path)){const g3Root=resolve(previewRoot,'guide3d');const rel=path.slice('/guide3d/'.length);if(rel.includes('..'))throw error(404,'3D 导览资源不存在');const file=resolve(g3Root,rel);if(!file.startsWith(g3Root+sep)||!existsSync(file))throw error(404,'3D 导览资源不存在');const ext=extname(file).toLowerCase();const mime={'.glb':'model/gltf-binary','.wasm':'application/wasm','.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8'}[ext];const cache=(rel.startsWith('src/')||rel.startsWith('data/'))?'public, max-age=300':'public, max-age=86400';const body=readFileSync(file);res.writeHead(200,{'content-type':mime,'content-length':body.length,'cache-control':cache,'x-content-type-options':'nosniff'});return res.end(req.method==='HEAD'?undefined:body);}
 const winterPageModule={'winter-shop.html':'winter_shop','winter-gacha.html':'winter_gacha','winter-checkin.html':'winter_checkin','winter-tree.html':'winter_tree'};
-if(req.method==='GET'&&!path.startsWith('/api/')&&winterPages.has(suffix)){if(!winterCommerce)throw error(404,'冬日庆典模块尚未开放');const modId=winterPageModule[suffix];if(modId&&!siteModules.isOpen(modId)){res.writeHead(403,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(siteModules.closedHtml(modId));}const html=readFileSync(resolve(previewRoot,suffix),'utf8');res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(html);}
+if(req.method==='GET'&&!path.startsWith('/api/')&&winterPages.has(suffix)){if(!winterCommerce)throw error(404,'冬日庆典模块尚未开放');const modId=winterPageModule[suffix];if(modId&&!siteModules.isOpen(modId)){res.writeHead(403,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(siteModules.closedHtml(modId));}let html=readFileSync(resolve(previewRoot,suffix),'utf8');if(suffix==='winter-shop.html'){const pearl=!!winterFestival.status().pearl;html=html.replace('<body class="buzhi-pool"','<body class="buzhi-pool'+(pearl?' winter-pearl':'')+'"');}res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(html);}
 if(req.method==='GET'&&!path.startsWith('/api/')&&pageNames.has(suffix)&&path!=='/legacy'){
  if(suffix==='fusion.html'){res.writeHead(410,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>羽翼融卡工坊已下线 · 不吱岛</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#1b3554;background:linear-gradient(155deg,#e6f3ff 0%,#f7f4ff 52%,#eef6ff 100%)}main{width:min(100%,520px);padding:clamp(28px,6vw,48px);border:1px solid #fff;border-radius:28px;text-align:center;background:#ffffffcc;box-shadow:0 20px 60px rgba(34,68,118,.12)}h1{font-size:clamp(22px,5vw,30px);margin:10px 0}p{line-height:1.8;color:#4a6382;font-size:15px}.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}.actions a{display:inline-flex;align-items:center;min-height:42px;padding:0 20px;border-radius:999px;text-decoration:none;font-weight:600;font-size:14px}.p{background:#2a4b82;color:#fff}.s{background:#fff;color:#2a4b82;border:1px solid #c5daf5}</style></head><body><main><h1>旧融卡工坊已关闭</h1><p>原融卡玩法已正式下线，不再开放新的融卡操作。您所有的历史卡片、融合结果与记录均完好保留，不会删除或重置。</p><div class="actions"><a class="p" href="/collection.html">前往回忆收藏室</a><a class="s" href="/">返回首页</a></div></main></body></html>');}
  if(suffix==='checkin.html'&&winterCommerce){res.writeHead(410,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>旧版每日签到已关闭 · 不吱岛</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#1b3554;background:linear-gradient(155deg,#e6f3ff 0%,#f7f4ff 52%,#eef6ff 100%)}main{width:min(100%,520px);padding:clamp(28px,6vw,48px);border:1px solid #fff;border-radius:28px;text-align:center;background:#ffffffcc;box-shadow:0 20px 60px rgba(34,68,118,.12)}h1{font-size:clamp(22px,5vw,30px);margin:10px 0}p{line-height:1.8;color:#4a6382;font-size:15px}.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}.actions a{display:inline-flex;align-items:center;min-height:42px;padding:0 20px;border-radius:999px;text-decoration:none;font-weight:600;font-size:14px}.p{background:#2a4b82;color:#fff}.s{background:#fff;color:#2a4b82;border:1px solid #c5daf5}</style></head><body><main><h1>旧版每日签到已关闭</h1><p>原日常每日签到已关闭，请前往冬日「七日签到护照」参与签到领金币与扭蛋券。您原有的历史签到记录与金币余额均完好保留。</p><div class="actions"><a class="p" href="/winter-checkin.html">前往七日签到护照</a><a class="s" href="/">返回首页</a></div></main></body></html>');}
@@ -484,6 +510,10 @@ if(path.startsWith('/api/winter/')||path.startsWith('/api/admin/winter/')){
  else if(path==='/api/admin/winter/orders/fulfill'&&post)data=winterCommerce.fulfillOrder(b);
  else if(path==='/api/winter/catalog'&&get)data={items:winterCommerce.catalog()};
  else if(path==='/api/winter/shop/offers'&&get)data={items:winterCommerce.offers(),serverTime:now(),timezone:'Asia/Shanghai'};
+ else if(path==='/api/winter/shop/catalog'&&get)data=winterCommerce.shopCatalog();
+ else if(path==='/api/admin/winter/shop/categories'&&get)data={categories:winterCommerce.categories(true)};
+ else if(path==='/api/admin/winter/shop/categories/save'&&post)data=winterCommerce.saveCategory(b);
+ else if(path==='/api/admin/winter/catalog/audit'&&get)data=winterCatalogAudit();
  else if(path==='/api/winter/shop/quote'&&post){siteModules.requireOpen('winter_shop');data=winterCommerce.quote(auth(req),b)}
  else if(path==='/api/winter/shop/buy'&&post){siteModules.requireOpen('winter_shop');data=winterCommerce.buy(auth(req),b)}
  else if(path==='/api/winter/inventory'&&get){const userId=auth(req);membership.requireVerified(userId);data={items:winterCommerce.inventory(userId)}}

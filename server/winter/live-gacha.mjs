@@ -42,7 +42,9 @@ export function createLiveGacha({db,tx,now,verify,audit,grant}) {
           !['physical','voluntary_task','virtual'].includes(p.kind) ||
           (p.kind==='virtual' && !grant?.validate(p.productId))) fail(400,'奖品、库存或发放映射未确认')
         seen.add(p.id)
-        return {id:p.id,name:p.name,weight:p.weight,stock:p.stock,kind:p.kind,asset:/^[a-z0-9-]+\.(png|webp)$/.test(p.asset||"")?p.asset:"",productId:p.productId??null}
+        // 虚拟奖励在发布时固定发放快照，避免后续商店或主档状态变化影响已发布场次。
+        const snapshot=p.kind==='virtual'?grant?.snapshot?.(p.productId)??null:null
+        return {id:p.id,name:p.name,weight:p.weight,stock:p.stock,kind:p.kind,asset:/^[a-z0-9-]+\.(png|webp)$/.test(p.asset||"")?p.asset:"",productId:p.productId??null,...(snapshot?{grant:snapshot}:{})}
       })
       if (pool.reduce((n,p)=>n+p.weight,0)!==10000) fail(400,'奖池权重须合计 10000')
       const id=randomUUID()
@@ -86,7 +88,7 @@ export function createLiveGacha({db,tx,now,verify,audit,grant}) {
         sold.set(prize.id,(sold.get(prize.id)||0)+1)
         const id=randomUUID()
         const result={id,sessionId:s.id,revision:s.revision,prize,time}
-        if(prize.kind==='virtual')grant.deliver(b.recipientId,prize.productId,id)
+        if(prize.kind==='virtual')grant.deliver(b.recipientId,prize.productId,id,prize.grant||null)
         insert.run(id,actor,requestAt(i),signature,s.id,b.recipientId,JSON.stringify(result),prize.kind==='virtual'?'delivered':'pending')
         audit('live-gacha.roll',{id,actor,recipient:b.recipientId,session:s.id})
         results.push(result)

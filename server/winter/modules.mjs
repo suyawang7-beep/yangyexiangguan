@@ -6,7 +6,7 @@ export const SITE_MODULE_DEFS=[
  {id:'office',name:'岛民事务所 · 海风委托簿',defaultState:'open',group:'launch',path:'/office.html',description:'每日默契试炼、每周观察日记与岛主特别委托'},
  {id:'resident',name:'个人中心',defaultState:'open',group:'launch',path:'/resident.html',description:'岛民档案、金币/扭蛋券/纪念品资产、信箱与历史作品'},
  {id:'winter_checkin',name:'七日签到护照',defaultState:'open',group:'launch',path:'/winter-checkin.html',description:'12.25–12.31 七日集章，累计 200 金币 + 8 张永久扭蛋券'},
- {id:'winter_shop',name:'周边商店',defaultState:'closed',group:'upcoming',path:'/winter-shop.html',description:'金币直购岛屿纪念周边（岛主开启后开放，已有订单与库存保留）'},
+ {id:'winter_shop',name:'岛民 OC 周边商店',defaultState:'closed',group:'upcoming',path:'/winter-shop.html',description:'以岛屿金币兑换岛民原创 OC 周边（常驻收藏商店，已有订单与库存保留）'},
  {id:'studio',name:'岛民工坊',defaultState:'closed',group:'upcoming',path:'/studio/',description:'自由周边设计编辑器（岛主开启后开放，已有本地草稿保留）'}
 ];
 

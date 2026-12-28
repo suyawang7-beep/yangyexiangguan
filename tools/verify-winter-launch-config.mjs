@@ -80,7 +80,7 @@ try {
   const requiredTables = [
     'winter_settings', 'winter_wishes', 'winter_stamps', 'winter_rolls', 'winter_free_rolls',
     'winter_products', 'winter_offers', 'winter_inventory', 'winter_orders',
-    'winter_movements', 'winter_ticket_ledger',
+    'winter_movements', 'winter_ticket_ledger', 'winter_shop_categories',
   ];
   for (const t of requiredTables) {
     if (!tables.has(t)) blockers.push(`缺少冬日庆典数据表: ${t}`);
@@ -186,6 +186,9 @@ try {
 
   // 3. Inspect published offers (strictly required ONLY when winter_shop module is open or scheduled)
   const offerRows = db.prepare('SELECT id, product_id, published, sold FROM winter_offers ORDER BY id').all();
+  const shopCategories = tables.has('winter_shop_categories')
+    ? new Map(db.prepare('SELECT id,name,enabled FROM winter_shop_categories').all().map(r => [r.id, r]))
+    : new Map();
   let activeOffers = 0;
   for (const row of offerRows) {
     if (!row.published) continue;
@@ -193,10 +196,38 @@ try {
     if (TEST_MARKER_RE.test(`${off.id} ${off.productId}`)) {
       blockers.push(`禁止测试商品上架记录进入生产：offer=${off.id} product=${off.productId}`);
     }
-    const prod = publishedProducts.get(off.productId);
-    if (!prod || !prod.channels.includes('shop')) {
-      blockers.push(`上架记录 ${off.id} 指向未发布或未开放商店渠道的商品 ${off.productId}`);
-      continue;
+    const item = off.item || null;
+    if (item) {
+      // OC shop listings own an independent snapshot; they no longer require the shared master product
+      // to be published or to carry the legacy shop channel.
+      if (TEST_MARKER_RE.test(`${item.name || ''} ${item.description || ''} ${item.series || ''} ${item.editionLabel || ''} ${item.notes || ''}`)) {
+        blockers.push(`禁止测试/占位商店商品上线：offer=${off.id}（${item.name || off.productId}）`);
+      }
+      if (['coins', 'jiubi'].includes(item.kind)) {
+        blockers.push(`商店商品不允许使用金币/啾币等货币兑换类型：offer=${off.id}`);
+      }
+      const virtualNoArt = ['coins', 'jiubi', 'makeup_checkin', 'title'].includes(item.kind);
+      if (!virtualNoArt && !item.assets?.front) {
+        blockers.push(`商店商品缺少正面展示图 assets.front：offer=${off.id}（${item.name || off.productId}）`);
+      }
+      if (opts.assets && item.assets) {
+        for (const [slot, url] of Object.entries(item.assets)) {
+          const m = /^\/assets\/(souvenirs\/[a-f0-9]{64}\.(?:webp|png|jpg))$/.exec(url);
+          if (!m) blockers.push(`商店商品 ${off.id} 的 ${slot} 素材路径非法: ${url}`);
+          else if (!existsSync(join(opts.assets, m[1]))) blockers.push(`商店商品 ${off.id} 的 ${slot} 素材文件缺失: ${m[1]}`);
+        }
+      }
+      if (item.categoryId && shopCategories.size && !shopCategories.has(item.categoryId)) {
+        blockers.push(`商店商品引用了不存在的周边类型：offer=${off.id} category=${item.categoryId}`);
+      } else if (!item.categoryId) {
+        warnings.push(`商店商品尚未选择周边类型：offer=${off.id}`);
+      }
+    } else {
+      const prod = publishedProducts.get(off.productId);
+      if (!prod || !prod.channels.includes('shop')) {
+        blockers.push(`上架记录 ${off.id} 指向未发布或未开放商店渠道的商品 ${off.productId}`);
+        continue;
+      }
     }
     const remaining = off.stock - row.sold;
     if (off.enabled && remaining > 0) activeOffers++;

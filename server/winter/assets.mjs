@@ -174,12 +174,47 @@ export const WINTER_ASSET_HELP = {
     recommendation: '正方形透明底 WebP',
     description: '独立替换摆件，不影响奖品配置与概率。'
   },
+  'decor/oc-shop-background.webp': {
+    label: '岛民 OC 周边商店 · 桌面背景',
+    pages: ['岛民 OC 周边商店'],
+    region: '桌面端全屏背景（背景层）',
+    recommendation: '1672×941 干净无字 WebP（≤ 4 MB），可留出中间货架区域',
+    description: '独立的商店背景可替换槽位。未上传时使用随包既有冬日临窗桌面图（decor/winter-space-desk.webp）与贝母渐变叠加。'
+  },
+  'decor/oc-shop-background-mobile.webp': {
+    label: '岛民 OC 周边商店 · 手机背景',
+    pages: ['岛民 OC 周边商店'],
+    region: '手机竖屏全屏背景（<860px）',
+    recommendation: '1080×1920 竖版无字 WebP（≤ 4 MB），主体靠上、底部留出货架空间',
+    description: '手机端独立背景槽位；未上传时回退桌面背景或随包冬日临窗桌面图。'
+  },
+  'decor/oc-shop-hero.webp': {
+    label: '岛民 OC 周边商店 · 店头主视觉',
+    pages: ['岛民 OC 周边商店'],
+    region: '标题右侧装饰/店头横幅（透明底）',
+    recommendation: '1200×420 透明底 WebP（≤ 4 MB），不要带文字与价格',
+    description: '店头透明插画槽位；未上传时使用纯贝母渐变玻璃，不生成替代美术。'
+  },
+  'decor/oc-shop-shelf.webp': {
+    label: '岛民 OC 周边商店 · 贝母货架背板',
+    pages: ['岛民 OC 周边商店'],
+    region: '商品卡片后方的货架/展示台纹理',
+    recommendation: '1600×900 低对比度透明或半透明 WebP（≤ 4 MB），不得遮挡商品插画',
+    description: '货架区域可替换纹理槽位；未上传时使用 CSS 玻璃层，不覆盖商品原色。'
+  },
+  'decor/oc-shop-empty.webp': {
+    label: '岛民 OC 周边商店 · 空状态插画',
+    pages: ['岛民 OC 周边商店'],
+    region: '筛选无结果 / 售罄 / 暂无商品空状态',
+    recommendation: '800×600 透明底 WebP（≤ 4 MB）',
+    description: '空状态插画槽位；未上传时使用贝母渐变占位。'
+  },
   'decor/winter-pool-coast.webp': {
-    label: '周边商店 · 冬日海岸场景覆盖图',
-    pages: ['冬日庆典', '周边商店'],
-    region: '周边池底部海岸与肥啾柜台',
-    recommendation: '1670×942 WebP',
-    description: '可选覆盖图。未上传时使用随包默认冬日海岸场景。'
+    label: '周边商店 · 旧版冬日海岸场景覆盖图（兼容保留）',
+    pages: ['冬日庆典', '岛民 OC 周边商店'],
+    region: '旧版周边池背景（已停用）',
+    recommendation: '保留旧素材索引，不再影响新商店视觉',
+    description: '旧商店背景槽位保留用于回滚兼容；新页面已改用 decor/oc-shop-background*.webp 系列槽位。'
   },
   'decor/winter-office-sea.webp': {
     label: '岛民事务所 · 冬日海湾远景',

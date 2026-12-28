@@ -85,13 +85,13 @@ body.buzhi-pool{
   transition:background-color .35s ease,color .35s ease;
 }
 
-/* 冬日贝母主题：冰蓝 · 奶油白 · 淡紫（低饱和、通透呼吸感，保留商品名与商品图原色） */
+/* 冬日贝母主题：奶油白 · 冰川蓝 · 雾霾蓝 · 淡香芋紫（低饱和、通透呼吸感，保留商品插画原色） */
 body.buzhi-pool.winter-pearl{
-  --pool-bg-color:#edf3fc;
-  --pool-bg-default:url('/assets/decor/winter-office-sea.webp');
+  --pool-bg-color:#f4f7fd;
+  --pool-bg-default:url('/assets/decor/winter-space-desk.webp');
   --pool-bg-layer:
-    linear-gradient(162deg,rgba(252,250,247,.76) 0%,rgba(235,245,255,.62) 45%,rgba(243,237,253,.68) 76%,rgba(250,247,243,.78) 100%),
-    var(--pool-coast,var(--pool-bg-default));
+    linear-gradient(160deg,rgba(255,252,247,.86) 0%,rgba(238,247,255,.76) 42%,rgba(246,240,254,.78) 72%,rgba(255,251,246,.88) 100%),
+    var(--shop-bg-art,var(--pool-bg-default));
   --pool-bg-pos:center center,center bottom;
   --pool-bg-size:cover,cover;
   --pool-ink:#2f4468;
@@ -303,6 +303,69 @@ body.buzhi-pool.winter-pearl{
 .d-voucher{padding:14px;border-radius:16px;background:linear-gradient(155deg,#fffdf8,#eef6ff);border:1.5px dashed #82a4d6;text-align:center}
 .d-voucher-code{margin:8px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:20px;font-weight:800;letter-spacing:.1em;color:#1d3d73}
 
+/* ===== 岛民 OC 周边商店 · 冬日贝母视觉升级 ===== */
+.buzhi-pool.winter-pearl{
+  --pool-hero-ink:#2a3d63;
+  --pool-filter-bg:linear-gradient(155deg,rgba(255,254,251,.88),rgba(241,248,255,.82) 58%,rgba(247,242,254,.86));
+  --pool-filter-bd:rgba(255,255,255,.94);
+  --pool-shadow-card:0 8px 20px rgba(92,112,168,.075);
+  --pool-shadow-side:0 10px 26px rgba(90,112,168,.085);
+  --pool-shadow-ticket:0 12px 28px rgba(90,110,168,.095);
+  --pool-shadow-btn:0 6px 16px rgba(112,126,186,.22);
+}
+.pool-head{position:relative;padding:2px 0 6px}
+.pool-grid{background-image:var(--shop-shelf-art,none);background-repeat:no-repeat;background-position:center top;background-size:100% auto}
+.pool-hero-slot{position:absolute;right:0;top:-18px;width:min(38vw,420px);height:132px;background-image:var(--shop-hero-art,none);background-repeat:no-repeat;background-position:right center;background-size:contain;pointer-events:none;opacity:.96}
+.pool-tagline{margin:3px 0 0;font-size:13px;letter-spacing:.4px;color:var(--pool-muted)}
+.pool-title{letter-spacing:1px}
+.pool-sidebar,.pool-banner,.ticket-card{backdrop-filter:blur(16px) saturate(1.08)}
+.shop-filter-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px;padding:10px 12px;border:1.5px solid var(--pool-filter-bd);border-radius:20px;background:var(--pool-filter-bg);box-shadow:var(--pool-shadow-nav);backdrop-filter:blur(16px) saturate(1.08)}
+.shop-search{flex:1 1 190px;min-width:0;display:flex;align-items:center;gap:8px;padding:0 12px;min-height:40px;border-radius:16px;background:rgba(255,255,255,.74);border:1px solid rgba(191,208,235,.72)}
+.shop-search svg{width:17px;height:17px;flex-shrink:0;fill:none;stroke:var(--pool-muted);stroke-width:2;stroke-linecap:round}
+.shop-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:14px;color:var(--pool-ink);padding:8px 0}
+.shop-filter-bar select{min-height:40px;max-width:100%;border-radius:16px;border:1px solid rgba(191,208,235,.72);background:rgba(255,255,255,.78);color:var(--pool-ink);font:inherit;font-size:13.5px;padding:8px 12px}
+.edition-filter{display:inline-flex;gap:4px;padding:3px;border-radius:16px;background:rgba(255,255,255,.58);border:1px solid rgba(255,255,255,.92)}
+.edition-btn{border:0;border-radius:12px;background:transparent;color:var(--pool-cat-ink);font:inherit;font-size:13px;padding:7px 11px;min-height:32px;cursor:pointer}
+.edition-btn[aria-pressed="true"]{background:var(--pool-cat-active-bg);color:var(--pool-cat-active-ink);font-weight:700;box-shadow:0 2px 8px rgba(102,122,178,.12)}
+#filter-reset{border:1px solid rgba(191,208,235,.72);border-radius:16px;background:rgba(255,255,255,.64);color:var(--pool-muted);font:inherit;font-size:13px;padding:8px 12px;min-height:40px;cursor:pointer}
+#filter-reset:hover{background:rgba(255,255,255,.9)}
+.pending-banner{margin:0 0 10px;padding:9px 13px;border-radius:14px;border:1px solid rgba(224,190,130,.55);background:rgba(255,249,237,.92);color:#76531e;font-size:13.5px;line-height:1.6}
+.pending-banner button{margin-left:8px;border:0;border-radius:999px;padding:5px 12px;background:#6f8ec8;color:#fff;font:inherit;font-size:13px;cursor:pointer}
+.item-tags{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:6px}
+.item-tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.68);border:1px solid rgba(255,255,255,.92);font-size:11px;line-height:1.45;color:var(--pool-muted)}
+.item-tag.edition-limited{background:rgba(240,231,255,.8);color:#6c4796;font-weight:700}
+.item-tag.owned{background:rgba(230,244,236,.86);color:#3c7058;font-weight:700}
+.item-oc{font-size:11px;color:var(--pool-ticket-sub);margin-top:3px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pool-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:300px;padding:26px 18px;border-radius:28px;border:1.5px dashed rgba(173,193,228,.78);background:linear-gradient(160deg,rgba(255,253,249,.74),rgba(240,247,255,.66) 55%,rgba(247,242,254,.72));text-align:center;backdrop-filter:blur(14px)}
+.pool-empty-art{width:180px;height:120px;background-image:var(--shop-empty-art,linear-gradient(140deg,rgba(200,222,250,.55),rgba(226,212,248,.55)));background-size:contain;background-position:center;background-repeat:no-repeat;border-radius:40px;filter:none}
+.pool-empty h3{margin:14px 0 6px;font:600 20px/1.3 'Buzhi Rounded','PingFang SC',sans-serif;color:var(--pool-name)}
+.pool-empty p{margin:0;font-size:13.5px;color:var(--pool-muted);line-height:1.7}
+.d-oc-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 10px}
+.d-oc{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:rgba(239,231,255,.74);border:1px solid rgba(197,181,231,.66);font-size:12px;color:#5f447f}
+.d-notes{margin:8px 0 10px;padding:11px 13px;border-radius:14px;background:rgba(255,250,240,.82);border:1px solid rgba(232,209,170,.72);font-size:13px;line-height:1.7;color:#6d5126;text-align:left}
+@media(max-width:860px){
+  .pool-hero-slot{display:none}
+  .pool-head{padding:0}
+  .pool-tagline{font-size:11.5px;margin-top:1px}
+  .shop-filter-bar{gap:6px;padding:8px;border-radius:16px;margin-bottom:10px}
+  .shop-search{flex:1 1 100%;min-height:36px;border-radius:13px}
+  .shop-search input{font-size:13px;padding:6px 0}
+  .shop-filter-bar select{flex:1 1 130px;min-width:120px;min-height:36px;font-size:12.5px;padding:7px 8px;border-radius:13px}
+  .edition-filter{flex:0 0 auto}
+  .edition-btn{font-size:12px;padding:6px 8px;min-height:28px}
+  #filter-reset{flex:1 1 auto;min-height:36px;font-size:12px;padding:7px 10px;border-radius:13px}
+  .item-tags{gap:3px;margin-top:4px}
+  .item-tag{font-size:10px;padding:1px 6px}
+  .item-oc{font-size:10px}
+  .pool-empty{min-height:210px;padding:16px;border-radius:20px}
+  .pool-empty-art{width:120px;height:78px}
+  .pool-empty h3{font-size:16px}
+  .pool-empty p{font-size:12px}
+}
+@media(max-width:860px){
+  body.buzhi-pool.winter-pearl{background-image:linear-gradient(165deg,rgba(255,252,247,.9) 0%,rgba(238,247,255,.82) 45%,rgba(246,240,254,.84) 76%,rgba(255,251,246,.9) 100%),var(--shop-bg-art-mobile,var(--shop-bg-art,var(--pool-bg-default)))}
+}
+
 /* The winter store shares the office bay and the pearl glass used for previews. */
 body.buzhi-pool.winter-pearl{
  --island-glass:linear-gradient(135deg,#ffffffac,#eaf6ff66 48%,#f6ebfc69 79%,#ffffffa3);
@@ -401,3 +464,5 @@ body.buzhi-pool.winter-pearl:before{
 }
 @media(min-width:600px) and (max-width:860px){.pool-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.buzhi-pool *{transition:none!important;animation:none!important}}
+.beacon-medallion,.mark-beacon{display:none}
+.ticket-art img[hidden]{display:none}

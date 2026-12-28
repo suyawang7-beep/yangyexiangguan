@@ -399,7 +399,7 @@ export async function mountFestival(ctx){
   if(i===5&&!shopLoaded){shopLoaded=true;mountWinterManagement({...ctx,root:$('[data-pane="5"]')})}
   if(i===7){if(!ticketsLoaded){ticketsLoaded=true;mountTickets()}else loadTickets()}
  }
- ;['活动与特效','树木成长','签到奖励','扭蛋奖池','许愿审核','商品库存','兑换记录','扭蛋券管理'].forEach((label,i)=>{
+ ;['活动与特效','树木成长','签到奖励','扭蛋奖池','许愿审核','OC 周边商店','兑换记录','扭蛋券管理'].forEach((label,i)=>{
   const b=document.createElement('button');b.textContent=label;b.onclick=()=>show(i);$('nav').append(b)
  });
  show(0);
