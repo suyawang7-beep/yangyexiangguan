@@ -15,6 +15,7 @@
 - 后台/操作台：正式奖池导入/库存/素材替换、从 71 款奖池新建场次、中奖记录与人工兑现、实际概率展示、排练只读预览、揭晓卡稀有度徽标。
 - 测试：配置 2/2、V2 模块 6/6、V2 HTTP 1/1、历史直播十连 1/1、冬日/OC 商店/常规扭蛋回归 10/10 + 12/12；浏览器验收 7/7，截图 4 张。
 - 生产库只读备份与临时副本演练完成；生产历史表未改动；正式部署等待确认。库存默认假设见 HANDOFF。
+- 测试详情：[docs/fortune-gacha-v2/TEST_RESULTS_AND_SCREENSHOTS.md](docs/fortune-gacha-v2/TEST_RESULTS_AND_SCREENSHOTS.md)。
 
 ## 2026-12-28 DSH 交付（独立分支 `dsh/oc-shop-catalog-20261228`）
 
