@@ -282,6 +282,9 @@ const liveGacha=winterCommerce?createLiveGacha({db,tx,now,verify:id=>membership.
   const time=now();
   db.prepare('INSERT INTO winter_inventory VALUES(?,?,?,?) ON CONFLICT(user_id,product_id) DO UPDATE SET quantity=quantity+?').run(uid,productId,quantity,time,quantity);
   db.prepare('INSERT INTO winter_movements(user_id,product_id,delta,source,created_at) VALUES(?,?,?,?,?)').run(uid,productId,quantity,'live-gacha:'+drawId,time);
+ },
+ currency(uid,currency,amount,drawId){
+  if(currency==='coins')earn(uid,amount,'福祸相依扭蛋机金币奖励:'+drawId);
  }
 }}):null;
 const winterFestival=winterCommerce?createFestival({db,tx,now,verify:id=>membership.requireVerified(id),tickets:winterTickets,commerce:winterCommerce,earn,audit:auditAdmin}):null;
@@ -382,6 +385,36 @@ function saveAssetLayout(b){const name=String(b.name||'');assetPath(name);const 
 function assetStatus(){return allAssetNames().map(name=>({name,help:WINTER_ASSET_HELP[name]??assetHelp(name),uploaded:!!assetReadPath(name),url:'/assets/'+name,versions:assetVersions(name).length}))}
 function backupAsset(name){const filepath=assetPath(name);if(!existsSync(filepath))return null;const folder=versionFolder(name);mkdirSync(folder,{recursive:true});const version=now().replace(/[:]/g,'-')+'-'+randomBytes(6).toString('hex')+'.webp';copyFileSync(filepath,resolve(folder,version));return version}
 function saveAsset(b){const name=String(b.name||'');const filepath=assetPath(name),raw=String(b.base64||'');if(!/^[A-Za-z0-9+/]+={0,2}$/.test(raw)||raw.length>5600000)throw error(400,'图片内容无效或超过 4 MB');const bytes=Buffer.from(raw,'base64');if(bytes.length<24||bytes.length>4*1024*1024||bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP'||!['VP8 ','VP8L','VP8X'].includes(bytes.toString('ascii',12,16)))throw error(400,'仅允许有效的 WebP 图片（最大 4 MB）');mkdirSync(dirname(filepath),{recursive:true});const temp=filepath+'.'+rand(8)+'.tmp';try{writeFileSync(temp,bytes,{flag:'wx',mode:0o600});const previous=backupAsset(name);renameSync(temp,filepath);auditAdmin('asset.upload',{name,size:bytes.length,previous})}finally{if(existsSync(temp))unlinkSync(temp)}return {name,size:bytes.length,url:'/assets/'+name}}
+function saveFortuneAsset(b){
+ if(!liveGacha)throw error(404,'直播模块未启用');
+ if(b.confirmed!==true)throw error(400,'请确认素材上传');
+ const id=String(b.id||'').trim();
+ if(!/^[a-z0-9][a-z0-9-]{0,59}$/.test(id))throw error(400,'素材 ID 无效');
+ const raw=String(b.base64||'');
+ if(!/^[A-Za-z0-9+/]+={0,2}$/.test(raw)||raw.length>5600000)throw error(400,'图片内容无效或超过 4 MB');
+ const bytes=Buffer.from(raw,'base64');
+ if(bytes.length<24||bytes.length>4*1024*1024)throw error(400,'图片大小须为 24 字节至 4 MB');
+ let mime,ext,width=null,height=null;
+ if(bytes[0]===0x89&&bytes[1]===0x50&&bytes[2]===0x4e&&bytes[3]===0x47&&bytes[4]===0x0d&&bytes[5]===0x0a&&bytes[6]===0x1a&&bytes[7]===0x0a){
+  if(bytes.toString('ascii',12,16)!=='IHDR')throw error(400,'PNG 图片缺少 IHDR 头');
+  width=bytes.readUInt32BE(16);height=bytes.readUInt32BE(20);mime='image/png';ext='png';
+  if(width<1||height<1||width>4096||height>4096)throw error(400,'PNG 图片尺寸超出 4096×4096');
+ }else if(bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP'&&['VP8 ','VP8L','VP8X'].includes(bytes.toString('ascii',12,16))){
+  mime='image/webp';ext='webp';
+ }else throw error(400,'仅允许有效的 PNG 或 WebP 图片');
+ const folder=resolve(ASSET_DIR,'fortune-gacha');
+ mkdirSync(folder,{recursive:true});
+ const rel='fortune-gacha/'+id+'.'+ext;
+ const filepath=resolve(folder,id+'.'+ext);
+ if(!filepath.startsWith(folder+sep))throw error(400,'素材路径无效');
+ if(existsSync(filepath)){const history=resolve(folder,'history');mkdirSync(history,{recursive:true});copyFileSync(filepath,resolve(history,id+'-'+now().replace(/[:]/g,'-')+'-'+randomBytes(6).toString('hex')+'.'+ext));}
+ const temp=filepath+'.'+rand(8)+'.tmp';
+ try{writeFileSync(temp,bytes,{flag:'wx',mode:0o600});renameSync(temp,filepath)}finally{if(existsSync(temp))unlinkSync(temp)}
+ const asset=liveGacha.saveCatalogAsset({confirmed:true,id,file:rel,mime,width,height,label:b.label||''});
+ if(b.itemId)liveGacha.setCatalogItemAsset({itemId:String(b.itemId),assetId:id,confirmed:true});
+ auditAdmin('fortune-gacha.asset.upload',{id,size:bytes.length,width,height,itemId:b.itemId||null});
+ return {asset,url:'/prank-gacha/'+rel,width,height};
+}
 function restoreAsset(b){const name=String(b.name||''),version=String(b.version||'');const filepath=assetPath(name);if(!/^[0-9TZ.-]+-[a-f0-9]{12}\.webp$/.test(version))throw error(400,'版本编号无效');const source=resolve(versionFolder(name),version);if(!existsSync(source))throw error(404,'历史版本不存在');mkdirSync(dirname(filepath),{recursive:true});const previous=backupAsset(name);const temp=filepath+'.'+rand(8)+'.tmp';try{copyFileSync(source,temp);renameSync(temp,filepath)}finally{if(existsSync(temp))unlinkSync(temp)}auditAdmin('asset.restore',{name,version,previous});return {name,url:'/assets/'+name,restored:version}}
 
 function readBody(req,maxSize=8192){return new Promise((ok,no)=>{let chunks='',size=0;req.on('data',d=>{size+=d.length;if(size>maxSize){no(error(413,'请求过大'));req.destroy();return}chunks+=d});req.on('end',()=>{try{ok(chunks?JSON.parse(chunks):{})}catch{no(error(400,'JSON 无效'))}});req.on('error',no)})}
@@ -415,6 +448,14 @@ if((req.method==='GET'||req.method==='HEAD')&&/^\/studio\/(?:studio\.css|studio\
  const ct=path.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8';
  res.writeHead(200,{'content-type':ct,'content-length':body.length,'cache-control':'public, max-age=120','x-content-type-options':'nosniff'});
  return res.end(req.method==='HEAD'?undefined:body)
+}
+if(req.method==='GET'&&/^\/prank-gacha\/fortune-gacha\/[a-z0-9][a-z0-9._-]{0,159}\.(?:png|webp)$/.test(path)){
+ const name=path.slice('/prank-gacha/fortune-gacha/'.length);
+ if(!/^[a-z0-9][a-z0-9._-]{0,159}\.(?:png|webp)$/.test(name)||name.includes('..'))throw error(400,'素材路径无效');
+ const filename=resolve(ASSET_DIR,'fortune-gacha',name);
+ if(!filename.startsWith(resolve(ASSET_DIR,'fortune-gacha')+sep)||!existsSync(filename))throw error(404,'素材尚未上传');
+ res.writeHead(200,{'content-type':extname(filename)==='.png'?'image/png':'image/webp','cache-control':'public, max-age=60','x-content-type-options':'nosniff'});
+ return res.end(readFileSync(filename))
 }
 if(req.method==='GET'&&/^\/prank-gacha\/(?:(?:index|screen)\.html|style\.css|stage\.js|app\.js|(?:crank|joke|chime)\.mp3|(?:gacha-toys\/)?[a-z0-9-]+\.(?:png|webp))$/.test(path)){
  const filename=resolve(previewRoot,path.slice(1));
@@ -459,11 +500,19 @@ if(ext==='.mp4'){
 }
 res.writeHead(200,headers);return res.end(body);
 }
-if(req.method==='GET'&&/^\/assets\/(characters|cards|decor|oc)\/[a-zA-Z0-9_-]+\.webp$/.test(path)){const name=path.slice('/assets/'.length);try{assetPath(name)}catch{throw error(404,'素材不存在')}const uploaded=assetPath(name);const file=existsSync(uploaded)?uploaded:resolve(fileURLToPath(new URL('..',import.meta.url)),'.'+path);if(!existsSync(file)&&PLANNED_SIXTY_CARDS.some(c=>c.id+'.webp'===name.slice('cards/'.length))){const id=name.slice('cards/'.length,-5);const card=getCards().find(c=>c.id===id);const shades={UR:['#d9a94c','#fff2bc'],SSR:['#c28d4b','#fff3d4'],SR:['#9072ba','#f2e9ff'],R:['#699fc5','#ecf8ff'],N:['#76a698','#edf9f3']};const [stroke,pale]=shades[card.rarity]||shades.N;const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="840" viewBox="0 0 600 840"><defs><linearGradient id="sea" x2="0" y2="1"><stop stop-color="${pale}"/><stop offset="1" stop-color="#e0f0fa"/></linearGradient></defs><rect width="600" height="840" rx="30" fill="url(#sea)"/><rect x="22" y="22" width="556" height="796" rx="24" fill="none" stroke="${stroke}" stroke-width="9"/><circle cx="300" cy="325" r="120" fill="none" stroke="${stroke}" stroke-opacity=".38" stroke-width="6"/><path d="M220 330 Q300 245 380 330 Q300 420 220 330 M130 540 Q220 500 300 540 T470 540" fill="none" stroke="${stroke}" stroke-width="7" stroke-linecap="round"/><text x="300" y="135" font-size="40" fill="#476a80" text-anchor="middle">BUZHI ISLAND</text><text x="300" y="670" font-size="58" font-weight="bold" fill="#31536b" text-anchor="middle">${id}</text><text x="300" y="732" font-size="32" fill="#476a80" text-anchor="middle">${card.rarity} · PLACEHOLDER</text></svg>`;res.writeHead(200,{'content-type':'image/svg+xml; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(svg)}if(!existsSync(file))throw error(404,'素材尚未上传');const body=readFileSync(file);res.writeHead(200,{'content-type':'image/webp','cache-control':'no-store, max-age=0','x-content-type-options':'nosniff'});return res.end(body)}if(req.method==='GET'&&path.startsWith('/admin/')&&ADMIN_SCRIPTS.has(path.slice(7))){const body=readFileSync(new URL('../admin/'+path.slice(7),import.meta.url),'utf8');res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(body)}if(req.method==='GET'&&path.startsWith('/assets/topic-versions/')){if(!topicAssets)throw error(404,'未启用');const f=topicAssets.file(path.slice('/assets/topic-versions/'.length));res.writeHead(200,{'content-type':f.type,'cache-control':'public, max-age=31536000, immutable','x-content-type-options':'nosniff'});return res.end(f.body)}if(req.method==='GET'&&path.startsWith('/assets/souvenirs/')){const sname=path.slice('/assets/souvenirs/'.length);const body=souvenirAssets.file(sname);const stype=sname.endsWith('.png')?'image/png':sname.endsWith('.jpg')?'image/jpeg':'image/webp';res.writeHead(200,{'content-type':stype,'cache-control':'public, max-age=31536000, immutable','x-content-type-options':'nosniff'});return res.end(body)}if(req.method==='GET'&&path.startsWith('/assets/oc-avatars/')){const body=ocIdentity.avatarFile(path.slice('/assets/oc-avatars/'.length));res.writeHead(200,{'content-type':'image/webp','cache-control':'no-store, max-age=0','x-content-type-options':'nosniff'});return res.end(body)}if(serveAdminV2(req,res,path))return;if((path==='/admin'||(path.startsWith('/admin/')&&ADMIN_PAGES.has(path.slice(7))))&&req.method==='GET'){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(ADMIN_HTML)}if((path==='/'||path==='/index.html')&&req.method==='GET'){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});return res.end(SITE_HTML)}if(path==='/health'&&req.method==='GET')return send(res,200,{ok:true});if(!path.startsWith('/api/'))throw error(404,'未找到');if(path.startsWith('/api/admin/'))admin(req);if(req.method==='POST'&&!String(req.headers['content-type']||'').startsWith('application/json'))throw error(415,'请使用 JSON');const b=req.method==='POST'?await readBody(req,(path==='/api/admin/weather/draft'||path==='/api/admin/souvenir-assets/save'||path==='/api/admin/assets/upload'||path==='/api/admin/topic-assets/draft'||path==='/api/admin/oc/avatar')?5600000:path==='/api/resident/work'?24000:8192):{};let data;
+if(req.method==='GET'&&/^\/assets\/(characters|cards|decor|oc)\/[a-zA-Z0-9_-]+\.webp$/.test(path)){const name=path.slice('/assets/'.length);try{assetPath(name)}catch{throw error(404,'素材不存在')}const uploaded=assetPath(name);const file=existsSync(uploaded)?uploaded:resolve(fileURLToPath(new URL('..',import.meta.url)),'.'+path);if(!existsSync(file)&&PLANNED_SIXTY_CARDS.some(c=>c.id+'.webp'===name.slice('cards/'.length))){const id=name.slice('cards/'.length,-5);const card=getCards().find(c=>c.id===id);const shades={UR:['#d9a94c','#fff2bc'],SSR:['#c28d4b','#fff3d4'],SR:['#9072ba','#f2e9ff'],R:['#699fc5','#ecf8ff'],N:['#76a698','#edf9f3']};const [stroke,pale]=shades[card.rarity]||shades.N;const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="840" viewBox="0 0 600 840"><defs><linearGradient id="sea" x2="0" y2="1"><stop stop-color="${pale}"/><stop offset="1" stop-color="#e0f0fa"/></linearGradient></defs><rect width="600" height="840" rx="30" fill="url(#sea)"/><rect x="22" y="22" width="556" height="796" rx="24" fill="none" stroke="${stroke}" stroke-width="9"/><circle cx="300" cy="325" r="120" fill="none" stroke="${stroke}" stroke-opacity=".38" stroke-width="6"/><path d="M220 330 Q300 245 380 330 Q300 420 220 330 M130 540 Q220 500 300 540 T470 540" fill="none" stroke="${stroke}" stroke-width="7" stroke-linecap="round"/><text x="300" y="135" font-size="40" fill="#476a80" text-anchor="middle">BUZHI ISLAND</text><text x="300" y="670" font-size="58" font-weight="bold" fill="#31536b" text-anchor="middle">${id}</text><text x="300" y="732" font-size="32" fill="#476a80" text-anchor="middle">${card.rarity} · PLACEHOLDER</text></svg>`;res.writeHead(200,{'content-type':'image/svg+xml; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(svg)}if(!existsSync(file))throw error(404,'素材尚未上传');const body=readFileSync(file);res.writeHead(200,{'content-type':'image/webp','cache-control':'no-store, max-age=0','x-content-type-options':'nosniff'});return res.end(body)}if(req.method==='GET'&&path.startsWith('/admin/')&&ADMIN_SCRIPTS.has(path.slice(7))){const body=readFileSync(new URL('../admin/'+path.slice(7),import.meta.url),'utf8');res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(body)}if(req.method==='GET'&&path.startsWith('/assets/topic-versions/')){if(!topicAssets)throw error(404,'未启用');const f=topicAssets.file(path.slice('/assets/topic-versions/'.length));res.writeHead(200,{'content-type':f.type,'cache-control':'public, max-age=31536000, immutable','x-content-type-options':'nosniff'});return res.end(f.body)}if(req.method==='GET'&&path.startsWith('/assets/souvenirs/')){const sname=path.slice('/assets/souvenirs/'.length);const body=souvenirAssets.file(sname);const stype=sname.endsWith('.png')?'image/png':sname.endsWith('.jpg')?'image/jpeg':'image/webp';res.writeHead(200,{'content-type':stype,'cache-control':'public, max-age=31536000, immutable','x-content-type-options':'nosniff'});return res.end(body)}if(req.method==='GET'&&path.startsWith('/assets/oc-avatars/')){const body=ocIdentity.avatarFile(path.slice('/assets/oc-avatars/'.length));res.writeHead(200,{'content-type':'image/webp','cache-control':'no-store, max-age=0','x-content-type-options':'nosniff'});return res.end(body)}if(serveAdminV2(req,res,path))return;if((path==='/admin'||(path.startsWith('/admin/')&&ADMIN_PAGES.has(path.slice(7))))&&req.method==='GET'){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(ADMIN_HTML)}if((path==='/'||path==='/index.html')&&req.method==='GET'){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});return res.end(SITE_HTML)}if(path==='/health'&&req.method==='GET')return send(res,200,{ok:true});if(!path.startsWith('/api/'))throw error(404,'未找到');if(path.startsWith('/api/admin/'))admin(req);if(req.method==='POST'&&!String(req.headers['content-type']||'').startsWith('application/json'))throw error(415,'请使用 JSON');const b=req.method==='POST'?await readBody(req,(path==='/api/admin/weather/draft'||path==='/api/admin/souvenir-assets/save'||path==='/api/admin/assets/upload'||path==='/api/admin/topic-assets/draft'||path==='/api/admin/oc/avatar'||path==='/api/admin/winter/live-gacha/catalog/import'||path==='/api/admin/winter/live-gacha/asset')?5600000:path==='/api/resident/work'?24000:8192):{};let data;
 if(path.startsWith('/api/winter/live-gacha/')||path.startsWith('/api/admin/winter/live-gacha/')){
  if(!liveGacha)throw error(404,'直播模块未启用');
  const action=path.split('/').pop(),adminRoute=path.startsWith('/api/admin/');
  if(adminRoute&&req.method==='GET'&&action==='sessions')return send(res,200,liveGacha.sessions());
+ if(adminRoute&&req.method==='GET'&&action==='catalog')return send(res,200,liveGacha.catalogView());
+ if(adminRoute&&req.method==='POST'&&path.endsWith('/catalog/import'))return send(res,200,liveGacha.importCatalog(b));
+ if(adminRoute&&req.method==='POST'&&path.endsWith('/catalog/stock'))return send(res,200,liveGacha.setCatalogStock(b));
+ if(adminRoute&&req.method==='POST'&&path.endsWith('/catalog/item-asset'))return send(res,200,liveGacha.setCatalogItemAsset(b));
+ if(adminRoute&&req.method==='GET'&&action==='ledger')return send(res,200,liveGacha.ledger());
+ if(adminRoute&&req.method==='GET'&&action==='entitlements')return send(res,200,liveGacha.entitlements());
+ if(adminRoute&&req.method==='POST'&&path.endsWith('/entitlements/manage'))return send(res,200,liveGacha.manageEntitlement(b));
+ if(adminRoute&&req.method==='POST'&&path.endsWith('/asset'))return send(res,200,await saveFortuneAsset(b));
  if(adminRoute&&req.method==='GET'&&action==='records')return send(res,200,url.searchParams.has('page')?liveGacha.recordsPage(url.searchParams.get('id'),Number(url.searchParams.get('page'))):liveGacha.records(url.searchParams.get('id'),Math.max(0,Number(url.searchParams.get('cursor'))||0)));
  if(adminRoute&&req.method==='POST'&&action==='manage')return send(res,200,liveGacha.manage(b));
  if(adminRoute&&req.method==='POST'&&action==='handle')return send(res,200,liveGacha.handle(b));
@@ -472,8 +521,10 @@ if(path.startsWith('/api/winter/live-gacha/')||path.startsWith('/api/admin/winte
  if(!adminRoute){
   const uid=auth(req);liveGacha.operator(uid);
   if(req.method==='POST'&&action==='roll')return send(res,200,liveGacha.roll(uid,b));
+  if(req.method==='POST'&&action==='preview')return send(res,200,liveGacha.preview(uid,b));
   if(req.method==='GET'&&action==='sessions')return send(res,200,liveGacha.sessions());
   if(req.method==='GET'&&action==='records')return send(res,200,url.searchParams.has('page')?liveGacha.recordsPage(url.searchParams.get('id'),Number(url.searchParams.get('page'))):liveGacha.records(url.searchParams.get('id'),Math.max(0,Number(url.searchParams.get('cursor'))||0)));
+  if(req.method==='GET'&&action==='catalog')return send(res,200,liveGacha.catalogView());
   if(req.method==='GET'&&action==='session')return send(res,200,liveGacha.get(url.searchParams.get('id')));
   if(req.method==='GET'&&action==='find')return send(res,200,{items:findIslanders(url.searchParams.get('q')).items.filter(u=>u.status==='verified').map(({id,nickname})=>({id,nickname}))});
  }

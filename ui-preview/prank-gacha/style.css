@@ -54,3 +54,18 @@ body.screen-only{margin:0;background:#0f1223;min-height:100vh;display:grid;place
 .batch-scene ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 20px;margin:10px 0;padding-inline-start:24px;text-align:left}
 .batch-scene li{overflow-wrap:anywhere}
 @media(max-width:600px){.batch-scene{padding:6px 12px}.batch-scene ol{font-size:11px;gap:2px 16px;margin:4px 0}}
+
+#probability-box{flex-basis:100%;width:100%;margin:8px 0;padding:8px 10px;border:1px solid #e1ebf6;border-radius:10px;background:#f8fbffaa}
+#probability-box summary{cursor:pointer;font-weight:700;font-size:13px;color:#234478}
+#probabilities{max-height:280px;overflow:auto;margin-top:6px;padding-right:4px;font-size:12px;line-height:1.55;color:#31536b}
+#probabilities p{margin:2px 0;overflow-wrap:anywhere}
+#probabilities .muted{color:#6a7c91}
+@media(max-width:600px){#probability-box{padding:6px 8px}#probabilities{max-height:220px;font-size:11.5px}}
+
+.rarity-badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11px;line-height:1.5;font-weight:800;letter-spacing:.04em;vertical-align:middle;background:#eef4fc;color:#31536b;border:1px solid #d6e4f5}
+.rarity-badge[data-rarity="SSR"]{background:linear-gradient(135deg,#fff2c7,#ffd88a);color:#7a4a05;border-color:#f0c35e}
+.rarity-badge[data-rarity="SR"]{background:linear-gradient(135deg,#f0e3ff,#d9c4ff);color:#5b338b;border-color:#c7a8f0}
+.rarity-badge[data-rarity="UR"]{background:linear-gradient(135deg,#ffe2e9,#ffc0d2);color:#8c1f45;border-color:#f09db5}
+.rarity-badge[data-rarity="R"]{background:linear-gradient(135deg,#dff4ff,#bfe7ff);color:#1d5c83;border-color:#9bd2ef}
+.rarity-badge[data-rarity="N"]{background:#f2f5f8;color:#66798a;border-color:#dce5ef}
+.prize-category{display:block;margin-top:6px;font-size:11px;font-weight:600;letter-spacing:.08em;color:#6a7c91}

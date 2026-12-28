@@ -1,0 +1,172 @@
+#!/usr/bin/env node
+// 从最终奖池配置生成概率/库存校验报告与缺失素材索引。
+// 概率和统计全部由单款明细重新计算，不读取任何历史统计图表。
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const args = process.argv.slice(2)
+const option = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined }
+const configPath = resolve(option('--config') || resolve(here, '..', 'fortune_gacha_v2_prizes.json'))
+const outDir = resolve(option('--out-dir') || resolve(here, '..', 'docs', 'fortune-gacha-v2'))
+const assetOut = resolve(option('--asset-out') || resolve(here, '..', 'FORTUNE_GACHA_V2_ASSET_INDEX.md'))
+const config = JSON.parse(readFileSync(configPath, 'utf8'))
+const prizes = config.prizes || config.activePrizes || []
+const disabled = config.disabledPrizes || config.disabled || []
+const assets = config.assets || []
+const clean = (v) => String(v ?? '').trim()
+const nameKey = (v) => clean(v).replace(/\s+/g, '').replace(/（/g, '(').replace(/）/g, ')')
+const EXPECTED_CATEGORIES = [
+  ['货币与生活福利', 7, 2200], ['荒诞珍宝', 7, 1400], ['抽象实体礼物', 15, 2300], ['正经周边与限定收藏', 9, 900],
+  ['专属定制与个人权益', 10, 800], ['岛民身份与关系整蛊', 10, 1000], ['行为挑战与惩罚', 10, 1150], ['特殊命运道具', 3, 250],
+]
+const LEGACY_VALID = [
+  '3枚啾币', '新年精选零食礼包', '限定实体卡面', '任意一个返场周边', '专属头像框', '专属头衔', '个人空间专属装扮', '实体勋章一枚',
+  '一根火柴点亮你的心', '御用土豆头衔', '岛主敷衍许可证', '奶龙新年视频', '岛主指定头像', '岛主指定ID', '群内怒吼三声', '学猴子叫',
+  '唱《要抱抱》', '唱《小野猫》', '免死金牌', '岛主反弹卡',
+]
+const EXISTING_ASSETS = {
+  'jiu-coins-3': { file: '01-jiu-coins-3.png', size: '512×512', kind: 'RGBA PNG', note: '可复用，建议后续统一为 1024×1024' },
+  'new-year-snacks': { file: '02-new-year-snacks.png', size: '512×512', kind: 'RGBA PNG', note: '可复用，建议后续统一为 1024×1024' },
+  'limited-card': { file: '03-limited-card.png', size: '512×512', kind: 'RGBA PNG', note: '可复用，建议后续统一为 1024×1024' },
+  'return-gift': { file: '04-return-gift.png', size: '512×512', kind: 'RGBA PNG', note: '可复用，建议后续统一为 1024×1024' },
+  'avatar-frame': { file: '05-avatar-frame.png', size: '512×512', kind: 'RGBA PNG', note: '可复用，建议后续统一为 1024×1024' },
+  'title': { file: '06-title.png', size: '512×512', kind: 'RGBA PNG', note: '可复用，建议后续统一为 1024×1024' },
+  'room-decor': { file: '07-room-decor.png', size: '512×512', kind: 'RGBA PNG', note: '可复用，建议后续统一为 1024×1024' },
+  'medal': { file: '08-medal.png', size: '512×512', kind: 'RGBA PNG', note: '可复用，建议后续统一为 1024×1024' },
+}
+const failures = []
+const warnings = []
+const expected = Object.fromEntries(EXPECTED_CATEGORIES.map(([name]) => [name, { count: 0, weight: 0 }]))
+const rarities = {}
+let weightSum = 0
+const ids = new Set(), names = new Set()
+for (const [index, prize] of prizes.entries()) {
+  const id = clean(prize.id), name = clean(prize.name), weight = prize.weight ?? prize.weightBasisPoints
+  if (!id || ids.has(id)) failures.push(`第 ${index + 1} 款 ID 无效或重复：${id || '(空)'}`)
+  ids.add(id)
+  if (!name || names.has(nameKey(name))) failures.push(`第 ${index + 1} 款名称无效或重复：${name || '(空)'}`)
+  names.add(nameKey(name))
+  if (!Number.isInteger(weight) || weight <= 0) failures.push(`「${name}」权重无效：${weight}`)
+  if (!Number.isInteger(prize.stock)) failures.push(`「${name}」库存无效：${prize.stock}`)
+  weightSum += Number(weight) || 0
+  if (!expected[prize.category]) failures.push(`「${name}」分类不在最终分类表中：${prize.category}`)
+  else { expected[prize.category].count++; expected[prize.category].weight += Number(weight) || 0 }
+  const rarity = clean(prize.rarity) || '(空)'
+  rarities[rarity] = rarities[rarity] || { count: 0, weight: 0 }
+  rarities[rarity].count++; rarities[rarity].weight += Number(weight) || 0
+}
+const legacyMissing = LEGACY_VALID.filter((name) => !names.has(nameKey(name)))
+if (legacyMissing.length) failures.push('缺少历史有效奖品：' + legacyMissing.join('、'))
+for (const [name, count, weight] of EXPECTED_CATEGORIES) {
+  if (expected[name].count !== count) failures.push(`分类「${name}」数量应为 ${count}，实际 ${expected[name].count}`)
+  if (expected[name].weight !== weight) failures.push(`分类「${name}」概率应为 ${(weight / 100).toFixed(2)}%，实际 ${(expected[name].weight / 100).toFixed(2)}%`)
+}
+if (prizes.length !== 71) failures.push(`启用奖品应为 71 款，实际 ${prizes.length} 款`)
+if (weightSum !== 10000) failures.push(`权重合计应为 10000，实际 ${weightSum}`)
+if (disabled.length !== 2) warnings.push(`停用奖品数为 ${disabled.length}（最终要求为 2 款：不吱岛原产空气、再来一蛋）`)
+const base = config.soldOutRedistribution || config.baseReward || {}
+const baseIds = base.ids || base.targets || []
+if (!Array.isArray(baseIds) || baseIds.length < 1) warnings.push('未配置售罄权重接收奖品，售罄权重将回退到其他可抽奖品')
+const assetIds = new Set(assets.map((a) => a.id || a.assetId))
+const missingAssets = []
+const usedExisting = []
+for (const prize of prizes) {
+  const assetId = clean(prize.assetId)
+  const assetFile = clean(prize.assetFile || prize.asset)
+  const existing = EXISTING_ASSETS[assetId]
+  if (existing || (assetFile && existsSync(resolve(here, '..', 'ui-preview', 'prank-gacha', assetFile)))) usedExisting.push({ prize, assetId, file: existing?.file || assetFile })
+  else {
+    if (assetId && assetIds.has(assetId)) warnings.push(`素材 ID「${assetId}」已有登记文件，但未在上传目录确认：${prize.name}`)
+    missingAssets.push({ prize, assetId: assetId || recommendedAssetId(prize.id), file: `fortune-gacha/${assetId || recommendedAssetId(prize.id)}.png` })
+  }
+}
+function recommendedAssetId(id) {
+  return ('prize-' + String(id || 'unknown')).replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 58)
+}
+if (failures.length) {
+  console.error('校验失败：\n- ' + failures.join('\n- '))
+  process.exitCode = 1
+} else {
+  console.log(`校验通过：${prizes.length} 款启用 / ${disabled.length} 款停用 / 权重 ${weightSum} / 现有素材 ${usedExisting.length} / 缺失素材 ${missingAssets.length}`)
+}
+mkdirSync(outDir, { recursive: true })
+const now = new Date().toISOString()
+const probabilityReport = `# 福祸相依 V2.0 概率及库存校验报告
+
+- 生成时间：${now}
+- 配置文件：\`${configPath.replaceAll('\\', '/')}\`
+- 启用奖品：${prizes.length} 款
+- 停用但不删除：${disabled.length} 款（${disabled.map((p) => p.name || p.id).join('、')}）
+- 权重合计：${weightSum} / 10000（${(weightSum / 100).toFixed(2)}%）
+- 历史有效奖品覆盖：${LEGACY_VALID.length - legacyMissing.length} / ${LEGACY_VALID.length}
+- 校验结果：${failures.length ? '失败' : '通过'}${warnings.length ? `（${warnings.length} 条提示）` : ''}
+
+## 分类分布（按单款明细重算）
+
+| 分类 | 数量 | 权重 | 概率 |
+|---|---:|---:|---:|
+${EXPECTED_CATEGORIES.map(([name]) => `| ${name} | ${expected[name].count} | ${expected[name].weight} | ${(expected[name].weight / 100).toFixed(2)}% |`).join('\n')}
+| **合计** | **${prizes.length}** | **${weightSum}** | **${(weightSum / 100).toFixed(2)}%** |
+
+## 稀有度分布（按单款明细重算）
+
+| 稀有度 | 数量 | 权重 | 概率 |
+|---|---:|---:|---:|
+${Object.entries(rarities).sort((a, b) => b[1].weight - a[1].weight).map(([rarity, stat]) => `| ${rarity} | ${stat.count} | ${stat.weight} | ${(stat.weight / 100).toFixed(2)}% |`).join('\n')}
+
+## 单款明细
+
+| # | ID | 奖品 | 分类 | 稀有度 | 权重 | 概率 | 总库存 | 剩余 |
+|---:|---|---|---|---|---:|---:|---:|---:|
+${prizes.map((p, i) => `| ${i + 1} | \`${p.id}\` | ${p.name} | ${p.category} | ${p.rarity} | ${p.weight} | ${(p.weight / 100).toFixed(2)}% | ${p.stock} | ${p.remainingStock ?? p.stock} |`).join('\n')}
+
+## 校验说明
+
+- 概率、分类数量、稀有度均由 \`fortune_gacha_v2_prizes.json\` 单款明细重新计算，不直接采用历史统计图表。
+- 导入时若主档已存在，\`stock_remaining\` 不会被原始备货数量覆盖；首次导入历史 20 款时，从最近一次真实场次读取剩余库存。
+- 售罄权重按配置的 \`${JSON.stringify(base)}\` 分配；当前基础金币奖励为 ${baseIds.length ? baseIds.map((id) => '`' + id + '`').join('、') : '未配置'}。
+${warnings.length ? `\n## 提示\n\n${warnings.map((w) => '- ' + w).join('\n')}\n` : ''}
+${failures.length ? `\n## 失败项\n\n${failures.map((w) => '- ' + w).join('\n')}\n` : ''}
+`
+writeFileSync(resolve(outDir, 'PROBABILITY_AND_STOCK_REPORT.md'), probabilityReport)
+const assetIndex = `# 福祸相依 V2.0 奖品素材索引
+
+- 生成时间：${now}
+- 启用奖品：${prizes.length} 款
+- 已有且可复用：${usedExisting.length} 款
+- 缺失、待 Gemini 提供：${missingAssets.length} 款
+- 建议规格：**1024×1024，透明底 PNG**；沿用现有素材可暂用 512×512。
+- 后台替换入口：\`/admin/v2/\` →「福祸相依扭蛋机」→「正式奖池 V2.0」→ 每款右侧「更换素材」。上传会按素材 ID 绑定奖品，不按奖品名称硬编码；旧素材自动保留历史版本。
+- 占位：未上传素材时直播画面与后台显示占位图，核心抽奖、库存、兑现不受影响。
+
+## 已有且可复用素材
+
+| 奖品 | 分类 | 素材 ID | 文件 | 现状 |
+|---|---|---|---|---|
+${usedExisting.map(({ prize, assetId, file }) => `| ${prize.name} | ${prize.category} | \`${assetId}\` | \`${file}\` | 现有 512×512，可复用 |`).join('\n')}
+
+## 缺失素材索引（优先按此列表交付）
+
+| # | 奖品 | 分类 | 稀有度 | 素材 ID | 推荐文件名 | 推荐格式 | 推荐尺寸 |
+|---:|---|---|---|---|---|---|---|
+${missingAssets.map(({ prize, assetId, file }, i) => `| ${i + 1} | ${prize.name} | ${prize.category} | ${prize.rarity} | \`${assetId}\` | \`${file}\` | PNG 透明底 | 1024×1024 |`).join('\n')}
+
+## 需要重新制作的素材
+
+- 现有 8 款素材为 512×512，功能可用；若运营方要求全量统一为 1024×1024，可将上述“已有且可复用”8 款列入重制计划，不阻塞本次上线。
+- 缺失的 ${missingAssets.length} 款为全新制作项，不在“重新制作”范围内。
+
+## 上传与替换说明
+
+1. 在后台「正式奖池」表中找到奖品，点击「更换素材」，选择 PNG 或 WebP（≤ 4 MB）。
+2. 服务端按素材 ID 保存到 \`ASSET_DIR/fortune-gacha/<素材ID>.<png|webp>\`，并更新奖品绑定。
+3. 已发布场次使用发布时的奖品快照权重，但素材读取当前素材 ID，因此替换后可即时看到新图。
+4. 素材文件不随物品名称变化；改名不影响素材，换图不需要修改奖池配置。
+`
+mkdirSync(dirname(assetOut), { recursive: true })
+writeFileSync(assetOut, assetIndex)
+console.log('已生成：' + resolve(outDir, 'PROBABILITY_AND_STOCK_REPORT.md'))
+console.log('已生成：' + assetOut)
+if (failures.length) process.exitCode = 1

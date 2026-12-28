@@ -7,11 +7,12 @@ const room=screen?location.hash.slice(8):crypto.randomUUID()
 
 channel=new BroadcastChannel('prank-gacha-'+room)
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
+const rarityBadge=prize=>prize.rarity?'<span class="rarity-badge" data-rarity="'+escape(prize.rarity)+'">'+escape(prize.rarity)+'</span>':''
 const play=prize=>{
  const art=/^[a-z0-9-]+\.(png|webp)$/.test(prize.asset||'')?'<img src="'+prize.asset+'" alt="">':'<span class="symbol" aria-hidden="true">✧</span>'
  const batch=Array.isArray(prize.batch)?prize.batch:null
- const details=batch?'<div class="scene play batch-scene"><div class="category">十连揭晓</div><ol>'+batch.map(p=>'<li>'+escape(p.name)+'</li>').join('')+'</ol></div>':
-  '<div class="scene play"><div class="category">✦ '+(prize.kind==='voluntary_task'?'自愿整活':'直播揭晓')+' ✦</div>'+art+'<h3>'+escape(prize.name)+'</h3></div>'
+ const details=batch?'<div class="scene play batch-scene"><div class="category">十连揭晓</div><ol>'+batch.map(p=>'<li>'+escape(p.name)+rarityBadge(p)+'</li>').join('')+'</ol></div>':
+  '<div class="scene play"><div class="category">✦ '+(prize.kind==='voluntary_task'?'自愿整活':'直播揭晓')+' ✦</div>'+art+'<h3>'+escape(prize.name)+(prize.category?'<small class="prize-category">'+escape(prize.category)+'</small>':'')+rarityBadge(prize)+'</h3></div>'
  stage.play({start:Date.now(),sec:batch?14:8,demo:prize.demo===true,onReveal:()=>channel.postMessage({revealSound:prize.soundId}),html:details})
 }
 if(screen){
@@ -106,6 +107,18 @@ if(screen){
  for(const [id,delta] of [['prev-page',-1],['next-page',1]]){
   el(id).onclick=()=>history(recordPage+delta).catch(e=>report(e.message))
  }
+ function renderProbabilities(s){
+  const box=el('probabilities')
+  if(!box)return
+  const pool=Array.isArray(s?.pool)?s.pool:[]
+  if(!pool.length){box.textContent='本场次暂无奖品';return}
+  const items=pool.map(p=>{
+   const prob=typeof p.probabilityPct==='number'?p.probabilityPct:(Number(p.weight)||0)/100
+   return {name:p.name,rarity:p.rarity||'',prob,soldOut:!!p.soldOut,stock:p.stockUnlimited?'不限':(p.stockRemaining??p.stock??0)}
+  }).sort((a,b)=>b.prob-a.prob)
+  box.replaceChildren(...items.map(p=>Object.assign(document.createElement('p'),{textContent:`${p.rarity?p.rarity+' · ':''}${p.name} · ${p.prob.toFixed(2)}%${p.soldOut?' · 已售罄（权重已转入基础奖励）':' · 余 '+p.stock}`})))
+  if(s.catalog && items.some(p=>p.soldOut))box.append(Object.assign(document.createElement('p'),{className:'muted',textContent:'售罄奖品的权重按 8:5 转入基础金币奖励；概率随库存实时变化。'}))
+ }
  function showQuota(s){
   el('remaining').textContent='正式直播剩余 '+s.remaining+' 次'
   const option=[...el('session').options].find(option=>option.value===s.id)
@@ -113,6 +126,7 @@ if(screen){
   const open=s.enabled&&Date.now()>=Date.parse(s.start)&&Date.now()<Date.parse(s.end)
   el('roll').disabled=recipientRequest?(recipientRequest.quantity||1)!==1:!open||s.remaining<1
   el('roll-ten').disabled=recipientRequest?recipientRequest.quantity!==10:!open||s.remaining<10
+  renderProbabilities(s)
  }
  api('sessions').then(sessions=>{
   el('session').replaceChildren(...sessions.map(s=>new Option(new Date(s.start).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+' · 剩余 '+s.remaining+' 次',s.id)))
@@ -121,7 +135,7 @@ if(screen){
  }).catch(e=>report(e.message))
  el('load').onclick=async()=>{try{session=await api('session?id='+encodeURIComponent(recipientRequest?.sessionId||el('session').value.trim()));el('session').value=session.id;showQuota(session);await history()}catch(e){report(e.message)}}
  el('find').onclick=async()=>{try{const d=await api('find?q='+encodeURIComponent(el('query').value));el('recipient').replaceChildren(...d.items.map(u=>new Option(u.nickname+' · '+u.id,u.id)))}catch(e){report(e.message)}}
- let screenWindow, demoPending=false, demoTimer
+ let screenWindow, demoPending=false, demoTimer, demoPrize=null
  const demoStatus=message=>{el('demo-status').textContent=message}
  function openScreen(){
   if(screenWindow&&!screenWindow.closed){screenWindow.focus();return true}
@@ -133,7 +147,7 @@ if(screen){
   return true
  }
  el('pop').onclick=()=>{if(openScreen())demoStatus('正在打开独立播报窗口…')}
- const broadcast=prize=>{const publicPrize={name:prize.name,asset:prize.asset,kind:prize.kind,batch:prize.batch};sendShow(publicPrize)}
+ const broadcast=prize=>{const publicPrize={name:prize.name,asset:prize.asset,kind:prize.kind,batch:prize.batch,rarity:prize.rarity,category:prize.category};sendShow(publicPrize)}
  channel.onmessage=e=>{
   if(e.data?.revealSound&&currentSound?.id===e.data.revealSound&&!currentSound.revealed){
    currentSound.revealed=true
@@ -147,23 +161,32 @@ if(screen){
   if(!e.data?.ready)return
   if(demoPending){
    demoPending=false
-   sendShow({name:'排练用扭蛋 · 不发奖',demo:true,kind:'voluntary_task'})
+   sendShow(demoPrize?{...demoPrize,demo:true}:{name:'排练用扭蛋 · 不发奖',demo:true,kind:'voluntary_task'})
   }else if(!demoTimer){
    demoStatus('独立窗口已连接')
   }
  }
- el('demo').onclick=()=>{
+ el('demo').onclick=async()=>{
   void unlockAudio()
+  if(!session){demoStatus('请先读取场次后再排练');return}
   clearTimeout(demoTimer)
-  demoPending=true
-  if(!openScreen()){demoPending=false;return}
-  demoStatus('正在连接独立窗口并启动排练…')
-  demoTimer=setTimeout(()=>{
-   demoTimer=null
+  if(!openScreen())return
+  demoStatus('正在读取当前概率并准备排练（不扣额度、不写记录）…')
+  try{
+   const data=await api('preview',{sessionId:session.id,revision:session.revision})
+   demoPrize={...data.prize,demo:true}
+   demoPending=true
+   demoStatus('正在连接独立窗口并启动排练…')
+   demoTimer=setTimeout(()=>{
+    demoTimer=null
+    demoPending=false
+    demoStatus('未收到播报窗口响应，请重新打开独立窗口后再试。')
+   },6000)
+   channel.postMessage({ping:true})
+  }catch(e){
    demoPending=false
-   demoStatus('未收到播报窗口响应，请重新打开独立窗口后再试。')
-  },6000)
-  channel.postMessage({ping:true})
+   demoStatus('排练读取失败：'+e.message+'（未扣额度、未写记录）')
+  }
  }
  el('replay').onclick=()=>{void unlockAudio();broadcast(last)}
  async function draw(quantity){
@@ -181,7 +204,7 @@ if(screen){
    const prizes=expected===10?result?.items:[result]
    if(!Array.isArray(prizes)||prizes.length!==expected||prizes.some(item=>!item?.prize?.name))throw Error('未收到完整开奖结果')
    savePending(null)
-   last=expected===1?result.prize:{name:'十连揭晓',batch:prizes.map(({prize})=>({name:prize.name})),kind:'physical'}
+   last=expected===1?result.prize:{name:'十连揭晓',batch:prizes.map(({prize})=>({name:prize.name,rarity:prize.rarity,category:prize.category})),kind:'physical'}
    broadcast(last);el('replay').disabled=false
    report('已记录 · '+last.name)
    try{

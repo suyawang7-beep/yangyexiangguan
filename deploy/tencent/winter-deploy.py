@@ -49,6 +49,12 @@ ALLOWED_ADDED_TABLES = frozenset({
     'resident_titles',
     'resident_equipped_title',
     'resident_title_operations',
+    # Fortune gacha V2.0 independent prize catalog (additive, no historical table changes)
+    'fortune_gacha_prizes',
+    'fortune_gacha_assets',
+    'fortune_gacha_settings',
+    'fortune_gacha_ledger',
+    'fortune_gacha_entitlements',
     # SQLite internal sequence table (created automatically on first AUTOINCREMENT table)
     'sqlite_sequence',
 })
