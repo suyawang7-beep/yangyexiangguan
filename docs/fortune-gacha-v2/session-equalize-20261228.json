@@ -1,0 +1,585 @@
+{
+  "at": "2026-12-28T12:45:30.388919+00:00",
+  "session": {
+    "id": "1cbc1e6c-f60f-4b2b-a80f-dd8bb0c267d6",
+    "enabled": true,
+    "revision": 3,
+    "limit": 345,
+    "used": 50,
+    "remaining": 295,
+    "poolCount": 71,
+    "categorySummary": {
+      "虚拟奖励及特殊权益": {
+        "weights": 2817,
+        "probabilityPct": 28.169999999999995,
+        "items": 20,
+        "available": 20,
+        "minStock": 10
+      },
+      "实体及福利奖励": {
+        "weights": 1408,
+        "probabilityPct": 14.08,
+        "items": 10,
+        "available": 10,
+        "minStock": 10
+      },
+      "无厘头及整蛊奖励": {
+        "weights": 2817,
+        "probabilityPct": 28.169999999999995,
+        "items": 20,
+        "available": 20,
+        "minStock": 10
+      },
+      "整活任务及惩罚": {
+        "weights": 2676,
+        "probabilityPct": 26.759999999999994,
+        "items": 19,
+        "available": 19,
+        "minStock": 10
+      },
+      "命运特殊道具": {
+        "weights": 282,
+        "probabilityPct": 2.82,
+        "items": 2,
+        "available": 2,
+        "minStock": 10
+      }
+    }
+  },
+  "catalog": {
+    "activeCount": 71,
+    "disabledCount": 2,
+    "weightSum": 10000,
+    "stockTotal": 936,
+    "stockRemaining": 873,
+    "minStockRemaining": 10,
+    "soldOutCount": 0,
+    "minWeight": 140,
+    "maxWeight": 141,
+    "categoryWeights": {
+      "命运特殊道具": 282,
+      "实体及福利奖励": 1408,
+      "整活任务及惩罚": 2676,
+      "无厘头及整蛊奖励": 2817,
+      "虚拟奖励及特殊权益": 2817
+    },
+    "taskWeightSum": 2676,
+    "allAtLeast10": true
+  },
+  "restockedActions": [
+    {
+      "id": "fg-003",
+      "name": "1枚啾币",
+      "category": "虚拟奖励及特殊权益",
+      "beforeRemaining": 1,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 11,
+      "added": 9
+    },
+    {
+      "id": "p01-jiu-coins-3",
+      "name": "3枚啾币",
+      "category": "虚拟奖励及特殊权益",
+      "beforeRemaining": 5,
+      "afterRemaining": 10,
+      "beforeTotal": 6,
+      "afterTotal": 11,
+      "added": 5
+    },
+    {
+      "id": "p05-avatar-frame",
+      "name": "专属头像框",
+      "category": "虚拟奖励及特殊权益",
+      "beforeRemaining": 3,
+      "afterRemaining": 10,
+      "beforeTotal": 4,
+      "afterTotal": 11,
+      "added": 7
+    },
+    {
+      "id": "p06-custom-title",
+      "name": "专属头衔",
+      "category": "虚拟奖励及特殊权益",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 3,
+      "afterTotal": 11,
+      "added": 8
+    },
+    {
+      "id": "p07-space-decor",
+      "name": "个人空间专属装扮",
+      "category": "虚拟奖励及特殊权益",
+      "beforeRemaining": 1,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 11,
+      "added": 9
+    },
+    {
+      "id": "fg-008",
+      "name": "羊羊羊贴纸",
+      "category": "虚拟奖励及特殊权益",
+      "beforeRemaining": 1,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 11,
+      "added": 9
+    },
+    {
+      "id": "fg-009",
+      "name": "未来的信",
+      "category": "虚拟奖励及特殊权益",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-010",
+      "name": "免费游戏券一张",
+      "category": "虚拟奖励及特殊权益",
+      "beforeRemaining": 1,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 11,
+      "added": 9
+    },
+    {
+      "id": "fg-011",
+      "name": "留声机",
+      "category": "虚拟奖励及特殊权益",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-012",
+      "name": "平行世界的我们",
+      "category": "虚拟奖励及特殊权益",
+      "beforeRemaining": 0,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 12,
+      "added": 10
+    },
+    {
+      "id": "fg-013",
+      "name": "跨年隐藏通行证",
+      "category": "虚拟奖励及特殊权益",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-014",
+      "name": "表情包设计",
+      "category": "虚拟奖励及特殊权益",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-015",
+      "name": "新衣元素指定",
+      "category": "虚拟奖励及特殊权益",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-016",
+      "name": "光宗耀祖",
+      "category": "虚拟奖励及特殊权益",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-017",
+      "name": "这孩子打小就聪明",
+      "category": "虚拟奖励及特殊权益",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-018",
+      "name": "游戏场优先上车券一张",
+      "category": "虚拟奖励及特殊权益",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-019",
+      "name": "动态岛民表情包一个",
+      "category": "虚拟奖励及特殊权益",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-020",
+      "name": "本周游戏一票赞成权一次",
+      "category": "虚拟奖励及特殊权益",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "p02-snack-box",
+      "name": "新年精选零食礼包",
+      "category": "实体及福利奖励",
+      "beforeRemaining": 0,
+      "afterRemaining": 10,
+      "beforeTotal": 1,
+      "afterTotal": 11,
+      "added": 10
+    },
+    {
+      "id": "p03-limited-card",
+      "name": "限定实体卡面",
+      "category": "实体及福利奖励",
+      "beforeRemaining": 1,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 11,
+      "added": 9
+    },
+    {
+      "id": "p04-rerun-merch",
+      "name": "任意一个返场周边",
+      "category": "实体及福利奖励",
+      "beforeRemaining": 0,
+      "afterRemaining": 10,
+      "beforeTotal": 1,
+      "afterTotal": 11,
+      "added": 10
+    },
+    {
+      "id": "p08-metal-medal",
+      "name": "实体勋章一枚",
+      "category": "实体及福利奖励",
+      "beforeRemaining": 0,
+      "afterRemaining": 10,
+      "beforeTotal": 1,
+      "afterTotal": 11,
+      "added": 10
+    },
+    {
+      "id": "fg-025",
+      "name": "特别供应！撕拉片盲盒",
+      "category": "实体及福利奖励",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-026",
+      "name": "特别供应！法式明信片",
+      "category": "实体及福利奖励",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-027",
+      "name": "守护你（摆件）",
+      "category": "实体及福利奖励",
+      "beforeRemaining": 1,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 11,
+      "added": 9
+    },
+    {
+      "id": "fg-028",
+      "name": "旋转跳跃我闭着眼（水杯）",
+      "category": "实体及福利奖励",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-029",
+      "name": "谢谢你温暖我（保暖帽）",
+      "category": "实体及福利奖励",
+      "beforeRemaining": 1,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 11,
+      "added": 9
+    },
+    {
+      "id": "fg-030",
+      "name": "九块九瑞幸喝咖啡",
+      "category": "实体及福利奖励",
+      "beforeRemaining": 1,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 11,
+      "added": 9
+    },
+    {
+      "id": "fg-031",
+      "name": "捡到了一块石头",
+      "category": "无厘头及整蛊奖励",
+      "beforeRemaining": 0,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 12,
+      "added": 10
+    },
+    {
+      "id": "fg-032",
+      "name": "捡到了一只袜子",
+      "category": "无厘头及整蛊奖励",
+      "beforeRemaining": 0,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 12,
+      "added": 10
+    },
+    {
+      "id": "fg-033",
+      "name": "获得一棵草",
+      "category": "无厘头及整蛊奖励",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-034",
+      "name": "穿过你的发的我的手",
+      "category": "无厘头及整蛊奖励",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-035",
+      "name": "暖暖的，好舒嫩哦（马桶垫）",
+      "category": "无厘头及整蛊奖励",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-036",
+      "name": "过年没它不行（大桌布）",
+      "category": "无厘头及整蛊奖励",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-037",
+      "name": "内个不痛，月月轻松",
+      "category": "无厘头及整蛊奖励",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-038",
+      "name": "折翼的天使（非主流短袖）",
+      "category": "无厘头及整蛊奖励",
+      "beforeRemaining": 1,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 11,
+      "added": 9
+    },
+    {
+      "id": "fg-039",
+      "name": "重生之我绑定了神豪系统",
+      "category": "无厘头及整蛊奖励",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-040",
+      "name": "大狗叫叫叫（充气小狗）",
+      "category": "无厘头及整蛊奖励",
+      "beforeRemaining": 1,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 11,
+      "added": 9
+    },
+    {
+      "id": "fg-041",
+      "name": "百财进门（白菜抱枕）",
+      "category": "无厘头及整蛊奖励",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-042",
+      "name": "替你喊出心声（尖叫鸡）",
+      "category": "无厘头及整蛊奖励",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-043",
+      "name": "助你一臂之力（迷你手指套）",
+      "category": "无厘头及整蛊奖励",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-044",
+      "name": "重生之我绑定了美食系统",
+      "category": "无厘头及整蛊奖励",
+      "beforeRemaining": 1,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 11,
+      "added": 9
+    },
+    {
+      "id": "fg-045",
+      "name": "重生之我有一座金矿",
+      "category": "无厘头及整蛊奖励",
+      "beforeRemaining": 0,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 12,
+      "added": 10
+    },
+    {
+      "id": "fg-046",
+      "name": "重生之我是绝世美人",
+      "category": "无厘头及整蛊奖励",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "fg-047",
+      "name": "衣锦还乡（荣誉绶带）",
+      "category": "无厘头及整蛊奖励",
+      "beforeRemaining": 2,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 10,
+      "added": 8
+    },
+    {
+      "id": "p09-match-heart",
+      "name": "一根火柴点亮你的心",
+      "category": "无厘头及整蛊奖励",
+      "beforeRemaining": 3,
+      "afterRemaining": 10,
+      "beforeTotal": 4,
+      "afterTotal": 11,
+      "added": 7
+    },
+    {
+      "id": "p11-royal-potato",
+      "name": "御用土豆头衔",
+      "category": "无厘头及整蛊奖励",
+      "beforeRemaining": 0,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 12,
+      "added": 10
+    },
+    {
+      "id": "p12-slacker-permit",
+      "name": "岛主敷衍许可证",
+      "category": "无厘头及整蛊奖励",
+      "beforeRemaining": 0,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 12,
+      "added": 10
+    },
+    {
+      "id": "p20-immunity-card",
+      "name": "免死金牌",
+      "category": "命运特殊道具",
+      "beforeRemaining": 1,
+      "afterRemaining": 10,
+      "beforeTotal": 2,
+      "afterTotal": 11,
+      "added": 9
+    },
+    {
+      "id": "p21-rebound-card",
+      "name": "岛主反弹卡",
+      "category": "命运特殊道具",
+      "beforeRemaining": 0,
+      "afterRemaining": 10,
+      "beforeTotal": 1,
+      "afterTotal": 11,
+      "added": 10
+    }
+  ],
+  "restockedAggregate": {
+    "items": 50,
+    "actions": 50,
+    "added": 427
+  },
+  "policy": {
+    "enabledCount": 71,
+    "baseWeight": 140,
+    "itemsAt141": 60,
+    "itemsAt140": 11,
+    "minStockRemaining": 10,
+    "soldOutRule": "unchanged: 8:5 to base coins fg-001/fg-002",
+    "extraAllocation": "60 extra basis points spread by category item count via largest remainder, then first items in category list order"
+  }
+}

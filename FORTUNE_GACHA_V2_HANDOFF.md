@@ -180,3 +180,13 @@ node --test --test-concurrency=1 tests/fortune-gacha-v2-config.mjs tests/fortune
 - 调整后校验：场次 `revision=2`，五类权重为 4500/2707/2095/513/185，任务类有效概率合计 **45.0%**；19 款任务剩余库存均为 10；主档 71 启用 / 2 停用 / 权重 10000 / 任务类 4500；中奖记录未改写（调整时点仍为 50 条 / 剩余 295）。
 - 操作台提示：场次 revision 已从 1 变为 2，**需点击一次「读取场次」刷新**，否则旧页面提交会返回 409 且不扣额度。后续抽奖会正常消耗库存（每款 10 是调整时点的数量）。
 - 详细表格与审计 JSON：[docs/fortune-gacha-v2/SESSION_ADJUSTMENT_20261228.md](docs/fortune-gacha-v2/SESSION_ADJUSTMENT_20261228.md)、`session-adjustment-20261228.json`、`session-adjustment-20261228-plan.json`。
+
+## 11. 全员等权与全部补库存（2026-12-28 20:45，北京时间）
+
+- 运营指令：全部 71 款启用奖品补到每款至少 10 次剩余库存；所有奖品权重等权；售罄后权重处理保持现行 8:5 转基础金币规则。
+- 补货：50 款库存低于 10 的奖品补到 10，共补 **427 次**；奖池总库存 509 → **936**，剩余库存 446 → **873**；售罄 0 款；19 款任务维持 10，金币＋50/＋100 剩余 93/90。
+- 等权：整数权重 60 款 141、11 款 140（单款概率 1.41% / 1.40%，最大差约 0.01 个百分点）；分类权重：虚拟 2817、实体 1408、无厘头 2817、整活 2676、命运 282，合计 10000；五类实际概率 28.17 / 14.08 / 28.17 / 26.76 / 2.82%。整活任务类由 4500 回到按款数占比的 2676。
+- 执行：50 次 `catalog/stock`、1 次场次 `manage`（`revision 2 → 3`，已用 50 / 剩余 295 不变）、1 次 `catalog/weights`（主档同步等权）。调整时点全部 71 款有库存，故名义概率=实际有效概率；每款最大差异 ≤0.01 个百分点。
+- 调整前备份：`/var/backups/buzhi-production/fortune-equalize-before-20261228T124525Z.sqlite`；报告：`/var/backups/buzhi-production/fortune-equalize-20261228T124530Z.json`。
+- 操作台需再次点击「读取场次」刷新至 `revision=3`。后续被抽中会正常消耗库存；按运营方选择，售罄后仍按现行 8:5 转基础金币，若需售罄后仍保持剩余在售奖品等概率，需另行改代码并上线。
+- 详细记录：[docs/fortune-gacha-v2/SESSION_EQUAL_WEIGHT_20261228.md](docs/fortune-gacha-v2/SESSION_EQUAL_WEIGHT_20261228.md)、`session-equalize-20261228.json`、`session-equalize-20261228-plan.json`。
