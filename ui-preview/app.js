@@ -306,7 +306,7 @@
     document.title = `${PATHS[PAGE][1]} · 不吱岛`;
     document.querySelector('#app').innerHTML = `<div class="world" data-motion="on"><div class="ocean" aria-hidden="true"></div><div class="ambient" aria-hidden="true"></div><i class="bubble b1" aria-hidden="true"></i><i class="bubble b2" aria-hidden="true"></i><i class="bubble b3" aria-hidden="true"></i>
       <a class="skip-link" href="#main">跳到页面内容</a><bzi-site-nav></bzi-site-nav>
-      <div class="container"><div class="demo-line"><span><i class="status-dot"></i>${LIVE ? '不吱岛 · 账户数据安全保存' : '本地演示 · 数据仅保存在此浏览器'}</span><span>不吱岛 · 菜菜与吱吱</span></div><div class="storage-alert" id="storage-alert" role="alert" hidden></div><main id="main" tabindex="-1"></main><footer class="site-footer"><div><strong>不吱岛 · 菜菜 ＆ 吱吱</strong><br>从雪啾国出发，在这里与你相遇。</div><div>${LIVE ? '岛屿回忆 · 与你相遇' : '插画与卡面为示意 · 庆典账户数据由服务器保存'}</div></footer></div><div class="toast" id="toast" role="status" hidden></div><dialog class="detail-dialog" id="card-detail" aria-labelledby="card-detail-title"></dialog></div>`;
+      <div class="container"><div class="demo-line"><span><i class="status-dot"></i>${LIVE ? '不吱岛 · 账户数据安全保存' : '本地演示 · 数据仅保存在此浏览器'}</span><span>不吱岛 · 菜菜与吱吱</span></div><div class="storage-alert" id="storage-alert" role="alert" hidden></div><main id="main" tabindex="-1"></main><footer class="site-footer"><div><strong>不吱岛 · 菜菜 ＆ 吱吱</strong><br>从雪啾国出发，在这里与你相遇。</div><div>${LIVE ? '岛屿回忆 · 与你相遇' : '插画与卡面为示意 · 庆典账户数据由服务器保存'}</div></footer></div><div class="toast" id="toast" role="status" hidden></div></div>`;
     if(!LIVE)showStorageError();
     setupMotion();
   }
@@ -402,7 +402,7 @@
         <p class="draw-description" id="draw-pool-description">${!pool.ready?'正在读取公开卡池与概率…':first ? `首次抽卡从公开的${pool.counts.SSR}张SSR与${pool.counts.SR}张SR中抽取，每张概率为1/${pool.first}。把第一份相遇，留得特别一点。` : pool.description}</p>
         <details><summary>公开概率与首抽说明</summary><p class="small muted">首抽从公开SSR与SR卡片中等概率抽取，保证SR及以上；${pool.ready?`之后正常卡池${pool.total}张，各1/${pool.total}。`:'正在读取卡池概率…'}</p><ul class="probability-list">${Object.entries(pool.counts).map(([rarity,count])=>`<li><span>${rarity} · ${pool.ready?count:'…'} 张</span><strong>${pool.ready?Number((100*count/pool.total).toFixed(3)):'—'}%</strong></li>`).join('')}</ul><p class="small muted">金币为活动积分，不可充值、提现或兑换现金。</p></details>
       </section>
-    </section><section class="postal-collection" aria-labelledby="postal-collection-title"><div class="section-heading"><div><span class="postal-shelf-label">把相遇，慢慢收集</span><h2 id="postal-collection-title">信封里的小小宇宙</h2></div><small>${LIVE ? '看看有哪些回忆' : '以下为部分示意卡面'}</small></div><div class="pool-preview">${CARDS.slice(0, 8).map((card) => cardMarkup(card)).join('')}</div></section>`;
+    </section><section class="postal-collection" aria-labelledby="postal-collection-title"><div class="section-heading"><div><span class="postal-shelf-label">把相遇，慢慢收集</span><h2 id="postal-collection-title">信封里的小小宇宙</h2></div><small>${LIVE ? '看看有哪些回忆' : '以下为部分示意卡面'}</small></div><div class="pool-preview">${CARDS.slice(0, 8).map((card) => cardMarkup(card,{interactive:true})).join('')}</div></section>`;
   }
 
   const filters = { ownership: 'all', rarity: 'all', search: '' };
@@ -593,7 +593,24 @@
   }
 
   let drawing = false;
+  function bindCardPreviews() {
+    document.querySelector('#main').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-card]'); if (!button) return;
+      const card = CARDS.find((item) => item.id === button.dataset.card); if (!card) return;
+      const owned = state.collection[card.id];
+      const art = document.createElement('div');
+      art.innerHTML = cardPicture(card);
+      window.IslandCollection.show({
+        name:card.name, artwork:art.firstElementChild, portrait:true,
+        meta:[card.rarity, owned ? `已拥有 ${owned.quantity} 张` : '等待相遇'].join(' · '),
+        notes:[card.story, card.characters && `角色：${card.characters}`, owned && `首次获得：${timeText(owned.firstAt)}`,
+          LIVE ? '更多角色故事即将开放，实体卡兑换目前暂未开放。' : '当前是示意卡面，不开放实体兑换。']
+      },button);
+    });
+  }
+
   function bindDraw() {
+    bindCardPreviews();
     if(LIVE){bindLiveDraw();return}
     document.querySelector('#draw-button')?.addEventListener('click', () => action(() => {
       if (drawing || !state.passport || state.balance < 50) return;
@@ -630,7 +647,7 @@
         drawing = false;
         stage.setAttribute('aria-busy', 'false');
         stage.classList.remove('is-drawing'); stage.classList.add('is-revealed');
-        document.querySelector('#stage-card').innerHTML = cardMarkup(card);
+        document.querySelector('#stage-card').innerHTML = cardMarkup(card,{interactive:true});
         document.querySelector('#draw-result-label').textContent = `${card.rarity} · ${card.name}`;
         document.querySelector('#draw-status').textContent = `${first ? '首次赴约礼物！' : '回忆已送达。'}${card.name}，现在拥有 ${entry.quantity} 张。`;
         button.disabled = state.balance < 50; button.textContent = state.balance >= 50 ? '再寄出一份期待 ↗' : '金币暂时不足50枚';
@@ -924,7 +941,7 @@
         stage.classList.remove('is-revealed');stage.classList.add('is-drawing');stage.setAttribute('aria-busy','true');
         document.querySelector('#stage-card').innerHTML=drawBack();
         document.querySelector('#draw-status').textContent='服务器已扣币并保存收藏，肥啾正在送达…';
-        const show=()=>{if(!drawing)return;drawing=false;stage.classList.remove('is-drawing');stage.classList.add('is-revealed');stage.setAttribute('aria-busy','false');document.querySelector('#stage-card').innerHTML=cardMarkup(card);document.querySelector('#draw-result-label').textContent=card.rarity+' · '+card.name;document.querySelector('#draw-status').textContent='已存入收藏 · '+card.name;const activeButton=document.querySelector('#draw-button');activeButton.disabled=state.balance<50;activeButton.textContent='再寄出一份期待 ↗';};
+        const show=()=>{if(!drawing)return;drawing=false;stage.classList.remove('is-drawing');stage.classList.add('is-revealed');stage.setAttribute('aria-busy','false');document.querySelector('#stage-card').innerHTML=cardMarkup(card,{interactive:true});document.querySelector('#draw-result-label').textContent=card.rarity+' · '+card.name;document.querySelector('#draw-status').textContent='已存入收藏 · '+card.name;const activeButton=document.querySelector('#draw-button');activeButton.disabled=state.balance<50;activeButton.textContent='再寄出一份期待 ↗';};
         setTimeout(show,document.querySelector('.world').dataset.motion==='off'||document.hidden?0:3000);
         document.addEventListener('buzhi:motion',()=>{if(drawing&&document.querySelector('.world').dataset.motion==='off')show()},{once:true});
         document.addEventListener('visibilitychange',()=>{if(document.hidden)show()},{once:true});
@@ -971,17 +988,7 @@
     }));
     document.querySelector('#card-search').addEventListener('input', (event) => { filters.search = event.target.value.trim(); fillCollection(); });
     document.querySelector('#rarity-filter').addEventListener('change', (event) => { filters.rarity = event.target.value; fillCollection(); });
-    const dialog = document.querySelector('#card-detail');
-    let trigger;
-    document.querySelector('#main').addEventListener('click', (event) => {
-      const button = event.target.closest('[data-card]'); if (!button) return;
-      const card = CARDS.find((item) => item.id === button.dataset.card); if (!card) return;
-      trigger = button;
-      const owned = state.collection[card.id];
-      dialog.innerHTML = `<button type="button" class="dialog-close" aria-label="关闭卡片详情">${icon('close')}</button>${cardMarkup(card)}<h2 id="card-detail-title">${esc(card.name)}</h2><div class="card-meta"><span class="pill">${card.rarity}</span><span class="pill">${owned ? `已拥有 ${owned.quantity} 张` : '等待相遇'}</span></div><p>${esc(card.story)}</p><p class="small muted">角色：${esc(card.characters)}${owned ? `<br>首次获得：${timeText(owned.firstAt)}` : ''}</p><p class="dialog-oc">${LIVE ? '更多角色故事即将开放；实体卡兑换目前暂未开放。' : '角色资料与个人 OC 页面将在后续接入。当前是示意卡面，不开放实体兑换。'}</p>`;
-      dialog.querySelector('button').onclick = () => dialog.close(); dialog.showModal();
-    });
-    dialog.addEventListener('close', () => trigger?.focus());
+    bindCardPreviews();
   }
 
   // Presentation-only rearrangements. Keep the existing forms, controls and IDs

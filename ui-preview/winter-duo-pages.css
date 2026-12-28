@@ -979,3 +979,71 @@ dialog.wduo-dlg.drawer .sheet {
     display: none;
   }
 }
+
+/* Only the office photo viewer. Keep the page visible through a single sleeve. */
+body.wduo #w-dlg.photo-preview {
+  width: min(360px, 78vw, max(194px, calc(85dvh - 100px)));
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+#w-dlg.photo-preview::backdrop {
+  background: linear-gradient(145deg, #cceeff26, #35558438);
+  backdrop-filter: blur(5px) saturate(106%);
+  -webkit-backdrop-filter: blur(5px) saturate(106%);
+}
+#w-dlg.photo-preview .sheet {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 10px 10px 18px;
+  border-radius: 23px;
+  border: 1px solid #ffffffda;
+  background: var(--island-glass, linear-gradient(145deg,#ffffffa8,#e1efff68,#fff5ff9c));
+  box-shadow: inset 0 1px 5px #fffb, 0 16px 45px #213c7029;
+  backdrop-filter: blur(19px) saturate(115%);
+  -webkit-backdrop-filter: blur(19px) saturate(115%);
+  overflow: visible;
+  max-height: none;
+  color: #21375a;
+}
+#w-dlg.photo-preview .office-print {
+  order: -1;
+  aspect-ratio: 511 / 575;
+  border-radius: 14px;
+  background: center / contain no-repeat;
+}
+#w-dlg.photo-preview .office-print.fit { background-size: 87% auto; }
+#w-dlg.photo-preview h2 {
+  margin: 16px 0 4px;
+  font-size: clamp(17px, 2.5vw, 21px);
+  font-weight: 600;
+  letter-spacing: .06em;
+  line-height: 1.45;
+  touch-action: none;
+}
+#w-dlg.photo-preview p { margin: 0; font-size: 14px; letter-spacing: .05em; }
+#w-dlg.photo-preview .close {
+  right: -19px; top: -19px;
+  width: 44px; height: 44px;
+  font: 300 25px/1 system-ui;
+  border: 1px solid #fffe;
+  background: #f4faffdc;
+  color: #354b70;
+  box-shadow: 0 4px 15px #2444771f;
+}
+@media (max-height: 410px) {
+  body.wduo #w-dlg.photo-preview { width: min(80vw, 510px); }
+  #w-dlg.photo-preview .sheet {
+    display: grid; grid-template-columns: min(42%, 65dvh) 1fr;
+    padding: 10px; column-gap: 10px;
+  }
+  #w-dlg.photo-preview .office-print { grid-row: 1 / 3; }
+  #w-dlg.photo-preview h2 { align-self: end; margin-top: 0; }
+  #w-dlg.photo-preview p { align-self: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #w-dlg.photo-preview .sheet { animation: none; }
+}
+body:has(.world[data-motion="off"]) #w-dlg.photo-preview .sheet { animation: none; }

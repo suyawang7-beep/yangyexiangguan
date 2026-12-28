@@ -1,0 +1,75 @@
+/* One pearl surface. A preview may sit above an open album or wardrobe. */
+html body dialog.island-view[open], body dialog#modal.iv-prize, body dialog#detail-dialog.pool-dialog {
+  box-sizing:border-box;
+  margin:auto;
+  width:min(360px,84vw);
+  max-height:90vh;
+  max-height:90dvh;
+  padding:10px 10px 17px;
+  border-radius:23px;
+  border:1px solid #ffffffdc;
+  background:var(--island-glass,linear-gradient(145deg,#ffffffe0,#e1efffcf,#fff5ffdd))!important;
+  box-shadow:inset 0 1px 5px #fffb,0 16px 45px #213c7029!important;
+  backdrop-filter:blur(20px) saturate(115%);
+  -webkit-backdrop-filter:blur(20px) saturate(115%);
+  overflow:auto;
+  overscroll-behavior:contain;
+  font:15px/1.55 "Buzhi Rounded","PingFang SC","Microsoft YaHei",sans-serif;
+  color:#21375a!important;
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+body dialog.island-view::backdrop,body dialog#modal.iv-prize::backdrop,body dialog#detail-dialog.pool-dialog::backdrop {
+  background:linear-gradient(145deg,#cceeff26,#35558438);
+  backdrop-filter:blur(5px) saturate(106%);
+  -webkit-backdrop-filter:blur(5px) saturate(106%);
+}
+body dialog.island-view .iv-close,body #modal.iv-prize #close,body #detail-dialog.pool-dialog #d-close{
+  float:none;position:sticky;top:0;z-index:2;right:auto;
+  display:grid;place-items:center;width:44px;height:44px;min-height:44px;
+  margin:0 0 -44px auto;padding:0;border-radius:50%;border:1px solid #fffe;
+  color:#354b70;background:#f4faffed;box-shadow:0 4px 15px #2444771f;cursor:pointer;
+  font:300 25px/1 system-ui;
+}
+body dialog.island-view .iv-art,body #modal.iv-prize .hero,body #detail-dialog.pool-dialog .d-art{
+  display:grid;place-items:center;width:100%;height:min(30dvh,240px);margin:0 auto 12px;
+  border-radius:15px;background:radial-gradient(ellipse,#fff9,transparent 74%);
+  overflow:hidden;clear:none;grid-template:100% / 100%;
+}
+body dialog.island-view .iv-portrait{height:auto;max-height:52dvh}
+body dialog.island-view .iv-portrait.iv-art :is(img,svg){height:auto!important;max-height:52dvh;object-fit:contain}
+body dialog.island-view .iv-portrait.iv-art svg{width:56%;margin:36px auto;fill:none;stroke:currentColor}
+body dialog.island-view .iv-art :is(img,svg),body #modal.iv-prize .hero img,body #detail-dialog.pool-dialog .d-art img{
+  display:block;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;border-radius:14px;
+}
+body dialog.island-view .iv-art:not(.iv-portrait) img{width:82%;height:82%;filter:drop-shadow(0 8px 10px #32548221)}
+body dialog.island-view .iv-name,body #modal.iv-prize h2,body #detail-dialog.pool-dialog .item-name{margin:0 0 4px;font-size:20px;line-height:1.4;font-weight:600}
+body dialog.island-view .iv-meta,body #modal.iv-prize p{margin:5px 6px;font-size:14px}
+body dialog.island-view .iv-note{font-size:14px;text-align:left;white-space:pre-line;margin:10px 10px 0;line-height:1.7}
+body dialog.island-view .iv-action,body #modal.iv-prize #again{
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer;
+  border:1px solid white;padding:8px 22px;border-radius:24px;background:#46628e;color:white;box-shadow:0 3px 10px #34497621;letter-spacing:.04em;margin-top:9px
+}
+body #modal.iv-prize #panel>strong{display:block;padding:9px 40px;font-size:15px;color:#314675}
+body #detail-dialog.pool-dialog{width:min(402px,90vw);padding:14px}
+body #detail-dialog.pool-dialog :is(.d-desc,.d-qty){background:#ffffff59;color:#273d65}
+body #detail-dialog.pool-dialog .d-status:empty{display:none}
+body #modal:has(#list),body #w-dlg:has(#w-hanger-preview) .sheet,body #w-dlg:has(.iv-bag) .sheet{background:var(--island-glass,#edf6ffe6)!important}
+body #modal #list button.item{
+  appearance:none;cursor:zoom-in;color:#21375a;border:1px solid #ffffffb3;
+  text-align:center;padding:8px 4px;min-width:0;overflow-wrap:anywhere;border-radius:15px;
+  background:#ffffff73;box-shadow:none;font-size:13px;line-height:1.5;white-space:normal
+}
+body #modal #list .item small{color:#3f5372}
+body #w-dlg .cos-tile .iv-thumb{display:grid;place-items:center;cursor:zoom-in;border-radius:12px}
+body #w-dlg .iv-bag{display:inline-flex;align-items:center;gap:8px;text-align:left}
+body #w-dlg .iv-bag img{width:44px;height:44px;object-fit:contain}
+body:has(dialog.island-view[open]) dialog[open]:not(.island-view)::backdrop{background:transparent;backdrop-filter:none}
+body:has(dialog.island-view[open]) dialog[open]:not(.island-view){opacity:.14}
+@media (max-width:420px){body dialog.island-view{width:86vw}}
+@media (max-height:480px){body dialog.island-view .iv-art,body #modal.iv-prize .hero,body #detail-dialog.pool-dialog .d-art{height:42dvh}}
+
+body #w-dlg:has(#w-hanger-preview,.iv-bag){background:transparent!important;box-shadow:none!important;backdrop-filter:none}
+body #w-dlg:has(#w-hanger-preview) .cos-tile{background:#ffffff78}
+body dialog.island-view button:focus-visible{outline:2px solid #34537a;outline-offset:-3px}
+body .pool-preview button.memory-card,body #stage-card button.memory-card{cursor:zoom-in}

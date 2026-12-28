@@ -170,11 +170,12 @@
     const d = dlg();
     if (d && d.open) d.close();
   }
-  function openModal(title, bodyHtml, drawer = false) {
+  function openModal(title, bodyHtml, drawer = false, photo = false) {
     const d = dlg();
     if (!d) return;
-    d.className = 'wduo-dlg' + (drawer ? ' drawer' : '');
-    d.innerHTML = `<div class="sheet"><button type="button" class="close" aria-label="关闭" id="w-dlg-close">×</button><h2>${esc(title)}</h2>${bodyHtml}</div>`;
+    d.className = 'wduo-dlg' + (drawer ? ' drawer' : photo ? ' photo-preview' : '');
+    d.setAttribute('aria-labelledby', 'w-dialog-title');
+    d.innerHTML = `<div class="sheet"><button type="button" class="close" aria-label="关闭" id="w-dlg-close">×</button><h2 id="w-dialog-title">${esc(title)}</h2>${bodyHtml}</div>`;
     d.querySelector('#w-dlg-close').onclick = closeModal;
     d.onclick = (e) => { if (e.target === d) closeModal(); };
     if (!d.open) d.showModal();
@@ -590,12 +591,12 @@
       pol.onclick = () => {
         const cur = TABS[state.tab];
         const prog = progressForTab(state.tab);
+        const caption = cur.key === 'more' ? '不吱岛冬日庆典 · 海风委托簿'
+          : prog.total ? `${cur.label} · 已完成 ${prog.done} / ${prog.total}` : `${cur.label} · 暂无委托`;
         openModal(cur.cardTitle, `
-          <div class="view"><div class="paper"><span class="photo ${cur.contain ? 'contain' : ''}" style="background-image:var(--${cur.artKey})"></span><span class="paper-title">${esc(cur.cardTitle)}</span></div></div>
-          <p>${cur.key === 'more' ? '不吱岛冬日庆典 · 海风委托簿' : `当前分类已完成 ${prog.done} / ${prog.total} 项委托`}</p>
-          <div class="actions"><button type="button" class="cta" id="w-pol-close">收起</button></div>
-        `);
-        $('#w-pol-close').onclick = closeModal;
+          <div class="office-print${cur.contain ? ' fit' : ''}" style="background-image:var(--${cur.artKey})"></div>
+          <p>${esc(caption)}</p>
+        `, false, true);
       };
     }
 
