@@ -148,7 +148,12 @@
         (tags.length > 1 ? '<span class="item-oc">' + esc(tags.slice(1).join(' · ')) + '</span>' : '');
       const img = card.querySelector('img');
       img.onerror = () => { img.onerror = null; img.src = item.fallbackArt; };
-      card.onclick = () => { selectedKey = item.id; renderGrid(); renderTicket(); };
+      card.onclick = () => {
+        if (matchMedia('(max-width: 860px)').matches) { openDetail(item); return; }
+        selectedKey = item.id;
+        grid.querySelectorAll('.item-card').forEach(el => el.setAttribute('aria-pressed', String(el === card)));
+        renderTicket();
+      };
       grid.append(card);
     }
     const pager = $('pager');
@@ -177,14 +182,14 @@
     const item = filteredItems().find(x => x.id === selectedKey);
     const img = $('t-img');
     if (!item) {
-      img.removeAttribute('src');
+      img.removeAttribute('src'); img.hidden=true;
       $('t-name').textContent = '暂无周边';
       $('t-sub').textContent = '';
       $('t-detail').disabled = true;
       $('t-detail').onclick = null;
       return;
     }
-    img.src = item.art; img.alt = item.name;
+    img.hidden=false; img.src = item.art; img.alt = item.name;
     img.onerror = () => { img.onerror = null; img.src = item.fallbackArt; };
     $('t-name').textContent = item.name;
     const owned = inventoryMap.get(item.productId) || 0;
@@ -395,6 +400,7 @@
           document.documentElement.style.setProperty(cssVar, 'url("' + url + '")');
         }
       };
+      set('decor/winter-office-sea.webp', '--shop-sea');
       set('decor/oc-shop-background.webp', '--shop-bg-art');
       set('decor/oc-shop-background-mobile.webp', '--shop-bg-art-mobile');
       set('decor/oc-shop-hero.webp', '--shop-hero-art');
@@ -466,3 +472,5 @@
     }
   })();
 })();
+
+

@@ -3,8 +3,6 @@
 - **最后核验时间**：2026-12-23
 - **活动目标开放日**：2026-12-25（活动周期 2026-12-25 至 2026-12-31，北京时间）
 - **当前冲刺分支**：`antigravity/winter-sprint-20261223`（基于 `origin/codex/winter-pearl-20261222` `0e5de0f`，未合并 `main`、未触碰生产）
-- **2026-12-28 DSH 独立分支**：`dsh/oc-shop-catalog-20261228`（基于生产 revision `69517db`，未合并 `main`、未部署）
-- **2026-12-28 DSH 交付**：岛民 OC 周边商店升级 + 常规扭蛋 / 福祸相依 / OC 商店三套目录隔离；详见 [docs/oc-shop-20261228/README.md](docs/oc-shop-20261228/README.md)
 - **2026-12-28 DSH 福祸相依 V2.0**：独立分支 `codex/fortune-gacha-v2-20261228`；71 款最终奖池、增量导入、全局库存/事务/幂等、售罄 8:5 权重、后台与直播操作台、Gemini V2 素材（48 奖品 + 11 FX，原有 7 款，缺失 16 款）、定稿 fate-show 开奖演出（四类 fx、五档粒子、3160ms 音效、十连排队、手机端）、测试与 10 张截图；详见 [HANDOFF.md](HANDOFF.md) 与 [docs/fortune-gacha-v2/PROBABILITY_AND_STOCK_REPORT.md](docs/fortune-gacha-v2/PROBABILITY_AND_STOCK_REPORT.md)。**未合并、未部署、未改生产库。**
 
 ## 2026-12-28 福祸相依 V2.0（独立分支 `codex/fortune-gacha-v2-20261228`）
@@ -17,16 +15,6 @@
 - 测试：配置 2/2、V2 模块 8/8、V2 HTTP 1/1、历史直播十连 1/1、冬日/OC 商店/常规扭蛋相关回归全量 26/26；浏览器验收 8/8 + 开奖演出全流程实测 57/57，截图 10 张。
 - 生产库只读备份与临时副本最终演练完成（66 素材、权重 10000、历史表 0 变化）；生产历史表未改动；正式部署等待确认。库存默认假设见 HANDOFF。
 - 测试详情：[docs/fortune-gacha-v2/TEST_RESULTS_AND_SCREENSHOTS.md](docs/fortune-gacha-v2/TEST_RESULTS_AND_SCREENSHOTS.md)。
-
-## 2026-12-28 DSH 交付（独立分支 `dsh/oc-shop-catalog-20261228`）
-
-- **三套目录隔离**：商店上架/发布状态独立为 `winter_offers` 的 `item` 快照；常规扭蛋继续使用已发布奖品主档 + `winter_settings.pool`；福祸相依继续使用 `live_gacha_sessions.config.pool`。新增商店商品不会自动进入扭蛋/直播，新增扭蛋/直播奖品不会自动上架商店；三套目录的库存、上下架、概率与场次额度互不影响。
-- **OC 商店升级**：支持真实 OC 多选关联（可留空）、后台配置周边类型、限定/常驻、价格区间、搜索、筛选、实物/虚拟、金币售价、库存、限购、上架时间、兑换须知、草稿/上架/下架、素材上传与实时预览。前台完成冬日贝母整体视觉升级，手机端双列、无横向溢出。
-- **数据兼容**：不删除/重建旧表，不改动旧商品 ID、订单、库存、收藏或历史账本。新增 `winter_shop_categories` 表；旧 offer 的 `item` 快照在服务启动时事务内一次性回填；直播新场次虚拟奖励增加发放快照，旧场次兼容兜底，反重力的代抽/场次/发奖逻辑未改写。
-- **测试**：`tests/oc-shop-catalog.mjs` 1/1 PASS、`tests/oc-shop-legacy-compat.mjs` 1/1 PASS；相关既有回归 12/12 PASS；浏览器 E2E 23/23 检查通过、0 控制台错误、0 页面异常。全量 Node 32 项中 30 项通过，2 项 Linux 部署演练在当前 Windows 主机因无 symlink/Python 权限无法执行（与本改动无关）。
-- **生产旧目录体检**：生产公开数据 16 个物品主档全部仅标记 `gacha`，商店 offer 为 0；无归属歧义商品。3 个扭蛋主档需运营者人工确认（已停用仍在池中 1 个、已发布但不在池中 2 个），本次未自动修改。详见 [docs/oc-shop-20261228/LEGACY_CATALOG_AUDIT.md](docs/oc-shop-20261228/LEGACY_CATALOG_AUDIT.md)。
-- **视觉与美术**：使用既有 `winter-space-desk.webp` 与贝母渐变兜底；登记 5 个可替换新槽位（桌面/手机背景、店头、货架、空状态），清单见 [docs/oc-shop-20261228/ART_SLOTS_FOR_GEMINI.md](docs/oc-shop-20261228/ART_SLOTS_FOR_GEMINI.md)。
-- **交付证据**：6 张实际运行截图、E2E 报告与生产公开目录 JSON 位于 `deliverables/oc-shop-20261228/`；测试结果见 [docs/oc-shop-20261228/TEST_RESULTS_AND_SCREENSHOTS.md](docs/oc-shop-20261228/TEST_RESULTS_AND_SCREENSHOTS.md)。
 
 ## P0 模块完成状态（12/25 上线必保）
 
