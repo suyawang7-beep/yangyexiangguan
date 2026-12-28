@@ -2,7 +2,7 @@
 // 从最终奖池配置生成概率/库存校验报告与缺失素材索引。
 // 概率和统计全部由单款明细重新计算，不读取任何历史统计图表。
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -17,9 +17,11 @@ const disabled = config.disabledPrizes || config.disabled || []
 const assets = config.assets || []
 const clean = (v) => String(v ?? '').trim()
 const nameKey = (v) => clean(v).replace(/\s+/g, '').replace(/（/g, '(').replace(/）/g, ')')
+// 以 2026-12-28 运营方最终 71 款单款明细的 5 分类为准。
+// 早前 7 分类统计图表与本次明细不一致，不参与校验。
 const EXPECTED_CATEGORIES = [
-  ['货币与生活福利', 7, 2200], ['荒诞珍宝', 7, 1400], ['抽象实体礼物', 15, 2300], ['正经周边与限定收藏', 9, 900],
-  ['专属定制与个人权益', 10, 800], ['岛民身份与关系整蛊', 10, 1000], ['行为挑战与惩罚', 10, 1150], ['特殊命运道具', 3, 250],
+  ['虚拟奖励及特殊权益', 20, 3650], ['实体及福利奖励', 10, 690], ['无厘头及整蛊奖励', 20, 2820],
+  ['整活任务及惩罚', 19, 2590], ['命运特殊道具', 2, 250],
 ]
 const LEGACY_VALID = [
   '3枚啾币', '新年精选零食礼包', '限定实体卡面', '任意一个返场周边', '专属头像框', '专属头衔', '个人空间专属装扮', '实体勋章一枚',
@@ -96,12 +98,14 @@ const now = new Date().toISOString()
 const probabilityReport = `# 福祸相依 V2.0 概率及库存校验报告
 
 - 生成时间：${now}
-- 配置文件：\`${configPath.replaceAll('\\', '/')}\`
+- 配置文件：\`${relative(resolve(here, '..'), configPath).replaceAll('\\', '/') || 'fortune_gacha_v2_prizes.json'}\`
 - 启用奖品：${prizes.length} 款
 - 停用但不删除：${disabled.length} 款（${disabled.map((p) => p.name || p.id).join('、')}）
 - 权重合计：${weightSum} / 10000（${(weightSum / 100).toFixed(2)}%）
 - 历史有效奖品覆盖：${LEGACY_VALID.length - legacyMissing.length} / ${LEGACY_VALID.length}
 - 校验结果：${failures.length ? '失败' : '通过'}${warnings.length ? `（${warnings.length} 条提示）` : ''}
+- 分类口径：采用 2026-12-28 最终 71 款单款明细的 5 分类；早前 7 分类统计图表与单款明细不一致，未采用。
+- 库存口径：${config.stockNote || '按配置导入；历史剩余库存不覆盖。'}
 
 ## 分类分布（按单款明细重算）
 
@@ -118,9 +122,9 @@ ${Object.entries(rarities).sort((a, b) => b[1].weight - a[1].weight).map(([rarit
 
 ## 单款明细
 
-| # | ID | 奖品 | 分类 | 稀有度 | 权重 | 概率 | 总库存 | 剩余 |
-|---:|---|---|---|---|---:|---:|---:|---:|
-${prizes.map((p, i) => `| ${i + 1} | \`${p.id}\` | ${p.name} | ${p.category} | ${p.rarity} | ${p.weight} | ${(p.weight / 100).toFixed(2)}% | ${p.stock} | ${p.remainingStock ?? p.stock} |`).join('\n')}
+| # | 交接号 | ID | 奖品 | 分类 | 稀有度 | 发放方式 | 权重(1/10000) | 概率 | 总库存 | 剩余 | 素材ID |
+|---:|---|---|---|---|---|---|---:|---:|---:|---:|---|
+${prizes.map((p, i) => `| ${i + 1} | ${p.handoffNo || ''} | \`${p.id}\` | ${p.name} | ${p.category} | ${p.rarity} | ${p.kind}${p.grantAmount ? '/' + p.grantAmount : ''} | ${p.weight} | ${(p.weight / 100).toFixed(2)}% | ${p.stock} | ${p.remainingStock ?? p.stock} | \`${p.assetId || ''}\` |`).join('\n')}
 
 ## 校验说明
 

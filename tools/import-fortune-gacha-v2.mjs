@@ -95,6 +95,12 @@ try {
   result = catalog.importCatalog({ ...config, confirmed: true })
   const after = snapshot(db)
   const view = catalog.view()
+  const legacyStockCheck = view.items
+    .filter((item) => catalog.legacyStock.has(catalog.nameKey(item.name)))
+    .map((item) => {
+      const legacy = catalog.legacyStock.get(catalog.nameKey(item.name))
+      return { id: item.id, name: item.name, legacyRemaining: legacy.stockRemaining, catalogRemaining: item.stock_remaining, ok: item.stock_remaining === legacy.stockRemaining }
+    })
   const history = {
     before,
     after,
@@ -121,6 +127,7 @@ try {
       rarities: view.rarities,
       baseReward: view.settings,
     },
+    legacyStockCheck,
     history,
   }
   report(reportPath, output)

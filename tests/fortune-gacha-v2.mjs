@@ -28,8 +28,8 @@ const LEGACY = [
   ['p22-one-more-egg', '再来一蛋', 200, 1, 'physical'],
 ]
 const CATEGORIES = [
-  ['货币与生活福利', 7, 2200], ['荒诞珍宝', 7, 1400], ['抽象实体礼物', 15, 2300], ['正经周边与限定收藏', 9, 900],
-  ['专属定制与个人权益', 10, 800], ['岛民身份与关系整蛊', 10, 1000], ['行为挑战与惩罚', 10, 1150], ['特殊命运道具', 3, 250],
+  ['虚拟奖励及特殊权益', 20, 3650], ['实体及福利奖励', 10, 690], ['无厘头及整蛊奖励', 20, 2820],
+  ['整活任务及惩罚', 19, 2590], ['命运特殊道具', 2, 250],
 ]
 function split(total, n) {
   const base = Math.floor(total / n), rem = total - base * n
@@ -39,7 +39,7 @@ function buildSeventyOne(legacyNames) {
   const prizes = []
   let legacyIndex = 0
   for (const [category, count, weight] of CATEGORIES) {
-    const weights = category === '货币与生活福利' ? [800, 500, ...split(900, 5)] : split(weight, count)
+    const weights = category === '虚拟奖励及特殊权益' ? [800, 500, ...split(2350, 18)] : split(weight, count)
     for (let i = 0; i < count; i++) {
       if (legacyIndex < legacyNames.length) {
         const p = legacyNames[legacyIndex++]
@@ -88,7 +88,7 @@ function makeGacha(db, grant = { validate: () => true, snapshot: () => null, del
 }
 const payloadFor = (prizes, extra = {}) => ({
   version: 2, confirmed: true,
-  expected: { activeCount: prizes.length, categories: Object.fromEntries(CATEGORIES.map(([name, , weight]) => [name, { weight }])) },
+  expected: { activeCount: prizes.length, categories: Object.fromEntries(CATEGORIES.map(([name, count, weight]) => [name, { count, weight }])) },
   prizes, soldOutRedistribution: { ids: ['p01-jiu-coins-3', 'p02-snack-box'], ratio: [8, 5] },
   ...extra,
 })
