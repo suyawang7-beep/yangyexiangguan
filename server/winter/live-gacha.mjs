@@ -12,7 +12,8 @@ export function createLiveGacha({db,tx,now,verify,audit,grant}) {
   const get = id => {
     const row = db.prepare('SELECT * FROM live_gacha_sessions WHERE id=?').get(id)
     if (!row) fail(404,'未找到直播场次')
-    return {...JSON.parse(row.config),id,remaining:row.remaining}
+    const used=db.prepare('SELECT COUNT(*) AS count FROM live_gacha_draws WHERE session=?').get(id).count
+    return {...JSON.parse(row.config),id,remaining:row.remaining,used,limit:row.remaining+used}
   }
   const user = id => {
     if (!db.prepare('SELECT 1 FROM users WHERE id=?').get(id)) fail(404,'岛民不存在')
@@ -31,7 +32,7 @@ export function createLiveGacha({db,tx,now,verify,audit,grant}) {
   }
   function publish(b) {
     return tx(()=>{
-      if (b.confirmed!==true || typeof b.enabled!=='boolean' || !Number.isSafeInteger(b.limit) || b.limit<1 ||
+      if (b.confirmed!==true || typeof b.enabled!=='boolean' || !Number.isSafeInteger(b.limit) || b.limit<1 || b.limit>500 ||
           !Array.isArray(b.pool) || b.pool.length===0 || b.pool.length>100 ||
           !Number.isFinite(Date.parse(b.start)) || !(Date.parse(b.start)<Date.parse(b.end))) fail(400,'请核对场次和额度')
       const seen=new Set()
@@ -56,27 +57,42 @@ export function createLiveGacha({db,tx,now,verify,audit,grant}) {
       operator(actor)
       if (b.themeId!=='prank_live' || typeof b.sessionId!=='string' || typeof b.recipientId!=='string' ||
           !/^[A-Za-z0-9_-]{12,100}$/.test(b.requestId||'') || !Number.isSafeInteger(b.revision)) fail(400,'抽取参数无效')
-      const signature=JSON.stringify([b.themeId,b.sessionId,b.recipientId,b.revision])
+      const quantity=b.quantity===undefined?1:b.quantity
+      if(quantity!==1&&quantity!==10)fail(400,'仅支持单抽或十连')
+      const parts=[b.themeId,b.sessionId,b.recipientId,b.revision]
+      const signature=JSON.stringify(quantity===1?parts:[...parts,quantity])
+      const requestAt=i=>i===0?b.requestId:b.requestId+':'+i
+      const response=items=>quantity===1?items[0]:{sessionId:b.sessionId,items}
       const old=db.prepare('SELECT signature,result FROM live_gacha_draws WHERE operator=? AND request=?').get(actor,b.requestId)
       if (old) {
         if (old.signature!==signature) fail(409,'请求编号已用于其他抽取')
-        return JSON.parse(old.result)
+        if(quantity===1)return JSON.parse(old.result)
+        const read=db.prepare('SELECT result FROM live_gacha_draws WHERE operator=? AND request=?')
+        return response(Array.from({length:quantity},(_,i)=>JSON.parse(read.get(actor,requestAt(i)).result)))
       }
       const s=get(b.sessionId), time=now()
       if (!s.enabled || time<s.start || time>=s.end || s.revision!==b.revision || !s.remaining) fail(409,'场次未开放、额度不足或配置已更新')
       verify(b.recipientId)
       const sold=new Map(db.prepare("SELECT json_extract(result,'$.prize.id') AS id,COUNT(*) AS count FROM live_gacha_draws WHERE session=? GROUP BY 1").all(s.id).map(p=>[p.id,p.count]))
-      const pool=s.pool.filter(p=>(sold.get(p.id)||0)<p.stock)
-      if (!pool.length) fail(409,'奖池已售罄')
-      let pick=randomInt(pool.reduce((n,p)=>n+p.weight,0))
-      const prize=pool.find(p=>(pick-=p.weight)<0)
-      const id=randomUUID()
-      const result={id,sessionId:s.id,revision:s.revision,prize,time}
-      if (prize.kind==='virtual') grant.deliver(b.recipientId,prize.productId,id)
-      db.prepare('UPDATE live_gacha_sessions SET remaining=remaining-1 WHERE id=?').run(s.id)
-      db.prepare('INSERT INTO live_gacha_draws VALUES(?,?,?,?,?,?,?,?)').run(id,actor,b.requestId,signature,s.id,b.recipientId,JSON.stringify(result),prize.kind==='virtual'?'delivered':'pending')
-      audit('live-gacha.roll',{id,actor,recipient:b.recipientId,session:s.id})
-      return result
+      if(s.remaining<quantity)fail(409,'剩余直播额度不足 '+quantity+' 次')
+      const available=s.pool.reduce((n,p)=>n+Math.max(0,p.stock-(sold.get(p.id)||0)),0)
+      if(available<quantity)fail(409,'奖池剩余库存不足 '+quantity+' 份')
+      const insert=db.prepare('INSERT INTO live_gacha_draws VALUES(?,?,?,?,?,?,?,?)')
+      const results=[]
+      for(let i=0;i<quantity;i++){
+        const pool=s.pool.filter(p=>(sold.get(p.id)||0)<p.stock)
+        let pick=randomInt(pool.reduce((n,p)=>n+p.weight,0))
+        const prize=pool.find(p=>(pick-=p.weight)<0)
+        sold.set(prize.id,(sold.get(prize.id)||0)+1)
+        const id=randomUUID()
+        const result={id,sessionId:s.id,revision:s.revision,prize,time}
+        if(prize.kind==='virtual')grant.deliver(b.recipientId,prize.productId,id)
+        insert.run(id,actor,requestAt(i),signature,s.id,b.recipientId,JSON.stringify(result),prize.kind==='virtual'?'delivered':'pending')
+        audit('live-gacha.roll',{id,actor,recipient:b.recipientId,session:s.id})
+        results.push(result)
+      }
+      db.prepare('UPDATE live_gacha_sessions SET remaining=remaining-? WHERE id=?').run(quantity,s.id)
+      return response(results)
     })
   }
   function records(session,cursor=0) {
@@ -104,9 +120,11 @@ export function createLiveGacha({db,tx,now,verify,audit,grant}) {
         if (!Number.isSafeInteger(stock)||stock<(sold.get(p.id)||0)) fail(400,'库存不能低于已抽数量')
         return {...p,stock}
       })
-      const {remaining,id,...config}=s
-      db.prepare('UPDATE live_gacha_sessions SET config=? WHERE id=?').run(JSON.stringify({...config,pool,enabled:b.enabled,revision:s.revision+1}),s.id)
-      audit('live-gacha.manage',{session:s.id,enabled:b.enabled})
+      const total=b.limit===undefined?s.limit:b.limit
+      if(!Number.isSafeInteger(total)||total<Math.max(1,s.used)||(b.limit!==undefined&&total>500))fail(400,'场次总额须在 1–500 之间且不能低于已用次数')
+      const {remaining,id,used,limit,...config}=s
+      db.prepare('UPDATE live_gacha_sessions SET config=?,remaining=? WHERE id=?').run(JSON.stringify({...config,pool,enabled:b.enabled,revision:s.revision+1}),total-used,s.id)
+      audit('live-gacha.manage',{session:s.id,enabled:b.enabled,previousLimit:limit,limit:total})
       return get(s.id)
     })
   }

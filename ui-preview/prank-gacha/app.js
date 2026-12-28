@@ -9,7 +9,10 @@ channel=new BroadcastChannel('prank-gacha-'+room)
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
 const play=prize=>{
  const art=/^[a-z0-9-]+\.(png|webp)$/.test(prize.asset||'')?'<img src="'+prize.asset+'" alt="">':'<span class="symbol" aria-hidden="true">✧</span>'
- stage.play({start:Date.now(),sec:8,demo:prize.demo===true,onReveal:()=>channel.postMessage({revealSound:prize.soundId}),html:'<div class="scene play"><div class="category">✦ '+(prize.kind==='voluntary_task'?'自愿整活':'直播揭晓')+' ✦</div>'+art+'<h3>'+escape(prize.name)+'</h3></div>'})
+ const batch=Array.isArray(prize.batch)?prize.batch:null
+ const details=batch?'<div class="scene play batch-scene"><div class="category">十连揭晓</div><ol>'+batch.map(p=>'<li>'+escape(p.name)+'</li>').join('')+'</ol></div>':
+  '<div class="scene play"><div class="category">✦ '+(prize.kind==='voluntary_task'?'自愿整活':'直播揭晓')+' ✦</div>'+art+'<h3>'+escape(prize.name)+'</h3></div>'
+ stage.play({start:Date.now(),sec:batch?14:8,demo:prize.demo===true,onReveal:()=>channel.postMessage({revealSound:prize.soundId}),html:details})
 }
 if(screen){
  document.body.classList.add('screen-only');
@@ -107,7 +110,9 @@ if(screen){
   el('remaining').textContent='正式直播剩余 '+s.remaining+' 次'
   const option=[...el('session').options].find(option=>option.value===s.id)
   if(option)option.textContent=new Date(s.start).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+' · 剩余 '+s.remaining+' 次'
-  el('roll').disabled=!recipientRequest&&(!s.enabled||s.remaining<=0||Date.now()<Date.parse(s.start)||Date.now()>=Date.parse(s.end))
+  const open=s.enabled&&Date.now()>=Date.parse(s.start)&&Date.now()<Date.parse(s.end)
+  el('roll').disabled=recipientRequest?(recipientRequest.quantity||1)!==1:!open||s.remaining<1
+  el('roll-ten').disabled=recipientRequest?recipientRequest.quantity!==10:!open||s.remaining<10
  }
  api('sessions').then(sessions=>{
   el('session').replaceChildren(...sessions.map(s=>new Option(new Date(s.start).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+' · 剩余 '+s.remaining+' 次',s.id)))
@@ -128,7 +133,7 @@ if(screen){
   return true
  }
  el('pop').onclick=()=>{if(openScreen())demoStatus('正在打开独立播报窗口…')}
- const broadcast=prize=>{const publicPrize={name:prize.name,asset:prize.asset,kind:prize.kind};sendShow(publicPrize)}
+ const broadcast=prize=>{const publicPrize={name:prize.name,asset:prize.asset,kind:prize.kind,batch:prize.batch};sendShow(publicPrize)}
  channel.onmessage=e=>{
   if(e.data?.revealSound&&currentSound?.id===e.data.revealSound&&!currentSound.revealed){
    currentSound.revealed=true
@@ -161,19 +166,23 @@ if(screen){
   channel.postMessage({ping:true})
  }
  el('replay').onclick=()=>{void unlockAudio();broadcast(last)}
- el('roll').onclick=async()=>{
+ async function draw(quantity){
   if(!session||(!recipientRequest&&!el('recipient').value))return
-  if(!confirm(recipientRequest?'重试上一次代抽？':'确认为 '+el('recipient').selectedOptions[0].textContent+' 消耗 1 次直播额度？'))return
+  if(!confirm(recipientRequest?'重试上一次代抽？':'确认为 '+el('recipient').selectedOptions[0].textContent+' 消耗 '+quantity+' 次直播额度？'))return
   void unlockAudio()
   el('roll').disabled=true
+  el('roll-ten').disabled=true
   el('load').disabled=true
   el('session').disabled=true
-  if(!recipientRequest)savePending({themeId:'prank_live',sessionId:session.id,revision:session.revision,recipientId:el('recipient').value,requestId:crypto.randomUUID()})
+  if(!recipientRequest)savePending({themeId:'prank_live',sessionId:session.id,revision:session.revision,recipientId:el('recipient').value,quantity,requestId:crypto.randomUUID()})
   try{
    const result=await api('roll',recipientRequest)
-   if(!result?.prize?.name)throw Error('未收到有效开奖结果')
+   const expected=recipientRequest.quantity||1
+   const prizes=expected===10?result?.items:[result]
+   if(!Array.isArray(prizes)||prizes.length!==expected||prizes.some(item=>!item?.prize?.name))throw Error('未收到完整开奖结果')
    savePending(null)
-   last=result.prize;broadcast(last);el('replay').disabled=false
+   last=expected===1?result.prize:{name:'十连揭晓',batch:prizes.map(({prize})=>({name:prize.name})),kind:'physical'}
+   broadcast(last);el('replay').disabled=false
    report('已记录 · '+last.name)
    try{
     session=await api('session?id='+encodeURIComponent(result.sessionId))
@@ -188,4 +197,6 @@ if(screen){
   }
   finally{el('load').disabled=false;el('session').disabled=false;if(session)showQuota(session)}
  }
+ el('roll').onclick=()=>draw(1)
+ el('roll-ten').onclick=()=>draw(10)
 }

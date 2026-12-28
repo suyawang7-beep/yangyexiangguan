@@ -314,8 +314,12 @@ export function mountLiveGacha({ root, request, confirmAction }) {
     enabled.checked = s.enabled;
     const label = document.createElement('label');
     label.style.cssText = 'display:inline-flex;align-items:center;gap:6px;font-weight:700;margin-bottom:8px';
-    label.append(enabled, ' 开放场次 · 剩余 ' + s.remaining + ' 次');
-    box.append(label);
+    label.append(enabled, ' 开放场次 · 已用 '+s.used+' 次 · 剩余 '+s.remaining+' 次');
+    const limitField=document.createElement('input');
+    limitField.type='number';limitField.min=String(Math.max(1,s.used));limitField.max='500';limitField.value=s.limit;
+    const limitLabel=document.createElement('label');
+    limitLabel.append('场次总额（最多 500 次） ',limitField);
+    box.append(label,limitLabel);
 
     const grid = document.createElement('div');
     grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin:8px 0';
@@ -337,7 +341,7 @@ export function mountLiveGacha({ root, request, confirmAction }) {
     const save = document.createElement('button');
     save.type = 'button';
     save.className = 'primary';
-    save.textContent = '保存库存和开关';
+    save.textContent = '保存库存、额度和开关';
     box.append(save);
     save.onclick = async () => {
       try {
@@ -346,6 +350,7 @@ export function mountLiveGacha({ root, request, confirmAction }) {
           id: s.id,
           revision: s.revision,
           enabled: enabled.checked,
+          limit: Number(limitField.value),
           stock: Object.fromEntries(Object.entries(stock).map(([k, v]) => [k, Number(v.value)])),
           confirmed: true,
         });
@@ -427,7 +432,7 @@ export function mountLiveGacha({ root, request, confirmAction }) {
     const limit = Number($('limit').value);
     if (!start || !end) throw new Error('请选择开始时间和结束时间');
     if (Date.parse(end) <= Date.parse(start)) throw new Error('结束时间必须晚于开始时间');
-    if (!Number.isInteger(limit) || limit < 1) throw new Error('直播额度必须是大于 0 的整数');
+    if (!Number.isInteger(limit) || limit < 1 || limit > 500) throw new Error('直播额度须为 1–500 的整数');
 
     const seenIds = new Set();
     const pool = [...$('pool').rows].map((row, idx) => {
@@ -456,7 +461,7 @@ export function mountLiveGacha({ root, request, confirmAction }) {
     notice('正在发布场次…');
     const s = await api('publish', { start, end, limit, pool, enabled: false, confirmed: true });
     await refresh(s.id);
-    notice(`✓ 场次已发布成功（ID：${s.id}，共 ${pool.length} 款奖品，额度 ${limit} 抽）！请在下方勾选「开放场次」并点「保存库存和开关」即可开播。`, 'ok');
+    notice(`✓ 场次已发布成功（ID：${s.id}，共 ${pool.length} 款奖品，额度 ${limit} 抽）！请在下方勾选「开放场次」并点「保存库存、额度和开关」即可开播。`, 'ok');
   });
 
   // 预加载已发布正式商品用于「虚拟入库」下拉选择，并默认载入 11 款首场模板
