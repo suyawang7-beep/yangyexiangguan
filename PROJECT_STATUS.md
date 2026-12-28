@@ -3,7 +3,7 @@
 - **最后核验时间**：2026-12-23
 - **活动目标开放日**：2026-12-25（活动周期 2026-12-25 至 2026-12-31，北京时间）
 - **当前冲刺分支**：`antigravity/winter-sprint-20261223`（基于 `origin/codex/winter-pearl-20261222` `0e5de0f`，未合并 `main`、未触碰生产）
-- **2026-12-28 DSH 福祸相依 V2.0**：独立分支 `codex/fortune-gacha-v2-20261228`（合并生产 `three-pools` `88baa716`）；71 款最终奖池已导入生产，生产 revision `2e1de8663e31eeec13d3d1b7043842235c76e1a3`；跨年场次已发布并开启（2026-12-28 20:00 至 2027-01-01 00:00，额度 345）；Gemini V2 素材（48 奖品 + 11 FX，原有 7 款，缺失 16 款）、定稿 fate-show 开奖演出（四类 fx、五档粒子、3160ms 音效、十连排队、手机端）、测试与 10 张截图；详见 [HANDOFF.md](HANDOFF.md) 与 [docs/fortune-gacha-v2/PROBABILITY_AND_STOCK_REPORT.md](docs/fortune-gacha-v2/PROBABILITY_AND_STOCK_REPORT.md)。**未合并 `main`。**
+- **2026-12-28 DSH 福祸相依 V2.0**：独立分支 `codex/fortune-gacha-v2-20261228`（合并生产 `three-pools` `88baa716`）；71 款最终奖池已导入生产，本分支上线 revision `2e1de8663e31eeec13d3d1b7043842235c76e1a3`；19:51 生产又由 OC 商店 V1.1 发布 `84ff13f`（合并包含本 V2）叠加为当前 release，V2 复验正常；跨年场次已发布并开启（2026-12-28 20:00 至 2027-01-01 00:00，额度 345）；Gemini V2 素材（48 奖品 + 11 FX，原有 7 款，缺失 16 款）、定稿 fate-show 开奖演出（四类 fx、五档粒子、3160ms 音效、十连排队、手机端）、测试与 10 张截图；详见 [HANDOFF.md](HANDOFF.md) 与 [docs/fortune-gacha-v2/PROBABILITY_AND_STOCK_REPORT.md](docs/fortune-gacha-v2/PROBABILITY_AND_STOCK_REPORT.md)。**未合并 `main`。**
 
 ## 2026-12-28 福祸相依 V2.0（独立分支 `codex/fortune-gacha-v2-20261228`）
 

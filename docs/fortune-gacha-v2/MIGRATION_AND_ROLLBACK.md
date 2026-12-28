@@ -118,3 +118,4 @@ DROP TABLE fortune_gacha_prizes;
 - 上线前停服备份：`/var/backups/buzhi-production/20261228T113948Z-975587/`；离线副本 `/root/buzhi-offhost-backups/20261228T113948Z-975587.tgz`；隔离恢复回执 `offhost-verified.json`（`integrity=ok`、`allTablesEqual=true`、47 用户、1020 金币流水）。
 - 导入前备份：`/var/backups/buzhi-production/fortune-v2-before-import-20261228T114103Z.sqlite`；导入报告 `/var/backups/buzhi-production/fortune-v2-apply-20261228T114103Z.json`。
 - 版本环境提示：生产 systemd 有多份历史 `EnvironmentFile`，均会覆盖 `RAILWAY_GIT_COMMIT_SHA`；本次新增 `/etc/buzhi-fortune-v2.env` 与最高优先级 drop-in `zzzzzzzzzzzzz-fortune-v2.conf` 对齐健康检查版本。后续发布必须继续处理该覆盖链，否则部署脚本会在健康检查处自动回滚（本次首次尝试即因此回滚，旧版本与数据未受损）。
+- 后续并发发布：19:51 `codex/oc-shop-v11-production` 的 `84ff13f`（合并包含本 V2 `2e1de86`）成为当前生产 release `oc-v11-release-84ff13f...`；V2 数据、场次与静态资源已复验正常。

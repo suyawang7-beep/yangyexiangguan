@@ -3,7 +3,7 @@
 ### 1. 基线、边界与状态
 
 - 分支：`codex/fortune-gacha-v2-20261228`；独立 worktree：`C:/Users/A/Documents/deepseek-harness/default-workspace/work/fortune-gacha-v2`，基于 `677fa48` 并合并生产 `88baa716`（`codex/three-pools-pearl-live`）。
-- **2026-12-28 19:40（北京时间）已正式部署生产**，revision `2e1de8663e31eeec13d3d1b7043842235c76e1a3`；生产库已导入最终 71 款奖池。未合并 `main`。上线前已做停服一致备份和离线恢复校验。
+- **2026-12-28 19:40（北京时间）已正式部署生产**，revision `2e1de8663e31eeec13d3d1b7043842235c76e1a3`；生产库已导入最终 71 款奖池。19:51 OC 商店 V1.1 发布 `84ff13f`（合并包含本 V2）成为当前生产 revision，V2 已在新版本复验正常。未合并 `main`。上线前已做停服一致备份和离线恢复校验。
 - 运营方 2026-12-28 最终 71 款单款明细已作为唯一奖池来源；早前 7 分类统计图表与本次明细不一致，未采用，详见 [docs/fortune-gacha-v2/PROBABILITY_AND_STOCK_REPORT.md](docs/fortune-gacha-v2/PROBABILITY_AND_STOCK_REPORT.md)。
 
 ### 2. 最终奖池
@@ -43,6 +43,7 @@
 - 生产库：71 启用 / 2 停用 / 权重 10000；66 条素材；库存 345 / 剩余 332；原有 5 个场次 / 56 条中奖 / 47 个用户 / 1020 条金币流水不变；`live_sessions` 新增 1 个正式场次共 6 个。
 - 跨年场次：`1cbc1e6c-f60f-4b2b-a80f-dd8bb0c267d6`，`catalog=true, enabled=true`，2026-12-28 20:00 至 2027-01-01 00:00（北京时间），额度 345、剩余 345；池内 71 款。
 - 上线时已合并生产 `three-pools` 更新（OC 商店/珍珠商店），未回退他人变更；详细记录见 [FORTUNE_GACHA_V2_HANDOFF.md](FORTUNE_GACHA_V2_HANDOFF.md) 第 9 节。
+- 上线后 19:51 另一发布叠加 OC 商店 V1.1 至 `84ff13f`（`oc-v11-release-84ff13f3739c7396e9f89725196a4619904061fe`），该提交以本 V2 上线版本 `2e1de86` 为父；已复验 V2 路由、素材、演出资源与场次全部正常。
 - 线上只做只读校验，未执行真实抽奖（避免消耗正式额度/库存与写入真实记录）；完整流程已在隔离环境实测 57/57。
 
 ---

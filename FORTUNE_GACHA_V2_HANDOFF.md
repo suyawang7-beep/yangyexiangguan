@@ -3,7 +3,7 @@
 - 日期：2026-12-28（北京时间）
 - 分支：`codex/fortune-gacha-v2-20261228`（基于 `677fa48`，并已合并生产 `codex/three-pools-pearl-live` `88baa716`）
 - 独立 worktree：`C:/Users/A/Documents/deepseek-harness/default-workspace/work/fortune-gacha-v2`
-- 状态：**2026-12-28 晚已获运营方明确确认并正式上线**（生产 revision `2e1de8663e31eeec13d3d1b7043842235c76e1a3`）；生产库已导入最终 71 款奖池并发布/开放跨年场次。尚未合并 `main`。
+- 状态：**2026-12-28 晚已获运营方明确确认并正式上线**（本分支上线 revision `2e1de8663e31eeec13d3d1b7043842235c76e1a3`）；生产库已导入最终 71 款奖池并发布/开放跨年场次。上线后生产又于 19:51 由 OC 商店 V1.1 发布（`84ff13f3739c7396e9f89725196a4619904061fe`，合并包含本 V2 的 `2e1de86`）叠加，当前生产 revision 为 `84ff13f…`，V2 接口/资源/场次已在该版本复验正常。尚未合并 `main`。
 - 上线详情见本文件第 9 节。
 
 ## 1. 最终奖池与配置文件
@@ -165,5 +165,6 @@ node --test --test-concurrency=1 tests/fortune-gacha-v2-config.mjs tests/fortune
 - 后台 API 校验：catalog `activeCount=71 / disabledCount=2 / weightSum=10000 / assets=66`；4 条揭晓文案存在；线上静态资源 `art-021/041/068/071.webp`、`fx-rarity-ur.webp`、`fate-stage.js`、`fate-show.html` 均 200。
 - 新发布并开启的跨年场次：`1cbc1e6c-f60f-4b2b-a80f-dd8bb0c267d6`；`catalog=true, catalogVersion=2, enabled=true, revision=1`；`start=2026-12-28T12:00:00.000Z`（北京时间 2026-12-28 20:00），`end=2026-12-31T16:00:00.000Z`（北京时间 2027-01-01 00:00）；`limit=345, remaining=345, used=0`；池内 71 款。
 - 说明：线上未做真实抽奖测试，避免消耗正式额度/库存/写入真实中奖记录；完整抽奖流程已在隔离环境以 57/57 实测，线上仅做读校验。
+- 后续并发发布：19:51 另一发布把 `codex/oc-shop-v11-production`（`84ff13f`，父提交 `2e1de86`）部署为当前 release `oc-v11-release-84ff13f3739c7396e9f89725196a4619904061fe`；该版本合并包含本 V2，不是回退。在该版本上复验：`integrity=ok`、71/2/10000、66 素材、库存 345/332、场次 6 个（新场次 `1cbc1e6c` 仍 `catalog=true, enabled=true, remaining=345`），`art-021/041/068/071.webp`、`fx-rarity-ur.webp`、`fate-stage.js`、`fate-show.html` 均 200。
 - 场次级支持独立权重与送审后的权重快照；库存按本次要求为全局库存，历史场次保留各自旧快照库存；不混用冬日扭蛋或 OC 商店库存。
 - 历史未兑现中奖记录保持原状态，可由后台「中奖记录与履行」逐条人工兑现；新抽中的实体/整活任务仍按原状态流处理。
