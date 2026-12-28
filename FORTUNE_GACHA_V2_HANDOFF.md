@@ -1,10 +1,10 @@
 # 不吱岛·福祸相依扭蛋机 V2.0 最终交接说明
 
 - 日期：2026-12-28（北京时间）
-- 分支：`codex/fortune-gacha-v2-20261228`（基于 `677fa48`）
+- 分支：`codex/fortune-gacha-v2-20261228`（基于 `677fa48`，并已合并生产 `codex/three-pools-pearl-live` `88baa716`）
 - 独立 worktree：`C:/Users/A/Documents/deepseek-harness/default-workspace/work/fortune-gacha-v2`
-- 状态：**本地开发、迁移演练、测试与截图已完成；尚未合并 `main`、尚未部署正式服务器、尚未写入生产数据库。**
-- 正式部署/正式导入需运营方明确确认。
+- 状态：**2026-12-28 晚已获运营方明确确认并正式上线**（生产 revision `2e1de8663e31eeec13d3d1b7043842235c76e1a3`）；生产库已导入最终 71 款奖池并发布/开放跨年场次。尚未合并 `main`。
+- 上线详情见本文件第 9 节。
 
 ## 1. 最终奖池与配置文件
 
@@ -133,23 +133,37 @@ node --test --test-concurrency=1 tests/fortune-gacha-v2-config.mjs tests/fortune
 - `fac81f6` — `feat(fortune-gacha): per-item editing, per-session weights and reveal effects`
 - `3d734a4` — `docs(fortune-gacha): update final handoff with editing and per-session weight evidence`
 - `11520f5` — `feat(fortune-gacha): integrate Gemini V2 art and finalized reveal stage`（Gemini 48 款插画 + 11 FX、fate-show 定稿演出、3160ms 音效、十连排队、后台特效类型与揭晓文案、文档与截图）
-- 本交接文件随后续文档提交进入同一分支；最终提交以 `git log -8` 为准。
+- `2e1de86` — `Merge production three-pools pearl release into fortune gacha V2`（合入生产 `88baa716`，避免上线回退 OC 商店/珍珠商店更新）
+- 本交接文件及上线记录随后续文档提交进入同一分支；最终提交以 `git log -4` 为准。
 
-## 7. 正式部署前待确认
+## 7. 运营后续事项
 
-1. 运营复核库存假设：001/002 各 100；068/069 各 2；其余新增款默认 2；20 款历史保留剩余库存。
-2. 如需改用原 70 表中的 49 款新增库存值：请提供库存列，我重新生成配置。重导不会覆盖已有剩余库存。
-3. 复核 5 分类口径与早前 7 分类图表的差异；当前以本次 71 款单款明细为准。
-4. 生产备份与审批完成后，再执行正式导入和发布跨年场次。
-5. 已核对并接入 Gemini V2 的 48 款奖品图和 11 款 FX 素材；剩余 16 款缺失素材可通过后台逐款上传替换，不需要改代码或奖品名称。建议运营方复核 001/002/003 等缺失款是否由 Gemini 补图（如金币基础奖励可用程序化图标）。
+1. 当前库存口径已随本次上线生效：001/002 各 100；068/069 各 2；其余新增款默认 2；20 款历史保留剩余库存。后台可逐款调整；重导配置不会覆盖已有 `stock_remaining`。
+2. 5 分类口径已按最终 71 款单款明细上线。
+3. 跨年场次已发布并开启：2026-12-28 20:00 至 2027-01-01 00:00（北京时间），额度 345。
+4. 已接入 Gemini V2 的 48 款奖品图和 11 款 FX；剩余 16 款缺失素材（001/002/003/027/034/037/049/051/052/053/057/059/060/061/063/065）暂用占位图，可通过后台逐款上传替换，不需要改代码或奖品名称。
 
-## 8. 未改变/未完成说明
+## 8. 未改变说明
 
-- 未合并正式分支，未部署，未修改生产数据库。
+- 未合并 `main`；生产已按本文件第 9 节部署并导入 V2 增量表、发布跨年场次；原有历史中奖记录/用户/金币流水未改写。
 - 未改动普通冬日扭蛋机、岛民 OC 周边商店的奖池、库存、概率、抽奖和兑换记录。
 - Gemini V2 交付包共 59 张（48 奖品 + 11 FX）已接入；剩余 16 款缺失素材暂用占位图，不阻塞抽奖、库存与兑现。
 - 揭晓动画已改用定稿 `fate-show.html` + `fate-stage.js`（独立文件名，旧 `stage.js` 保留作回滚）；未改动机身、后台场次与最终奖池。
 - 手机端 `screen.html` 内 16:9 iframe 在竖屏有上下黑边，系定稿 stage 的 `aspect-ratio` 行为；如需更强竖屏全屏适配需额外改 stage 外壳（未改定稿演出内容）。
 - `check.html` 仅用于本地排练，不进入仓库/生产。
+
+## 9. 正式上线记录（2026-12-28，北京时间）
+
+- 上线审批：运营方明确确认“按当前配置正式上线”，并确认跨年场次 2026-12-28 20:00 至 2027-01-01 00:00、额度 345 次。
+- 合并：生产当时为 `codex/three-pools-pearl-live`（`88baa716`，2026-12-28 19:13 部署，含 OC 商店/珍珠商店更新）；本分支先合并 `88baa716` 得 `2e1de86`，再打包发布，未回退生产已有更新。
+- 发布包：`work/release-fortune-20261228/`（119.6MB 左右，619 个运行时文件，manifest `dirty=false`，archive SHA-256 `80da6bc5d42a800a72ba354c99433846a5efb6cd9d4bcf97e3fac8eba224301e`）。
+- 正式部署：`winter-deploy.py --approved-production` 于 19:40 成功，新发布目录 `/opt/buzhi-production/releases/winter-2e1de8663e31-20261228T114018Z`；健康检查 `x-buzhi-revision: 2e1de8663e31eeec13d3d1b7043842235c76e1a3`；619 个文件 SHA-256 校验通过，76 张既有表行级指纹全部一致，0 张计划外新增表。
+- 首次部署尝试：因生产多份历史 `EnvironmentFile` 覆盖 `RAILWAY_GIT_COMMIT_SHA`，健康检查版本头失配，部署脚本自动回滚且旧服务恢复（旧数据未动）。新增最高优先级 `/etc/buzhi-fortune-v2.env` + `/etc/systemd/system/buzhi-production.service.d/zzzzzzzzzzzzz-fortune-v2.conf` 对齐版本号后重试成功。**后续发布必须同步最新版本环境文件或新增更高优先级文件，否则健康检查会因版本头失配而自动回滚。**
+- 部署前停服备份：`/var/backups/buzhi-production/20261228T113948Z-975587/`；离线副本 `/root/buzhi-offhost-backups/20261228T113948Z-975587.tgz`；隔离恢复回执 `integrity=ok`、`foreignKeyErrors=0`、`allTablesEqual=true`、`tableCount=76`、`users=47`、`ledgerRows=1020`、`assetFiles=230`。
+- 奖池导入：先演练后 `--apply --approved`；写入前备份 `/var/backups/buzhi-production/fortune-v2-before-import-20261228T114103Z.sqlite`；导入报告 `/var/backups/buzhi-production/fortune-v2-apply-20261228T114103Z.json`。
+- 上线后数据库校验：`PRAGMA integrity_check=ok`、外键错误 0；启用 71、停用 2、权重合计 10000；66 条素材、1 条设置；库存 345 / 剩余 332；原有 5 个场次/56 条中奖/47 个用户/1020 条金币流水不变；新表记账与权益 0 行。
+- 后台 API 校验：catalog `activeCount=71 / disabledCount=2 / weightSum=10000 / assets=66`；4 条揭晓文案存在；线上静态资源 `art-021/041/068/071.webp`、`fx-rarity-ur.webp`、`fate-stage.js`、`fate-show.html` 均 200。
+- 新发布并开启的跨年场次：`1cbc1e6c-f60f-4b2b-a80f-dd8bb0c267d6`；`catalog=true, catalogVersion=2, enabled=true, revision=1`；`start=2026-12-28T12:00:00.000Z`（北京时间 2026-12-28 20:00），`end=2026-12-31T16:00:00.000Z`（北京时间 2027-01-01 00:00）；`limit=345, remaining=345, used=0`；池内 71 款。
+- 说明：线上未做真实抽奖测试，避免消耗正式额度/库存/写入真实中奖记录；完整抽奖流程已在隔离环境以 57/57 实测，线上仅做读校验。
 - 场次级支持独立权重与送审后的权重快照；库存按本次要求为全局库存，历史场次保留各自旧快照库存；不混用冬日扭蛋或 OC 商店库存。
 - 历史未兑现中奖记录保持原状态，可由后台「中奖记录与履行」逐条人工兑现；新抽中的实体/整活任务仍按原状态流处理。
