@@ -88,6 +88,9 @@
         const list = filteredItems();
         selectedKey = list[0]?.key || null;
         renderAll();
+        const tab = box.querySelector('[aria-selected=true]');
+        tab?.focus({preventScroll:true});
+        tab?.scrollIntoView({inline:'nearest',block:'nearest'});
       };
       box.append(b);
     }
@@ -127,7 +130,12 @@
         (liveMode ? '<span class="item-tag">' + esc(tagText) + '</span>' : '');
       const img = card.querySelector('img');
       img.onerror = () => { img.onerror = null; img.src = item.fallbackArt; };
-      card.onclick = () => { selectedKey = item.key; renderGrid(); renderTicket(); };
+      card.onclick = () => {
+        if (matchMedia('(max-width: 860px)').matches) { openDetail(item); return; }
+        selectedKey = item.key;
+        grid.querySelectorAll('.item-card').forEach(el => el.setAttribute('aria-pressed', String(el === card)));
+        renderTicket();
+      };
       grid.append(card);
     }
 
@@ -157,6 +165,7 @@
     const img = $('t-img');
     if (!item) {
       img.removeAttribute('src');
+      img.alt = '';
       $('t-name').textContent = '暂无周边';
       $('t-sub').textContent = '';
       $('t-detail').disabled = true;
@@ -205,7 +214,7 @@
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = '核实上次兑换结果';
-    btn.style.cssText = 'margin-left:8px;padding:4px 12px;border-radius:16px;border:0;background:#558e83;color:#fff;cursor:pointer;font-size:13px';
+    btn.style.cssText = 'margin-left:8px;padding:4px 12px;border-radius:16px;border:0;background:var(--pool-btn-bg);color:#fff;cursor:pointer;font-size:13px';
     btn.onclick = () => verifyPendingOrder(null);
     banner.append(text, btn);
   }
@@ -447,6 +456,11 @@
       const r = await fetch('/api/assets-manifest', { cache: 'no-store' });
       if (!r.ok) return;
       const m = await r.json();
+      const sea = 'decor/winter-office-sea.webp';
+      if (m.assets?.[sea]) {
+        const version = encodeURIComponent(m.versions?.[sea] || 1);
+        document.documentElement.style.setProperty('--shop-sea', 'url("/assets/' + sea + '?v=' + version + '")');
+      }
       if (m.assets?.['decor/winter-pool-coast.webp']) {
         const url = '/assets/decor/winter-pool-coast.webp?v=' + (m.versions?.['decor/winter-pool-coast.webp'] || 1);
         document.documentElement.style.setProperty('--pool-coast', 'url("' + url + '")');
@@ -459,7 +473,7 @@
   async function syncWinterTheme() {
     try {
       const fest = await api('winter/festival');
-      const isPearl = !!fest?.pearl;
+      const isPearl = Boolean(fest?.pearl ?? fest?.active);
       document.body.classList.toggle('winter-pearl', isPearl);
       document.documentElement.classList.toggle('winter-on', isPearl);
       const meta = document.querySelector('meta[name="theme-color"]');
@@ -492,8 +506,8 @@
     const published = (catRes.items || []).filter(p => !p.disabled);
     if (published.length > 0) {
       liveMode = true;
-      const shopCount = published.filter(p => offersByProduct.get(p.id)?.enabled).length;
-      $('banner').textContent = '常驻周边商店已接入实时库存与金币账本 · 共 ' + published.length + ' 款周边（在售 ' + shopCount + ' 款）';
+      const shopCount = published.filter(p => offerStatus(offersByProduct.get(p.id)).buyable).length;
+      $('banner').textContent = '共 ' + published.length + ' 款　·　在售 ' + shopCount + ' 款';
       items = published.map((p, idx) => {
         const fallbackIdx = String((idx % 24) + 1).padStart(2, '0');
         const fallbackArt = p.kind === 'makeup_checkin' ? '/assets/decor/makeup-card-full.webp' : '/assets/winter-pool/icons/' + fallbackIdx + '.png';

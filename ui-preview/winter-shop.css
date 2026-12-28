@@ -302,3 +302,102 @@ body.buzhi-pool.winter-pearl{
 .d-phy-note{margin:10px 0;padding:10px 12px;border-radius:12px;background:#fff8eb;border:1px solid #e6cfa4;color:#6f4a1c;font-size:12.5px;line-height:1.55}
 .d-voucher{padding:14px;border-radius:16px;background:linear-gradient(155deg,#fffdf8,#eef6ff);border:1.5px dashed #82a4d6;text-align:center}
 .d-voucher-code{margin:8px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:20px;font-weight:800;letter-spacing:.1em;color:#1d3d73}
+
+/* The winter store shares the office bay and the pearl glass used for previews. */
+body.buzhi-pool.winter-pearl{
+ --island-glass:linear-gradient(135deg,#ffffffac,#eaf6ff66 48%,#f6ebfc69 79%,#ffffffa3);
+ --pool-bg-layer:none;
+ --pool-bg-color:#d8e8f9;
+ --pool-muted:#465e83;
+ --pool-num:#4a6288;
+ --pool-btn-bg:linear-gradient(120deg,#436999,#696eac);
+ --pool-card-bg:var(--island-glass);
+ --pool-sidebar-bg:var(--island-glass);
+ --pool-ticket-bg:var(--island-glass);
+ --pool-cat-active-bg:var(--pool-btn-bg);
+ --pool-cat-active-ink:white;
+ --pool-ticket-sub:#30496e;
+ --pool-spark:#fff;
+ --pool-shadow-selected:0 0 0 2px #758dc6,0 9px 28px #45639221;
+ --pool-card-selected-bd:#fff;
+ --pool-ribbon-bg:linear-gradient(#719acb,#827fc2);
+ --pool-pager-active-bg:#4e6599;
+ --pool-pager-bg:#ffffffa6;
+ --pool-card-hover:linear-gradient(130deg,#ffffffd9,#eef4ffad);
+ isolation:isolate;
+}
+body.buzhi-pool.winter-pearl:before{
+ content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(170deg,#eef7ff6b,#e4f0ff33 50%,#ede8ff62),
+ var(--shop-sea,url('/assets/winter-duo/sea.webp')) center/cover no-repeat,
+ url('/assets/winter-duo/sea.webp') center/cover no-repeat;
+}
+.pool-shell{max-width:1330px;padding:20px 4vw 78px;min-height:auto}
+.pool-head{margin:0 0 12px;justify-content:space-between}
+.shop-bird{width:80px;height:80px;object-fit:contain}
+.title-wrap{gap:10px}
+.pool-title{font-size:34px;letter-spacing:.08em}
+.pool-subtitle{font:600 10px/1.6 system-ui;letter-spacing:.22em;margin:6px 0 0;text-align:left}
+.winter-pearl .pool-subtitle{color:#384f79}
+.pool-layout{grid-template-columns:minmax(0,1fr) minmax(258px,25%);gap:22px}
+.pool-sidebar{grid-column:1/-1;padding:6px 9px;min-width:0;border-radius:28px}
+.cat-list{display:flex;flex-direction:row;gap:6px;overflow-x:auto;scrollbar-width:thin}
+.buzhi-pool .cat-btn{flex:1 0 auto;font:500 15px/1.3 'Buzhi Rounded',sans-serif;min-height:42px;padding:9px 12px;gap:7px}
+.cat-btn svg{width:17px;height:17px}
+.pool-banner{margin:0;border-radius:24px;max-width:100%;overflow-wrap:anywhere;font:500 14px/1.6 'Buzhi Rounded',sans-serif}
+.winter-pearl .pool-banner{background:var(--island-glass);color:#243f68}
+.winter-pearl :is(.pool-sidebar,.item-card,.ticket-card,.pool-banner){
+ border:1px solid #ffffffde;backdrop-filter:blur(13px) saturate(110%);-webkit-backdrop-filter:blur(13px) saturate(110%);
+ box-shadow:inset 1px 2px 8px #ffffff8c,0 12px 35px #45669c13;
+}
+.pool-stage{min-width:0}
+.pool-grid{gap:16px}
+.buzhi-pool .item-card{min-width:0;border-radius:23px;padding:13px 12px 17px;min-height:198px;justify-content:flex-start}
+.item-art,.ticket-art{grid-template:100% / 100%;min-width:0}
+.item-art{height:clamp(106px,9.2vw,142px);margin:1px auto 7px}
+.item-art img{min-width:0;min-height:0;height:100%;width:100%;max-height:100%;max-width:100%}
+.item-number{font:500 12px/1.1 system-ui;letter-spacing:.12em}
+.item-name{font-size:19px;margin:0;line-height:1.3}
+.item-tag{font:13px/1.5 'Buzhi Rounded',sans-serif}
+.item-check{height:25px;width:21px;font-size:12px}
+.pool-grid>p{grid-column:1/-1;background:#ffffffad;border-radius:22px;padding:44px 16px;text-align:center}
+.ticket-panel{top:88px}
+.ticket-card{padding:20px 22px 24px;border-radius:24px}
+.ticket-card:before,.ticket-card:after{display:none}
+.ticket-stamp{position:static;display:block;width:auto;height:auto;border:0;transform:none;font:600 11px/1.5 system-ui;letter-spacing:.22em;color:var(--pool-muted)}
+.ticket-art{height:clamp(155px,14vw,215px);margin:22px 0}
+.ticket-art img{min-width:0;min-height:0;width:100%;height:100%;object-fit:contain;max-width:100%;max-height:100%}
+.ticket-divider{margin:0 0 20px}
+.ticket-card .item-name{font-size:24px}
+.buzhi-pool .detail-button{font-size:16px;letter-spacing:.08em;min-height:44px}
+.pool-pager{margin-top:20px}
+.pool-pager button{backdrop-filter:blur(10px)}
+.winter-pearl .d-tryon{background:#ffffff65}
+.winter-pearl .d-phy-note{background:#f3efffbe;color:#354574;border-color:#fffc}
+.buzhi-pool button:focus-visible{outline:3px solid #4a62a2;outline-offset:-4px}
+@media(min-width:861px) and (max-width:1180px){
+ .pool-shell{padding-inline:22px}.pool-layout{gap:16px;grid-template-columns:minmax(0,1fr) 244px}
+ .pool-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+ .buzhi-pool .item-card{padding:10px 7px}.item-name{font-size:16px}.item-tag{font-size:12px}
+}
+@media(max-width:860px){
+ .pool-shell{padding:12px 14px calc(70px + env(safe-area-inset-bottom))}
+ .pool-layout{grid-template-columns:minmax(0,1fr);gap:15px}
+ .pool-head{margin:0 0 12px;gap:4px}
+ .shop-bird{width:49px;height:54px}.title-wrap{gap:5px}
+ .pool-title{font-size:23px}.pool-subtitle{font-size:8px;letter-spacing:.14em;margin-top:3px}
+ .pool-banner{padding:5px 9px;font-size:11px}
+ .ticket-panel,.item-check{display:none!important}
+ .pool-sidebar{border-radius:24px;padding:4px 5px}
+ .cat-list{scrollbar-width:none;gap:3px}
+ .buzhi-pool .cat-btn{font-size:14px;padding:7px 11px;min-height:39px;gap:5px}
+ .pool-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .buzhi-pool .item-card{padding:10px 10px 14px;min-height:166px;border-radius:20px}
+ .buzhi-pool .item-card[aria-pressed=true]{box-shadow:var(--pool-shadow-card);border-color:#fffd}
+ .item-art{height:clamp(84px,24vw,130px);margin-bottom:7px}
+ .item-name{font-size:17px}.item-tag{font-size:12px}
+ .pool-pager button{width:42px;height:42px}
+ body.buzhi-pool.winter-pearl:before{background-position:center,36% center,36% center}
+}
+@media(min-width:600px) and (max-width:860px){.pool-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.buzhi-pool *{transition:none!important;animation:none!important}}
