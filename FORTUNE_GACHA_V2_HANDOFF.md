@@ -117,7 +117,9 @@ node --test --test-concurrency=1 tests/fortune-gacha-v2-config.mjs tests/fortune
 
 - `c78de40` — `feat(fortune-gacha): add V2 independent prize catalog and stock ledger`
 - `cf13222` — `feat(fortune-gacha): finalize 71-prize V2 config, reports, screenshots and tests`
-- 本交接文件随后续文档提交进入同一分支；最终提交以 `git log -3` 为准。
+- `a13fe87` — `docs(fortune-gacha): add final V2 handoff and test/screenshot report`
+- `fac81f6` — `feat(fortune-gacha): per-item editing, per-session weights and reveal effects`
+- 本交接文件随后续文档提交进入同一分支；最终提交以 `git log -5` 为准。
 
 ## 7. 正式部署前待确认
 
