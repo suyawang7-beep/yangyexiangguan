@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>不吱岛 · 星愿之树 · 2026 跨年冬日庆典</title>
+  <style>
+    :root {
+      --bg: #081326;
+      --panel: rgba(13, 27, 54, 0.72);
+      --border: rgba(255, 255, 255, 0.2);
+      --text: #f3f8ff;
+      --muted: #b8cde8;
+      --gold: #f6c87a;
+      --sakura: #f49cb8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: radial-gradient(circle at 50% 0%, #152b54 0%, #081326 68%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .page {
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      gap: 16px;
+    }
+    @media (min-width: 900px) {
+      .page { flex-direction: row; align-items: center; gap: 28px; padding: 24px; }
+    }
+    .stage-wrap {
+      position: relative;
+      width: min(100%, 420px);
+      aspect-ratio: 9 / 16;
+      border-radius: 26px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.16);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      cursor: grab;
+      background: #0d2147;
+      outline: none;
+    }
+    .stage-wrap:active { cursor: grabbing; }
+    @media (max-width: 480px) {
+      .page { padding: 0; gap: 0; }
+      .stage-wrap {
+        width: 100vw;
+        height: 100dvh;
+        max-width: 100vw;
+        aspect-ratio: auto;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .side-panel { display: none; }
+    }
+    #bgCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .camera-overlay {
+      position: absolute;
+      inset: 0;
+      transform-origin: 50% 50%;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .fg-parallax {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .wish-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .wish-tag-btn {
+      position: absolute;
+      width: 8.4%;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+      pointer-events: auto;
+      transform-origin: 50% 8%;
+      animation: sway 4.6s ease-in-out infinite;
+      filter: drop-shadow(0 2px 6px rgba(10, 22, 48, 0.35));
+    }
+    .wish-tag-btn img {
+      display: block;
+      width: 100%;
+      height: auto;
+      pointer-events: none;
+    }
+    .stage-wrap.reduced .wish-tag-btn { animation: none; }
+    @keyframes sway {
+      0%, 100% { transform: translate(-50%, 0) rotate(-3deg); }
+      50% { transform: translate(-50%, 0) rotate(3deg); }
+    }
+    .feijiu {
+      position: absolute;
+      left: 30.5%;
+      top: 52.0%;
+      width: 13.0%;
+      transform: translate(-50%, -79%);
+      pointer-events: none;
+      filter: drop-shadow(0 2px 5px rgba(12, 24, 48, 0.28));
+    }
+    .top-bar {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: 12px;
+      right: 12px;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--text);
+      background: rgba(12, 26, 54, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .bottom-dock {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(13, 28, 58, 0.62);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 12px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn.primary {
+      background: linear-gradient(135deg, rgba(246, 200, 122, 0.95), rgba(244, 156, 184, 0.95));
+      color: #1b2236;
+      border-color: rgba(255, 246, 224, 0.75);
+      font-weight: 600;
+    }
+    .side-panel {
+      width: 310px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .side-panel h1 { font-size: 16px; font-weight: 600; }
+    .side-panel p { font-size: 12px; color: var(--muted); line-height: 1.55; }
+    .divider { border-top: 1px solid rgba(255, 255, 255, 0.12); padding-top: 12px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; font-size: 12px; gap: 8px; }
+    .spot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    .spot-btn {
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .spot-btn:hover { background: rgba(255, 255, 255, 0.16); }
+    .wasd-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .wasd-grid { display: grid; grid-template-columns: repeat(3, 32px); gap: 5px; }
+    .key-cap {
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s, transform 0.12s;
+    }
+    .key-cap.active {
+      background: var(--gold);
+      color: #1b2236;
+      border-color: #fff6e0;
+      transform: scale(0.93);
+    }
+    input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; margin-top: 6px; }
+    dialog {
+      margin: auto;
+      width: min(92vw, 360px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 20px;
+      padding: 18px;
+      background: rgba(13, 27, 54, 0.94);
+      color: var(--text);
+      backdrop-filter: blur(14px);
+    }
+    dialog::backdrop { background: rgba(4, 10, 24, 0.65); }
+    dialog h2 { font-size: 15px; margin-bottom: 8px; }
+    dialog textarea {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      padding: 10px;
+      font-size: 13px;
+      resize: none;
+      margin: 8px 0;
+      font-family: inherit;
+    }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div id="stage" class="stage-wrap" tabindex="0" title="WASD/拖拽巡游，滚轮/QE 拉近，点击夜空放烟花">
+      <canvas id="bgCanvas" aria-hidden="true"></canvas>
+
+      <div id="cameraRig" class="camera-overlay">
+        <canvas id="fireworks" class="camera-overlay" style="z-index:2;" aria-hidden="true"></canvas>
+        <div id="fgParallax" class="fg-parallax" style="z-index:3;">
+          <div id="wishLayer" class="wish-layer"></div>
+          <img id="feijiu" class="feijiu" src="./assets/feijiu-a-idle.webp" alt="肥啾">
+        </div>
+        <canvas id="petals" class="camera-overlay" style="z-index:4;" aria-hidden="true"></canvas>
+      </div>
+
+      <div class="top-bar">
+        <a class="pill" href="../index.html">← 返回不吱岛</a>
+        <div class="pill" style="pointer-events:none;">不吱岛 · 星愿之树 · 跨年</div>
+        <button id="btnThemeTop" class="pill" type="button" aria-label="切换日夜">🌙 夜晚</button>
+      </div>
+
+      <div id="controls" class="bottom-dock">
+        <div class="btn-row">
+          <button id="btnFinale" class="btn primary" type="button">🎆 跨年零点齐放</button>
+          <button id="btnOpenWish" class="btn" type="button">✨ 写下心愿</button>
+          <button id="btnSoundBar" class="btn" type="button">🔊 点画面开声</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="side-panel">
+      <div>
+        <h1>不吱岛 · 星愿之树（2K 超清版）</h1>
+        <p style="margin-top:6px;">
+          键盘 <strong>W / A / S / D</strong> 或鼠标拖拽巡游海岛，滚轮 / <strong>Q E</strong> 自由推拉（1.0×–3.0×），点击夜空亲手放烟花，点击树上愿签可查看心愿。
+        </p>
+      </div>
+
+      <div class="divider">
+        <div class="row-between">
+          <span style="color:var(--muted);">镜头远近（Q 远 / E 近）</span>
+          <strong id="zoomReadout" style="font-variant-numeric:tabular-nums;">1.15×</strong>
+        </div>
+        <input id="zoomSlider" type="range" min="1.0" max="3.0" step="0.05" value="1.15">
+        <div class="spot-grid">
+          <button data-spot="all" class="spot-btn" type="button">全景</button>
+          <button data-spot="feijiu" class="spot-btn" type="button">近看肥啾</button>
+          <button data-spot="tags" class="spot-btn" type="button">近看愿签</button>
+          <button data-spot="castle" class="spot-btn" type="button">蓝顶城堡</button>
+          <button data-spot="lighthouse" class="spot-btn" type="button">远景灯塔</button>
+          <button data-spot="bench" class="spot-btn" type="button">树下长椅</button>
+        </div>
+      </div>
+
+      <div class="divider wasd-row">
+        <div class="wasd-grid" aria-label="WASD 方向键">
+          <button data-dir="q" class="key-cap" type="button" title="拉远">Q</button>
+          <button data-dir="w" class="key-cap" type="button">W</button>
+          <button data-dir="e" class="key-cap" type="button" title="拉近">E</button>
+          <button data-dir="a" class="key-cap" type="button">A</button>
+          <button data-dir="s" class="key-cap" type="button">S</button>
+          <button data-dir="d" class="key-cap" type="button">D</button>
+        </div>
+        <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+          <div id="camReadout" style="font-size:12px; color:var(--muted);">视角：居中</div>
+          <button id="btnResetView" class="spot-btn" type="button">R 一键回正</button>
+        </div>
+      </div>
+
+      <div class="divider" style="display:flex; flex-direction:column; gap:8px;">
+        <div class="row-between">
+          <span style="color:var(--muted);">花瓣飘落动效</span>
+          <button id="btnPetals" class="spot-btn" type="button">已开启</button>
+        </div>
+        <div class="row-between">
+          <span style="color:var(--muted);">自然轮放烟花</span>
+          <button id="btnAuto" class="spot-btn" type="button">已开启</button>
+        </div>
+        <div class="row-between">
+          <span style="color:var(--muted);">烟花总开关</span>
+          <button id="btnMotion" class="spot-btn" type="button">开启</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <dialog id="wishDialog">
+    <form id="wishForm" method="dialog">
+      <h2>在星愿之树挂一枚心愿签</h2>
+      <p style="font-size:12px; color:var(--muted);">写下 2027 新年愿望，挂上树枝后会绽放专属庆祝烟花与花瓣雨（本机浏览器保存）。</p>
+      <textarea id="wishInput" rows="3" maxlength="80" placeholder="愿新的一年平安顺遂，在不吱岛继续相遇……" required></textarea>
+      <div class="dialog-actions">
+        <button id="btnCancelWish" class="btn" type="button">取消</button>
+        <button class="btn primary" type="submit">挂上星愿树</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="readDialog">
+    <h2 id="readTitle">星愿签</h2>
+    <p id="readBody" style="font-size:14px; line-height:1.7; margin:10px 0 14px; color:#f7fbff;"></p>
+    <div class="dialog-actions">
+      <button id="btnCloseRead" class="btn primary" type="button">收起</button>
+    </div>
+  </dialog>
+
+  <script src="./js/fireworks-overlay.js"></script>
+  <script src="./js/camera-pan.js"></script>
+  <script src="./js/ambient-petals.js"></script>
+  <script>
+    const stage = document.getElementById('stage');
+    const bgCanvas = document.getElementById('bgCanvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    const cameraRig = document.getElementById('cameraRig');
+    const fgParallax = document.getElementById('fgParallax');
+    const fwCanvas = document.getElementById('fireworks');
+    const petalsCanvas = document.getElementById('petals');
+    const wishLayer = document.getElementById('wishLayer');
+    const feijiuEl = document.getElementById('feijiu');
+    const camReadout = document.getElementById('camReadout');
+    const zoomReadout = document.getElementById('zoomReadout');
+    const zoomSlider = document.getElementById('zoomSlider');
+
+    const nightImg = new Image();
+    const dayImg = new Image();
+    nightImg.src = './assets/starwish-tree-mobile-night.webp';
+    dayImg.src = './assets/starwish-tree-mobile-day.webp';
+
+    let dayBlend = 0;
+    let targetDayBlend = 0;
+    let camState = { x: 0, y: 0, zoom: 1.15 };
+
+    function resizeBgCanvas() {
+      const rect = stage.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      bgCanvas.width = Math.max(1, Math.round(rect.width * dpr));
+      bgCanvas.height = Math.max(1, Math.round(rect.height * dpr));
+    }
+    resizeBgCanvas();
+    window.addEventListener('resize', resizeBgCanvas);
+
+    function renderBg() {
+      dayBlend += (targetDayBlend - dayBlend) * 0.08;
+      const cw = bgCanvas.width;
+      const ch = bgCanvas.height;
+      bgCtx.imageSmoothingEnabled = true;
+      bgCtx.imageSmoothingQuality = 'high';
+
+      const z = camState.zoom;
+      const maxShift = z <= 1.0001 ? 0 : (z - 1) / (2 * z);
+      const sxNorm = 0.5 + camState.x * maxShift - 0.5 / z;
+      const syNorm = 0.5 + camState.y * maxShift - 0.5 / z;
+      const swNorm = 1 / z;
+      const shNorm = 1 / z;
+
+      bgCtx.clearRect(0, 0, cw, ch);
+      if (nightImg.complete && nightImg.naturalWidth) {
+        const iw = nightImg.naturalWidth, ih = nightImg.naturalHeight;
+        bgCtx.globalAlpha = 1;
+        bgCtx.drawImage(nightImg, sxNorm * iw, syNorm * ih, swNorm * iw, shNorm * ih, 0, 0, cw, ch);
+      }
+      if (dayBlend > 0.005 && dayImg.complete && dayImg.naturalWidth) {
+        const iw = dayImg.naturalWidth, ih = dayImg.naturalHeight;
+        bgCtx.globalAlpha = dayBlend;
+        bgCtx.drawImage(dayImg, sxNorm * iw, syNorm * ih, swNorm * iw, shNorm * ih, 0, 0, cw, ch);
+      }
+      bgCtx.globalAlpha = 1;
+      requestAnimationFrame(renderBg);
+    }
+    requestAnimationFrame(renderBg);
+
+    const TAG_SRCS = [
+      './assets/wish-tag-a-snowflake.webp',
+      './assets/wish-tag-b-flower.webp',
+      './assets/wish-tag-c-moon.webp',
+      './assets/wish-tag-d-star.webp',
+    ];
+    const ANCHORS = [
+      [22.0, 52.8], [38.5, 42.2], [56.5, 36.2], [72.5, 45.2],
+      [83.5, 46.5], [68.0, 38.0], [32.0, 44.5], [41.0, 54.5],
+    ];
+    const DEFAULT_WISHES = [
+      '愿新的一年，不吱岛的大家都能平安快乐、心想事成！',
+      '2027 也要一起在雪夜树下看烟花、听歌、开盲盒。',
+      '祝菜菜和吱吱天天开心，所有小愿望都被温柔接住。',
+      '新岁启封，愿明天的风里也有花香和星光。',
+    ];
+
+    const STORAGE_KEY = 'buzhi_starwish_2026_wishes';
+    function loadWishes() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        if (Array.isArray(saved) && saved.length) return [...DEFAULT_WISHES, ...saved].slice(-ANCHORS.length);
+      } catch (_) {}
+      return [...DEFAULT_WISHES];
+    }
+
+    const readDialog = document.getElementById('readDialog');
+    const readTitle = document.getElementById('readTitle');
+    const readBody = document.getElementById('readBody');
+    document.getElementById('btnCloseRead').addEventListener('click', () => readDialog.close());
+
+    function renderWishes() {
+      wishLayer.innerHTML = '';
+      const list = loadWishes();
+      list.forEach((text, idx) => {
+        const [x, y] = ANCHORS[idx % ANCHORS.length];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'wish-tag-btn';
+        btn.style.left = x + '%';
+        btn.style.top = y + '%';
+        btn.style.animationDelay = (idx * -0.75) + 's';
+        btn.setAttribute('aria-label', '查看心愿签');
+        btn.setAttribute('data-no-pan', 'true');
+        const img = document.createElement('img');
+        img.src = TAG_SRCS[idx % TAG_SRCS.length];
+        img.alt = '';
+        btn.appendChild(img);
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          readTitle.textContent = idx >= DEFAULT_WISHES.length ? '你的跨年心愿签' : '岛民星愿签';
+          readBody.textContent = text;
+          readDialog.showModal();
+        });
+        wishLayer.appendChild(btn);
+      });
+    }
+    renderWishes();
+
+    const FEIJIU_FRAMES = [
+      './assets/feijiu-a-idle.webp',
+      './assets/feijiu-b-blink.webp',
+      './assets/feijiu-c-tilt.webp',
+      './assets/feijiu-d-flutter.webp',
+    ];
+    (function scheduleFeijiu() {
+      const seq = [[0, 2400], [1, 180], [0, 1800], [2, 1100], [0, 1600], [3, 420], [0, 1200]];
+      let step = 0;
+      function next() {
+        const [frame, ms] = seq[step % seq.length];
+        feijiuEl.src = FEIJIU_FRAMES[frame];
+        step++;
+        setTimeout(next, ms);
+      }
+      next();
+    })();
+
+    const keyBtns = {};
+    document.querySelectorAll('.key-cap[data-dir]').forEach((btn) => {
+      const dir = btn.dataset.dir;
+      keyBtns[dir] = btn;
+      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); cam.setKey(dir, true); });
+      const release = () => cam.setKey(dir, false);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointerleave', release);
+      btn.addEventListener('pointercancel', release);
+    });
+
+    let slidingZoom = false;
+    const cam = window.BuzhiCamera.createStarwishCamera({
+      cameraEl: cameraRig,
+      parallaxEl: fgParallax,
+      stageEl: stage,
+      zoom: 1.15,
+      minZoom: 1.0,
+      maxZoom: 3.0,
+      parallaxFactor: 0.14,
+      onChange({ x, y, zoom, keys }) {
+        camState = { x, y, zoom };
+        for (const d of ['w', 'a', 's', 'd', 'q', 'e']) {
+          if (keyBtns[d]) keyBtns[d].classList.toggle('active', Boolean(keys[d]));
+        }
+        if (zoomReadout) zoomReadout.textContent = zoom.toFixed(2) + '×';
+        if (zoomSlider && !slidingZoom) zoomSlider.value = zoom.toFixed(2);
+        if (camReadout) {
+          if (Math.abs(x) < 0.03 && Math.abs(y) < 0.03) {
+            camReadout.textContent = '视角：居中';
+          } else {
+            const hx = x < -0.15 ? '偏左(灯塔)' : x > 0.15 ? '偏右(城堡)' : '居中';
+            const vy = y < -0.15 ? '夜空' : y > 0.15 ? '小岛/海面' : '树冠';
+            camReadout.textContent = hx + ' · ' + vy;
+          }
+        }
+      },
+    });
+
+    if (zoomSlider) {
+      zoomSlider.addEventListener('pointerdown', () => { slidingZoom = true; });
+      zoomSlider.addEventListener('pointerup', () => { slidingZoom = false; });
+      zoomSlider.addEventListener('input', (e) => cam.setZoom(parseFloat(e.target.value)));
+    }
+
+    const SPOTS = {
+      all:        [0.50, 0.50, 1.0],
+      feijiu:     [0.31, 0.50, 2.35],
+      tags:       [0.48, 0.41, 2.25],
+      castle:     [0.86, 0.56, 2.60],
+      lighthouse: [0.11, 0.59, 2.60],
+      bench:      [0.46, 0.62, 2.15],
+    };
+    document.querySelectorAll('[data-spot]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [nx, ny, z] = SPOTS[btn.dataset.spot];
+        cam.focusOn(nx, ny, z);
+      });
+    });
+    document.getElementById('btnResetView')?.addEventListener('click', () => cam.reset());
+
+    let petalsOn = true;
+    const petals = window.BuzhiPetals.createStarwishPetals(petalsCanvas, { enabled: true, isNight: true });
+    const fw = window.BuzhiFireworks.createStarwishFireworks(fwCanvas, {
+      waterLineRatio: 0.68,
+      autoShow: true,
+      enabled: true,
+      isNight: true,
+      respectReducedMotion: false,
+      onBurst({ tier }) {
+        if (tier === 'large' && petalsOn) petals.burstPetals(4);
+      },
+    });
+
+    let isNight = true;
+    let autoOn = true;
+    let motionOn = true;
+    let soundOn = false;
+    let userMuted = false;
+
+    function syncSoundUI() {
+      document.getElementById('btnSoundBar').textContent = soundOn ? '🔊 音效：开' : '🔇 音效：关';
+    }
+    function ensureAudioUnlocked() {
+      if (!soundOn && !userMuted) {
+        soundOn = true;
+        fw.setSoundEnabled(true);
+        syncSoundUI();
+      }
+    }
+
+    stage.addEventListener('click', (e) => {
+      if (e.target.closest('#controls, .top-bar, .wish-tag-btn') || cam.wasDragging()) return;
+      stage.focus({ preventScroll: true });
+      const rect = fwCanvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = (e.clientY - rect.top) / rect.height;
+      ensureAudioUnlocked();
+      fw.launch(x, Math.min(y, 0.52));
+    });
+
+    document.getElementById('btnFinale').addEventListener('click', () => {
+      if (!isNight) {
+        isNight = true;
+        targetDayBlend = 0;
+        fw.setNightMode(true);
+        petals.setNightMode(true);
+        document.getElementById('btnThemeTop').textContent = '🌙 夜晚';
+      }
+      if (!motionOn) {
+        motionOn = true;
+        fw.setEnabled(true);
+        stage.classList.remove('reduced');
+        document.getElementById('btnMotion').textContent = '开启';
+      }
+      ensureAudioUnlocked();
+      fw.triggerFinale(12000);
+      if (petalsOn) petals.burstPetals(14);
+    });
+
+    document.getElementById('btnThemeTop').addEventListener('click', (e) => {
+      isNight = !isNight;
+      targetDayBlend = isNight ? 0 : 1;
+      fw.setNightMode(isNight);
+      petals.setNightMode(isNight);
+      e.target.textContent = isNight ? '🌙 夜晚' : '☀️ 白天';
+    });
+
+    document.getElementById('btnSoundBar').addEventListener('click', () => {
+      soundOn = !soundOn;
+      userMuted = !soundOn;
+      fw.setSoundEnabled(soundOn);
+      syncSoundUI();
+    });
+
+    document.getElementById('btnPetals')?.addEventListener('click', (e) => {
+      petalsOn = !petalsOn;
+      petals.setEnabled(petalsOn);
+      e.target.textContent = petalsOn ? '已开启' : '已关闭';
+    });
+
+    document.getElementById('btnAuto')?.addEventListener('click', (e) => {
+      autoOn = !autoOn;
+      fw.setAutoShow(autoOn);
+      e.target.textContent = autoOn ? '已开启' : '已暂停';
+    });
+
+    document.getElementById('btnMotion')?.addEventListener('click', (e) => {
+      motionOn = !motionOn;
+      fw.setEnabled(motionOn);
+      stage.classList.toggle('reduced', !motionOn);
+      e.target.textContent = motionOn ? '开启' : '已关闭';
+    });
+
+    const wishDialog = document.getElementById('wishDialog');
+    const wishInput = document.getElementById('wishInput');
+    document.getElementById('btnOpenWish').addEventListener('click', () => {
+      wishInput.value = '';
+      wishDialog.showModal();
+    });
+    document.getElementById('btnCancelWish').addEventListener('click', () => wishDialog.close());
+    document.getElementById('wishForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = wishInput.value.trim();
+      if (!text) return;
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        saved.push(text);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved.slice(-8)));
+      } catch (_) {}
+      wishDialog.close();
+      renderWishes();
+      ensureAudioUnlocked();
+      fw.launchWishCelebration();
+      if (petalsOn) petals.burstPetals(14);
+      feijiuEl.src = FEIJIU_FRAMES[3];
+    });
+  </script>
+</body>
+</html>
