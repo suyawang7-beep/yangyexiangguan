@@ -442,8 +442,21 @@
       '新岁启封，愿明天的风里也有花香和星光。',
     ];
 
+    const IS_PROD = Boolean(window.__BUZHI_PRODUCTION__);
+    if (IS_PROD) {
+      const backLink = document.querySelector('.top-bar a.pill');
+      if (backLink) backLink.setAttribute('href', '/');
+      const hintP = document.querySelector('#wishDialog p');
+      if (hintP) hintP.textContent = '写下 2027 新年愿望，挂上树枝后会绽放专属庆祝烟花与花瓣雨（保存到不吱岛正式站）。';
+    }
+
     const STORAGE_KEY = 'buzhi_starwish_2026_wishes';
-    function loadWishes() {
+    let liveWishes = null;
+
+    function currentWishes() {
+      if (Array.isArray(liveWishes) && liveWishes.length) {
+        return [...DEFAULT_WISHES, ...liveWishes].slice(-ANCHORS.length);
+      }
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
         if (Array.isArray(saved) && saved.length) return [...DEFAULT_WISHES, ...saved].slice(-ANCHORS.length);
@@ -458,7 +471,7 @@
 
     function renderWishes() {
       wishLayer.innerHTML = '';
-      const list = loadWishes();
+      const list = currentWishes();
       list.forEach((text, idx) => {
         const [x, y] = ANCHORS[idx % ANCHORS.length];
         const btn = document.createElement('button');
@@ -475,7 +488,7 @@
         btn.appendChild(img);
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          readTitle.textContent = idx >= DEFAULT_WISHES.length ? '你的跨年心愿签' : '岛民星愿签';
+          readTitle.textContent = idx >= DEFAULT_WISHES.length ? '跨年心愿签' : '岛民星愿签';
           readBody.textContent = text;
           readDialog.showModal();
         });
@@ -483,6 +496,18 @@
       });
     }
     renderWishes();
+
+    if (IS_PROD) {
+      fetch('/api/starwish/wishes')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d && Array.isArray(d.wishes)) {
+            liveWishes = d.wishes.map((w) => w.body).reverse();
+            renderWishes();
+          }
+        })
+        .catch(() => {});
+    }
 
     const FEIJIU_FRAMES = [
       './assets/feijiu-a-idle.webp',
@@ -663,10 +688,23 @@
       wishDialog.showModal();
     });
     document.getElementById('btnCancelWish').addEventListener('click', () => wishDialog.close());
-    document.getElementById('wishForm').addEventListener('submit', (e) => {
+    document.getElementById('wishForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const text = wishInput.value.trim();
       if (!text) return;
+      if (IS_PROD) {
+        try {
+          const resp = await fetch('/api/starwish/wishes', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ body: text }),
+          });
+          if (resp.ok) {
+            const d = await resp.json();
+            if (Array.isArray(d.wishes)) liveWishes = d.wishes.map((w) => w.body).reverse();
+          }
+        } catch (_) {}
+      }
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
         saved.push(text);

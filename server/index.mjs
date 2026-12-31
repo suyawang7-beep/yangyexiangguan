@@ -54,6 +54,9 @@ db.exec("CREATE TABLE IF NOT EXISTS site_maintenance (id INTEGER PRIMARY KEY CHE
 function maintenanceState(){const row=db.prepare('SELECT enabled,message,updated_at FROM site_maintenance WHERE id=1').get();return {enabled:!!row?.enabled,message:row?.message||'岛主正在整理海风送来的生日礼物，小岛暂时休港，请稍后再来赴约 ♡',updatedAt:row?.updated_at||null}}
 function saveSiteMaintenance(b){if(typeof b.enabled!=='boolean'||typeof b.message!=='string'||b.message.length>300)throw error(400,'请输入有效的维护设置，公告最多300字');const t=now();db.prepare('INSERT INTO site_maintenance(id,enabled,message,updated_at) VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled,message=excluded.message,updated_at=excluded.updated_at').run(b.enabled?1:0,b.message.trim(),t);auditAdmin('site.maintenance',{enabled:b.enabled});return maintenanceState()}
 function maintenanceHtml(message){const escaped=message.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>不吱岛 · 暂时休港</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;font-family:system-ui,"Microsoft YaHei",sans-serif;color:#285b7a;background:radial-gradient(circle at 20% 20%,#fff8 0,transparent 38%),linear-gradient(145deg,#b8e9f5,#d8effd 55%,#e9e2ff)}main{width:min(100%,640px);padding:clamp(30px,7vw,70px);border:1px solid #fff;border-radius:34px;text-align:center;background:#ffffff80;box-shadow:0 20px 75px #3e81ab26;backdrop-filter:blur(12px)}h1{font-size:clamp(30px,6vw,49px);margin:18px 0}p{font-size:17px;line-height:2;white-space:pre-wrap;overflow-wrap:anywhere}.symbol{font-size:48px}small{color:#6084a0}</style></head><body><main><div class="symbol">🌊</div><h1>不吱岛 · 暂时休港</h1><p>'+escaped+'</p><small>海风会替我们守着这座小岛，稍后再见 ♡</small></main></body></html>'}
+db.exec('CREATE TABLE IF NOT EXISTS starwish_wishes(id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL, created_at TEXT NOT NULL)');
+function listStarwishWishes(){return {wishes:db.prepare('SELECT id,body,created_at AS createdAt FROM starwish_wishes ORDER BY id DESC LIMIT 24').all()}}
+function createStarwishWish(b){const text=typeof b?.body==='string'?b.body.trim():'';if(!text||text.length>80)throw error(400,'心愿内容需为 1–80 字');const t=now();const info=db.prepare('INSERT INTO starwish_wishes(body,created_at) VALUES(?,?)').run(text,t);return {wish:{id:Number(info.lastInsertRowid),body:text,createdAt:t},...listStarwishWishes()}}
 
 const TASKS=new Set(['letter','memory','quiz','creative','support','commission','wish','live','song','islander','party']);
 const CARDS=[...Array.from({length:1},(_,i)=>({id:'UR-'+(i+1),rarity:'UR'})),...Array.from({length:2},(_,i)=>({id:'SSR-'+(i+1),rarity:'SSR'})),...Array.from({length:4},(_,i)=>({id:'SR-'+(i+1),rarity:'SR'})),...Array.from({length:4},(_,i)=>({id:'R-'+(i+1),rarity:'R'})),...Array.from({length:5},(_,i)=>({id:'N-'+(i+1),rarity:'N'})),
@@ -258,6 +261,20 @@ if(req.method==='GET'&&path==='/membership-client.js'){const body=readFileSync(n
 const pageNames=new Set(['resident.html','index.html','passport.html','verify.html','office.html','checkin.html','draw.html','collection.html','mailbox.html','guide.html','islanders.html']);
 const previewRoot=fileURLToPath(new URL('../ui-preview/',import.meta.url)).replace(/[\\/]$/,'');
 const suffix=path==='/'?'index.html':path.startsWith('/ui-preview/')?path.slice('/ui-preview/'.length):path.slice(1);
+if(req.method==='GET'&&path==='/starwish-tree'){res.writeHead(302,{location:'/starwish-tree/'});return res.end()}
+if(req.method==='GET'&&(path==='/starwish-tree/'||path==='/starwish-tree/index.html')){
+ const html=readFileSync(resolve(previewRoot,'starwish-tree/index.html'),'utf8').replace('<head>','<head><script>window.__BUZHI_PRODUCTION__=true</script>');
+ res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});
+ return res.end(html);
+}
+if(req.method==='GET'&&/^\/starwish-tree\/(?:assets\/[a-zA-Z0-9_-]+\.webp|js\/[a-zA-Z0-9_-]+\.js)$/.test(path)){
+ const file=resolve(previewRoot,path.slice(1));
+ if(!file.startsWith(previewRoot+sep)||!existsSync(file))throw error(404,'星愿之树素材不存在');
+ const ext=extname(file);
+ const body=readFileSync(file);
+ res.writeHead(200,{'content-type':ext==='.js'?'text/javascript; charset=utf-8':'image/webp','cache-control':'public,max-age=600','x-content-type-options':'nosniff'});
+ return res.end(body);
+}
 if(req.method==='GET'&&!path.startsWith('/api/')&&pageNames.has(suffix)&&path!=='/legacy'){
  const html=readFileSync(resolve(previewRoot,suffix),'utf8').replace('<head>','<head><script>window.__BUZHI_PRODUCTION__=true</script>').replace('</head>','<script src="/membership-client.js" defer></script></head>');
  res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});
@@ -282,7 +299,9 @@ if(ext==='.mp4'){
 res.writeHead(200,headers);return res.end(body);
 }
 if(req.method==='GET'&&/^\/assets\/(characters|cards|decor|oc)\/[a-zA-Z0-9_-]+\.webp$/.test(path)){const name=path.slice('/assets/'.length);try{assetPath(name)}catch{throw error(404,'素材不存在')}const uploaded=assetPath(name);const file=existsSync(uploaded)?uploaded:resolve(fileURLToPath(new URL('..',import.meta.url)),'.'+path);if(!existsSync(file))throw error(404,'素材尚未上传');const body=readFileSync(file);res.writeHead(200,{'content-type':'image/webp','cache-control':'no-store, max-age=0','x-content-type-options':'nosniff'});return res.end(body)}if(req.method==='GET'&&path.startsWith('/admin/')&&ADMIN_SCRIPTS.has(path.slice(7))){const body=readFileSync(new URL('../admin/'+path.slice(7),import.meta.url),'utf8');res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(body)}if((path==='/admin'||(path.startsWith('/admin/')&&ADMIN_PAGES.has(path.slice(7))))&&req.method==='GET'){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(ADMIN_HTML)}if((path==='/'||path==='/index.html')&&req.method==='GET'){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});return res.end(SITE_HTML)}if(path==='/health'&&req.method==='GET')return send(res,200,{ok:true});if(!path.startsWith('/api/'))throw error(404,'未找到');if(path.startsWith('/api/admin/'))admin(req);if(req.method==='POST'&&!String(req.headers['content-type']||'').startsWith('application/json'))throw error(415,'请使用 JSON');const b=req.method==='POST'?await readBody(req,path==='/api/admin/assets/upload'?5600000:path==='/api/resident/work'?24000:8192):{};let data;
-if(path==='/api/register'&&req.method==='POST')data=register(b);
+if(path==='/api/starwish/wishes'&&req.method==='GET')data=listStarwishWishes();
+else if(path==='/api/starwish/wishes'&&req.method==='POST')data=createStarwishWish(b);
+else if(path==='/api/register'&&req.method==='POST')data=register(b);
 else if(path==='/api/login'&&req.method==='POST')data=login(b);
 else if(path==='/api/recovery/request'&&req.method==='POST')data=accountRecovery.request(b,req.socket.remoteAddress);
 else if(path==='/api/recovery/reset'&&req.method==='POST')data=accountRecovery.reset(b);
